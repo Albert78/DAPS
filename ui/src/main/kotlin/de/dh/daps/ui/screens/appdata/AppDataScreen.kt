@@ -175,12 +175,6 @@ fun AppDataContent(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    var isStorageExpanded by rememberSaveable { mutableStateOf(false) }
-    var isExportExpanded by rememberSaveable { mutableStateOf(false) }
-    var isImportExpanded by rememberSaveable { mutableStateOf(false) }
-    var isRetentionExpanded by rememberSaveable { mutableStateOf(false) }
-    var isResetExpanded by rememberSaveable { mutableStateOf(false) }
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -212,319 +206,36 @@ fun AppDataContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Storage location / SAF directory
-                Text(
-                    text = stringResource(R.string.app_data_section_storage_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                StorageLocationCard(
+                    backupDirectoryUri = uiState.backupDirectoryUri,
+                    onSelectFolderClick = onSelectFolderClick
                 )
 
-                FramedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { isStorageExpanded = !isStorageExpanded },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FolderOpen,
-                                contentDescription = null,
-                                tint = if (isStorageExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_storage_title),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (isStorageExpanded) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_storage_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            val currentUriDisplay = uiState.backupDirectoryUri
-                                ?.let { it.toUri().path ?: it }
-                                ?: stringResource(R.string.app_data_storage_no_folder)
-                            Text(
-                                text = currentUriDisplay,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            PrimaryButton(
-                                onClick = onSelectFolderClick,
-                                modifier = Modifier.align(Alignment.End)
-                            ) {
-                                Text(stringResource(R.string.app_data_btn_select_folder))
-                            }
-                        }
-                    }
-                }
-
-                // Export / Backup
-                Text(
-                    text = stringResource(R.string.app_data_section_export_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                ExportBackupCard(
+                    includeHistory = uiState.includeHistory,
+                    includeDiagnostics = uiState.includeDiagnostics,
+                    onIncludeHistoryChange = onIncludeHistoryChange,
+                    onIncludeDiagnosticsChange = onIncludeDiagnosticsChange,
+                    onExportClick = onExportClick
                 )
 
-                FramedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { isExportExpanded = !isExportExpanded },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Backup,
-                                contentDescription = null,
-                                tint = if (isExportExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_export_title),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (isExportExpanded) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_export_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = uiState.includeHistory,
-                                    onCheckedChange = onIncludeHistoryChange
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.app_data_option_include_history),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = uiState.includeDiagnostics,
-                                    onCheckedChange = onIncludeDiagnosticsChange
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.app_data_option_include_diagnostics),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            PrimaryButton(
-                                onClick = onExportClick,
-                                modifier = Modifier.align(Alignment.End)
-                            ) {
-                                Text(stringResource(R.string.app_data_btn_export))
-                            }
-                        }
-                    }
-                }
-
-                // Import / Restore
-                Text(
-                    text = stringResource(R.string.app_data_section_import_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                ImportRestoreCard(
+                    importIncludeHistory = uiState.importIncludeHistory,
+                    importIncludeDiagnostics = uiState.importIncludeDiagnostics,
+                    importIncludeDescriptors = uiState.importIncludeDescriptors,
+                    onImportIncludeHistoryChange = onImportIncludeHistoryChange,
+                    onImportIncludeDiagnosticsChange = onImportIncludeDiagnosticsChange,
+                    onImportIncludeDescriptorsChange = onImportIncludeDescriptorsChange,
+                    onImportClick = onImportClick
                 )
 
-                FramedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { isImportExpanded = !isImportExpanded },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Restore,
-                                contentDescription = null,
-                                tint = if (isImportExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_import_title),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (isImportExpanded) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_import_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = uiState.importIncludeHistory,
-                                    onCheckedChange = onImportIncludeHistoryChange
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.app_data_option_import_history),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = uiState.importIncludeDiagnostics,
-                                    onCheckedChange = onImportIncludeDiagnosticsChange
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.app_data_option_import_diagnostics),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = uiState.importIncludeDescriptors,
-                                    onCheckedChange = onImportIncludeDescriptorsChange
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.app_data_option_import_descriptors),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            PrimaryButton(
-                                onClick = onImportClick,
-                                modifier = Modifier.align(Alignment.End)
-                            ) {
-                                Text(stringResource(R.string.app_data_btn_import))
-                            }
-                        }
-                    }
-                }
-
-                // Data Retention Policies
-                Text(
-                    text = stringResource(R.string.app_data_section_retention_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                DataRetentionCard(
+                    onNavigateToRetention = onNavigateToRetention
                 )
 
-                FramedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { isRetentionExpanded = !isRetentionExpanded },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CleaningServices,
-                                contentDescription = null,
-                                tint = if (isRetentionExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_retention_title),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (isRetentionExpanded) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_retention_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            PrimaryButton(
-                                onClick = onNavigateToRetention,
-                                modifier = Modifier.align(Alignment.End)
-                            ) {
-                                Text(stringResource(R.string.app_data_btn_configure_retention))
-                            }
-                        }
-                    }
-                }
-
-                // Re-initialization (Reset)
-                Text(
-                    text = stringResource(R.string.app_data_section_reset_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                ResetDataCard(
+                    onResetClick = onResetClick
                 )
-
-                FramedCard(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { isResetExpanded = !isResetExpanded },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.RestartAlt,
-                                contentDescription = null,
-                                tint = if (isResetExpanded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_reset_title),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (isResetExpanded) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.app_data_card_reset_desc),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            NormalButton(
-                                onClick = onResetClick,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier.align(Alignment.End)
-                            ) {
-                                Text(stringResource(R.string.app_data_btn_reset))
-                            }
-                        }
-                    }
-                }
             }
 
             // Progress Overlay
@@ -564,53 +275,393 @@ fun AppDataContent(
     }
 }
 
-@Preview(showBackground = true, heightDp = 1450)
-@Preview(showBackground = true, heightDp = 1450, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun AppDataContentPreview() {
-    AppPreview {
-        AppDataContent(
-            uiState = AppDataUiState(
-                backupDirectoryUri = "content://com.android.externalstorage.documents/tree/primary%3ADAPS_Backups",
-                includeHistory = true,
-                includeDiagnostics = false,
-                isProcessing = false
-            ),
-            onNavigateUp = {},
-            onNavigateToRetention = {},
-            onResetClick = {},
-            onSelectFolderClick = {},
-            onIncludeHistoryChange = {},
-            onIncludeDiagnosticsChange = {},
-            onImportIncludeHistoryChange = {},
-            onImportIncludeDiagnosticsChange = {},
-            onImportIncludeDescriptorsChange = {},
-            onExportClick = {},
-            onImportClick = {},
-            onResetConfirm = {},
-            onResetDismiss = {},
-            onImportConfirm = {},
-            onImportDismiss = {}
+fun StorageLocationCard(
+    backupDirectoryUri: String?,
+    onSelectFolderClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.app_data_section_storage_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
         )
+
+        FramedCard(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { isExpanded = !isExpanded },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FolderOpen,
+                        contentDescription = null,
+                        tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_storage_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (isExpanded) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_storage_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val currentUriDisplay = backupDirectoryUri
+                        ?.let { it.toUri().path ?: it }
+                        ?: stringResource(R.string.app_data_storage_no_folder)
+                    Text(
+                        text = currentUriDisplay,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    PrimaryButton(
+                        onClick = onSelectFolderClick,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.app_data_btn_select_folder))
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun ResetConfirmationDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+fun ExportBackupCard(
+    includeHistory: Boolean,
+    includeDiagnostics: Boolean,
+    onIncludeHistoryChange: (Boolean) -> Unit,
+    onIncludeDiagnosticsChange: (Boolean) -> Unit,
+    onExportClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ResetConfirmationFullscreenDialogContent(
-            onConfirm = onConfirm,
-            onDismiss = onDismiss
+        Text(
+            text = stringResource(R.string.app_data_section_export_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
         )
+
+        FramedCard(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { isExpanded = !isExpanded },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Backup,
+                        contentDescription = null,
+                        tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_export_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (isExpanded) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_export_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = includeHistory,
+                            onCheckedChange = onIncludeHistoryChange
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.app_data_option_include_history),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = includeDiagnostics,
+                            onCheckedChange = onIncludeDiagnosticsChange
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.app_data_option_include_diagnostics),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    PrimaryButton(
+                        onClick = onExportClick,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.app_data_btn_export))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ImportRestoreCard(
+    importIncludeHistory: Boolean,
+    importIncludeDiagnostics: Boolean,
+    importIncludeDescriptors: Boolean,
+    onImportIncludeHistoryChange: (Boolean) -> Unit,
+    onImportIncludeDiagnosticsChange: (Boolean) -> Unit,
+    onImportIncludeDescriptorsChange: (Boolean) -> Unit,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.app_data_section_import_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        FramedCard(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { isExpanded = !isExpanded },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Restore,
+                        contentDescription = null,
+                        tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_import_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (isExpanded) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_import_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = importIncludeHistory,
+                            onCheckedChange = onImportIncludeHistoryChange
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.app_data_option_import_history),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = importIncludeDiagnostics,
+                            onCheckedChange = onImportIncludeDiagnosticsChange
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.app_data_option_import_diagnostics),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = importIncludeDescriptors,
+                            onCheckedChange = onImportIncludeDescriptorsChange
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.app_data_option_import_descriptors),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    PrimaryButton(
+                        onClick = onImportClick,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.app_data_btn_import))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DataRetentionCard(
+    onNavigateToRetention: () -> Unit,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.app_data_section_retention_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        FramedCard(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { isExpanded = !isExpanded },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CleaningServices,
+                        contentDescription = null,
+                        tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_retention_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (isExpanded) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_retention_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    PrimaryButton(
+                        onClick = onNavigateToRetention,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.app_data_btn_configure_retention))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ResetDataCard(
+    onResetClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.app_data_section_reset_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        FramedCard(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { isExpanded = !isExpanded },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.RestartAlt,
+                        contentDescription = null,
+                        tint = if (isExpanded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_reset_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (isExpanded) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.app_data_card_reset_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    NormalButton(
+                        onClick = onResetClick,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.app_data_btn_reset))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -751,6 +802,132 @@ fun ResetConfirmationFullscreenDialogContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ResetConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        ResetConfirmationFullscreenDialogContent(
+            onConfirm = onConfirm,
+            onDismiss = onDismiss
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun AppDataContentPreview() {
+    AppPreview {
+        AppDataContent(
+            uiState = AppDataUiState(
+                backupDirectoryUri = "content://com.android.externalstorage.documents/tree/primary%3ADAPS_Backups",
+                includeHistory = true,
+                includeDiagnostics = false,
+                isProcessing = false
+            ),
+            onNavigateUp = {},
+            onNavigateToRetention = {},
+            onResetClick = {},
+            onSelectFolderClick = {},
+            onIncludeHistoryChange = {},
+            onIncludeDiagnosticsChange = {},
+            onImportIncludeHistoryChange = {},
+            onImportIncludeDiagnosticsChange = {},
+            onImportIncludeDescriptorsChange = {},
+            onExportClick = {},
+            onImportClick = {},
+            onResetConfirm = {},
+            onResetDismiss = {},
+            onImportConfirm = {},
+            onImportDismiss = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun StorageLocationCardPreview() {
+    AppPreview {
+        StorageLocationCard(
+            backupDirectoryUri = "content://com.android.externalstorage.documents/tree/primary%3ADAPS_Backups",
+            onSelectFolderClick = {},
+            initiallyExpanded = true,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun ExportBackupCardPreview() {
+    AppPreview {
+        ExportBackupCard(
+            includeHistory = true,
+            includeDiagnostics = false,
+            onIncludeHistoryChange = {},
+            onIncludeDiagnosticsChange = {},
+            onExportClick = {},
+            initiallyExpanded = true,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun ImportRestoreCardPreview() {
+    AppPreview {
+        ImportRestoreCard(
+            importIncludeHistory = true,
+            importIncludeDiagnostics = false,
+            importIncludeDescriptors = true,
+            onImportIncludeHistoryChange = {},
+            onImportIncludeDiagnosticsChange = {},
+            onImportIncludeDescriptorsChange = {},
+            onImportClick = {},
+            initiallyExpanded = true,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun DataRetentionCardPreview() {
+    AppPreview {
+        DataRetentionCard(
+            onNavigateToRetention = {},
+            initiallyExpanded = true,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun ResetDataCardPreview() {
+    AppPreview {
+        ResetDataCard(
+            onResetClick = {},
+            initiallyExpanded = true,
+            modifier = Modifier.padding(16.dp)
+        )
     }
 }
 
