@@ -737,13 +737,7 @@ class ApsAlgorithmImpl(
 
             val insulinEquivalentOfCarbsAtCorrection = convertToInsulinAmountFromCarbs(carbs = futureActiveCarbsAtCorrection, cr = crAtCorrection)
 
-            // If we're above the threshold, don't correct too much
-            val bgCorrectError = if (bgErrorAtCorrection > HIGH_CORRECTION_TARGET_SAFETY_THRESHOLD)
-                bgErrorAtCorrection - HIGH_CORRECTION_TARGET_SAFETY_THRESHOLD
-            else
-                bgErrorAtCorrection
-
-            val bgErrorCorrectionUnits = (convertToInsulinAmountFromBgDelta(bgCorrectError, isfNow) * AGGRESSIVENESS_ERROR_CORRECTION)
+            val bgErrorCorrectionUnits = (convertToInsulinAmountFromBgDelta(bgErrorAtCorrection, isfNow) * AGGRESSIVENESS_ERROR_CORRECTION)
                 .coerceAtLeast(InsulinAmount.ZERO)
 
             val pumpCapabilities = therapyManager.getPumpCapabilities()
