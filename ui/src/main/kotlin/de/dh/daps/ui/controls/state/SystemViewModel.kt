@@ -118,7 +118,7 @@ class SystemViewModel(
 
         _currentBgUiState.update {
             if (latest == null) {
-                val limit2HoursMs = timestampNowMs - 2 * 60 * 60 * 1000L
+                val limit2HoursMs = timestampNowMs - OLD_READINGS_THRESHOLD
                 val olderReading = readings
                     .lastOrNull { it.sampleKind == BgSampleKind.Value && it.timestamp.ms > limit2HoursMs }
 
@@ -212,6 +212,8 @@ class SystemViewModel(
 
     companion object {
         val TAG = SystemViewModel::class.simpleName
+
+        const val OLD_READINGS_THRESHOLD = 2 * 60 * 60 * 1000L
 
         class Factory(
             private val registry: SystemRegistry,

@@ -328,6 +328,7 @@
     <string name="current_state_carbs_label_short">KH</string>
     <string name="current_state_insulin_label_short">INSULIN</string>
     <string name="current_state_algorithm_label_short">SYSTEM</string>
+    <string name="current_state_no_values_format">Keine Werte %1$s</string>
 
     <string name="history_impact_ie_label">I.E.</string>
     <string name="history_impact_ke_label">KE</string>

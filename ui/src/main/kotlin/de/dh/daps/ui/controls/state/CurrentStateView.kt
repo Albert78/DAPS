@@ -60,6 +60,7 @@ import de.dh.daps.ui.common.icons.CarbsBlood
 import de.dh.daps.ui.common.icons.InsulinBlood
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.relativeTimeAgo
+import de.dh.daps.ui.common.formatters.relativeTimeSince
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.theme.ColorCarbs
 import de.dh.daps.ui.common.theme.ColorInsulin
@@ -97,11 +98,18 @@ fun CurrentStateView(
         }
     }
 
-    val timeAgoText = if (diffMs != null) relativeTimeAgo(diffMs!!) else ""
-
     val bgText = glucoseValue(currentBgValue?.bgValue, default = "?")
 
     val deltaText = deltaValue(currentBgValue?.delta, default = "")
+
+    val timeAgoText = if (diffMs != null) {
+        val diff = diffMs!!
+        if (diff > SystemViewModel.OLD_READINGS_THRESHOLD) {
+            stringResource(R.string.current_state_no_values_format, relativeTimeSince(diff))
+        } else {
+            relativeTimeAgo(diff)
+        }
+    } else ""
 
     val colors = ExtendedTheme.semanticColors
 
@@ -429,6 +437,56 @@ fun CurrentStateViewCalculatingPreview() {
         coreState = CoreState.Active(issues = emptySet()),
         apsIssues = emptySet(),
         isCalculating = true
+    )
+    AppPreview {
+        Box(Modifier.padding(16.dp)) {
+            CurrentStateView(
+                currentBgUiState = state,
+                iob = InsulinAmount(1.57),
+                cob = 12.0
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+fun CurrentStateViewOldValuePreview() {
+    val timestamp45MinAgo = Timestamp(System.currentTimeMillis() - 45 * 60 * 1000L)
+    val state = CurrentBgUiState(
+        isLoading = false,
+        isError = false,
+        currentBgValue = CurrentBgData.oldValue(
+            bgValue = BgValue.fromMgDl(125),
+            timestamp = timestamp45MinAgo,
+        ),
+        coreState = CoreState.Active(issues = emptySet()),
+        apsIssues = emptySet()
+    )
+    AppPreview {
+        Box(Modifier.padding(16.dp)) {
+            CurrentStateView(
+                currentBgUiState = state,
+                iob = InsulinAmount(1.57),
+                cob = 12.0
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Composable
+fun CurrentStateViewInvalidValuePreview() {
+    val timestamp121MinAgo = Timestamp(System.currentTimeMillis() - 120 * 60 * 1000L)
+    val state = CurrentBgUiState(
+        isLoading = false,
+        isError = false,
+        currentBgValue = CurrentBgData.oldValue(
+            bgValue = BgValue.INVALID,
+            timestamp = timestamp121MinAgo,
+        ),
+        coreState = CoreState.Active(issues = emptySet()),
+        apsIssues = emptySet()
     )
     AppPreview {
         Box(Modifier.padding(16.dp)) {
