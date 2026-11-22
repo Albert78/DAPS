@@ -24,6 +24,15 @@
         <item quantity="other">in %1$d Tagen</item>
     </plurals>
 
+    <string name="time_since_just_now">gerade eben</string>
+    <string name="time_since_seconds">seit %1$d Sek</string>
+    <string name="time_since_minutes">seit %1$d Min</string>
+    <string name="time_since_hours">seit %1$d Std</string>
+    <plurals name="time_since_days">
+        <item quantity="one">seit gestern</item>
+        <item quantity="other">seit %1$d Tagen</item>
+    </plurals>
+
     <string name="duration_minutes_format">%1$d Min.</string>
     <string name="duration_minutes_signed_format">%1$+d Min.</string>
     <string name="duration_minutes_zero_format">0 Min.</string>

@@ -77,6 +77,7 @@ fun rememberAppFormatters(): AppFormatters {
  * ## 4. Relative Time & Directions
  * - `relativeTime...`        -> Automatic direction detection (past or future).
  * - `relativeTimeAgo...`     -> Explicit past ("vor 5 Min.", "gestern").
+ * - `relativeTimeSince...`   -> Explicit past since a point in time ("seit 5 Min.", "seit 2 Std.").
  * - `relativeTimeUntil...`   -> Explicit future ("in 5 Min.", "morgen").
  * - `relativeTimeMinutes...` -> Signed offset ("-10 Min.", "Jetzt", "+15 Min.").
  * - `timeDuration...`        -> Duration / Time window ("innerhalb von 30 Min.").
@@ -434,6 +435,42 @@ fun relativeTimeAgo(timestamp: Timestamp, daysOnly: Boolean = false): String {
 
 /**
  * Composable UI function.
+ * Formats a millisecond time difference into a relative past "since" description ("seit 5 Min.", "seit 2 Std.").
+ *
+ * @param daysOnly If true, skips sub-day time resolutions (hours, minutes, seconds) and formats as days ("seit gestern", "seit 3 Tagen").
+ * @example relativeTimeSince(300000) -> "seit 5 Min." / "since 5 min"
+ * @example relativeTimeSince(7200000) -> "seit 2 Std." / "since 2 h"
+ */
+@Composable
+fun relativeTimeSince(diffMs: Long, daysOnly: Boolean = false): String {
+    val diffSec = diffMs / 1000
+    val diffMin = diffMs / 60000
+    val diffHours = diffMin / 60
+    val diffDays = diffHours / 24
+    return when {
+        !daysOnly && diffSec < 5 -> stringResource(CommonR.string.time_since_just_now)
+        !daysOnly && diffSec < 61 -> stringResource(CommonR.string.time_since_seconds, diffSec)
+        !daysOnly && diffMin < 1 -> stringResource(CommonR.string.time_since_just_now)
+        !daysOnly && diffMin < 91 -> stringResource(CommonR.string.time_since_minutes, diffMin)
+        !daysOnly && diffHours < 24 -> stringResource(CommonR.string.time_since_hours, diffHours)
+        else -> pluralStringResourceZero(CommonR.plurals.time_since_days, CommonR.string.time_today, diffDays.toInt(), diffDays)
+    }
+}
+
+/**
+ * Composable UI function.
+ * Formats a past [Timestamp] into a relative past "since" description.
+ *
+ * @example relativeTimeSince(timestamp) -> "seit 5 Min." / "since 5 min"
+ */
+@Composable
+fun relativeTimeSince(timestamp: Timestamp, daysOnly: Boolean = false): String {
+    val diffMs = System.currentTimeMillis() - timestamp.ms
+    return relativeTimeSince(diffMs, daysOnly = daysOnly)
+}
+
+/**
+ * Composable UI function.
  * Formats a millisecond time difference into a relative future time description.
  *
  * @param daysOnly If true, skips sub-day time resolutions (hours, minutes, seconds) and formats as days ("heute", "morgen", "in 3 Tagen").
@@ -572,6 +609,46 @@ fun formatRelativeTimeAgo(diffMs: Long, context: Context, daysOnly: Boolean = fa
 fun formatRelativeTimeAgo(timestamp: Timestamp, context: Context, daysOnly: Boolean = false): String {
     val diffMs = System.currentTimeMillis() - timestamp.ms
     return formatRelativeTimeAgo(diffMs, context, daysOnly = daysOnly)
+}
+
+/**
+ * Non-Composable / Backend function.
+ * Formats a millisecond time difference into a relative past "since" description using a [Context].
+ *
+ * @param daysOnly If true, skips sub-day time resolutions (hours, minutes, seconds) and formats as days ("seit gestern", "seit 3 Tagen").
+ * @example formatRelativeTimeSince(300000, context) -> "seit 5 Min." / "since 5 min"
+ * @example formatRelativeTimeSince(7200000, context) -> "seit 2 Std." / "since 2 h"
+ */
+fun formatRelativeTimeSince(diffMs: Long, context: Context, daysOnly: Boolean = false): String {
+    val diffSec = diffMs / 1000
+    val diffMin = diffMs / 60000
+    val diffHours = diffMin / 60
+    val diffDays = diffHours / 24
+    return when {
+        !daysOnly && diffSec < 5 -> context.getString(CommonR.string.time_since_just_now)
+        !daysOnly && diffSec < 61 -> context.getString(CommonR.string.time_since_seconds, diffSec)
+        !daysOnly && diffMin < 1 -> context.getString(CommonR.string.time_since_just_now)
+        !daysOnly && diffMin < 91 -> context.getString(CommonR.string.time_since_minutes, diffMin)
+        !daysOnly && diffHours < 24 -> context.getString(CommonR.string.time_since_hours, diffHours)
+        else -> getQuantityStringZero(
+            context.resources,
+            CommonR.plurals.time_since_days,
+            CommonR.string.time_today,
+            diffDays.toInt(),
+            diffDays
+        )
+    }
+}
+
+/**
+ * Non-Composable / Backend function.
+ * Formats a past [Timestamp] into a relative past "since" description using a [Context].
+ *
+ * @example formatRelativeTimeSince(timestamp, context) -> "seit 5 Min." / "since 5 min"
+ */
+fun formatRelativeTimeSince(timestamp: Timestamp, context: Context, daysOnly: Boolean = false): String {
+    val diffMs = System.currentTimeMillis() - timestamp.ms
+    return formatRelativeTimeSince(diffMs, context, daysOnly = daysOnly)
 }
 
 /**
