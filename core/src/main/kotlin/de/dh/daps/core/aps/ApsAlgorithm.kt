@@ -1,5 +1,6 @@
 package de.dh.daps.core.aps
 
+import de.dh.daps.common.MINUTES_PER_HOUR
 import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgReading
 import de.dh.daps.common.domain.model.data.BgValue
@@ -24,6 +25,8 @@ enum class CoreReasoning {
     SAFETY_BASAL_FALLBACK,
     LOW_PREDICTED_CARBS_SUGGESTION,
     LOW_PREDICTED_ZERO_TEMP,
+    LOW_PREDICTED_ZERO_TEMP_LOW_BG,
+    LOW_PREDICTED_ZERO_TEMP_TOO_MUCH_INSULIN,
     LOW_PREDICTED_LOW_BASAL,
     MEAL_BOLUS,
     MEAL_OR_CORRECTION_BOLUS,
@@ -122,14 +125,30 @@ data class CalculationResult(
             reasoning = CoreReasoning.LOW_PREDICTED_LOW_BASAL
         )
 
-        fun zeroTemp(durationInHours: Int): CalculationResult = CalculationResult(
+        fun zeroTemp(
+            duration: Minutes = Minutes.ONE_HOUR,
+            reasoning: CoreReasoning = CoreReasoning.LOW_PREDICTED_ZERO_TEMP_LOW_BG
+        ): CalculationResult = CalculationResult(
             carbsInGHint = null,
-            tempBasal = TempBasalResult(percent = 0, durationInHours = durationInHours),
+            tempBasal = TempBasalResult(
+                percent = 0,
+                durationInHours = (duration.value.toInt() / MINUTES_PER_HOUR).coerceAtLeast(1)
+            ),
             clearTempBasal = false,
             bolus = null,
             handledDeferredBoluses = null,
             coreIssues = null,
-            reasoning = CoreReasoning.LOW_PREDICTED_ZERO_TEMP
+            reasoning = reasoning
+        )
+
+        fun zeroTempLowBg(duration: Minutes = Minutes.ONE_HOUR): CalculationResult = zeroTemp(
+            duration = duration,
+            reasoning = CoreReasoning.LOW_PREDICTED_ZERO_TEMP_LOW_BG
+        )
+
+        fun zeroTempTooMuchInsulin(duration: Minutes = Minutes.ONE_HOUR): CalculationResult = zeroTemp(
+            duration = duration,
+            reasoning = CoreReasoning.LOW_PREDICTED_ZERO_TEMP_TOO_MUCH_INSULIN
         )
 
         fun carbsSuggestion(carbsInGHint: Int?) = CalculationResult(

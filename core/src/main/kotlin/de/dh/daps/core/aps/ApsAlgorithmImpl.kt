@@ -642,9 +642,14 @@ class ApsAlgorithmImpl(
 
                 if (bgErrorAtCorrection + lowTempBasalEffectUntilCorrection < ZERO_TEMP_BASAL_TRIGGER) {
                     // Prediction is too low, Zero-temp is required because 0% basal cannot prevent reaching ZERO_TEMP_BASAL_TRIGGER.
-                    // TODO: Consider capturing the primary driver/sub-reason in CoreInsight:
-                    //   Root causes: 1) low BG baseline/falling trend (bgError), 2) high active IOB (insulinEffect).
-                    return CalculationResult.zeroTemp(durationInHours = 1).withMetrics(insight)
+                    // Primary driver / sub-reason:
+                    // 1) low BG baseline / falling trend: bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER
+                    // 2) too much active insulin / high IOB: active insulin effect pushes prediction under trigger
+                    return if (bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER) {
+                        CalculationResult.zeroTempLowBg(duration = Minutes.ONE_HOUR).withMetrics(insight)
+                    } else {
+                        CalculationResult.zeroTempTooMuchInsulin(duration = Minutes.ONE_HOUR).withMetrics(insight)
+                    }
                 }
                 // Else go on with decreased basal
                 val neededEffect = -(normalBasalEffectUntilCorrection - bgErrorAtCorrection).coerceAtMost(BgDelta.ZERO)
