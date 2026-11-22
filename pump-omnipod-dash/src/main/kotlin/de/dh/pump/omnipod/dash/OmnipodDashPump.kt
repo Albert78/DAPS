@@ -106,7 +106,6 @@ class OmnipodDashPump(
     private val _pumpCapabilities = MutableStateFlow(
         PumpCapabilities(
             minBasalRate = InsulinAmount(MIN_BASAL_RATE),
-            supportsZeroBasal = SUPPORTS_ZERO_BASAL,
             minBasalIncrement = InsulinAmount(MIN_BASAL_INCREMENT),
             minBolusAmount = InsulinAmount(MIN_BOLUS_AMOUNT),
             minBolusIncrement = InsulinAmount(MIN_BOLUS_INCREMENT),
@@ -895,7 +894,6 @@ class OmnipodDashPump(
         private val BOLUS_POLL_INTERVAL = 2.seconds
 
         private const val MIN_BASAL_RATE = 0.05
-        private const val SUPPORTS_ZERO_BASAL = true
         private const val MIN_BASAL_INCREMENT = 0.05
         private const val MIN_BOLUS_AMOUNT = 0.05
         private const val MIN_BOLUS_INCREMENT = 0.05

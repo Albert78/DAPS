@@ -93,11 +93,6 @@ data class PumpCapabilities(
     val minBasalRate: InsulinAmount,
 
     /**
-     * Indicates whether the pump supports setting a zero basal rate (0.0 I.E./h).
-     */
-    val supportsZeroBasal: Boolean,
-
-    /**
      * Indicates whether the pump supports 30-minute resolution for temporary basal rates.
      * If false, the pump only supports 60-minute (hourly) resolution.
      */

@@ -88,7 +88,6 @@ class SimBodyInsulinPump(
     override val pumpCapabilities: StateFlow<PumpCapabilities> = MutableStateFlow(
         PumpCapabilities(
             minBasalRate = InsulinAmount(SIM_PUMP_MIN_BASAL_RATE),
-            supportsZeroBasal = true,
             minBasalIncrement = SIM_PUMP_MIN_BASAL_INCREMENT,
             minBolusAmount = SIM_PUMP_MIN_BOLUS_INCREMENT,
             minBolusIncrement = SIM_PUMP_MIN_BOLUS_INCREMENT,

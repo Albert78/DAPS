@@ -423,7 +423,6 @@ class DanaIController(
                 pump.updatePumpCapabilities(
                     PumpCapabilities(
                         minBasalRate = DANA_I_MIN_BASAL_RATE,
-                        supportsZeroBasal = true,
                         // TODO: Check if the values from the commands really have this meaning
                         minBasalIncrement = if (basalInfo.basalStepSupported) InsulinAmount.fromPumpUnits(basalInfo.basalStepUnits, pump.insulinConfig.value.concentration) else DANA_I_MIN_BASAL_INCREMENT,
                         minBolusAmount = minBolusIncrement,

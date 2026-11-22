@@ -56,7 +56,6 @@ class DanaIPumpAdapter(
     override val pumpCapabilities: StateFlow<PumpCapabilities> = pump.pumpCapabilities.map {
         it ?: PumpCapabilities(
             minBasalRate = DANA_I_MIN_BASAL_RATE,
-            supportsZeroBasal = true,
             minBasalIncrement = DANA_I_MIN_BASAL_INCREMENT,
             minBolusAmount = DANA_I_MIN_BOLUS_AMOUNT,
             minBolusIncrement = DANA_I_MIN_BOLUS_INCREMENT,
@@ -66,7 +65,6 @@ class DanaIPumpAdapter(
     }.stateIn(
         scope, SharingStarted.Eagerly, PumpCapabilities(
             minBasalRate = DANA_I_MIN_BASAL_RATE,
-            supportsZeroBasal = true,
             minBasalIncrement = DANA_I_MIN_BASAL_INCREMENT,
             minBolusAmount = DANA_I_MIN_BOLUS_AMOUNT,
             minBolusIncrement = DANA_I_MIN_BOLUS_INCREMENT,

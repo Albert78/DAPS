@@ -92,7 +92,6 @@ private class PreviewOmnipodPump(
     override val pumpCapabilities: StateFlow<PumpCapabilities> = MutableStateFlow(
         PumpCapabilities(
             minBasalRate = InsulinAmount(0.05),
-            supportsZeroBasal = true,
             minBasalIncrement = InsulinAmount(0.05),
             minBolusAmount = InsulinAmount(0.05),
             minBolusIncrement = InsulinAmount(0.05),

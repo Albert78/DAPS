@@ -244,7 +244,6 @@ private class PreviewDanaIPump(
     override val pumpCapabilities: StateFlow<PumpCapabilities> = MutableStateFlow(
         PumpCapabilities(
             minBasalRate = InsulinAmount(0.04),
-            supportsZeroBasal = true,
             minBasalIncrement = InsulinAmount(0.01),
             minBolusAmount = InsulinAmount(0.05),
             minBolusIncrement = InsulinAmount(0.05),

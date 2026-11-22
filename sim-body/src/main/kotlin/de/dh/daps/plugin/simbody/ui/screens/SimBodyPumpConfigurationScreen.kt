@@ -91,7 +91,6 @@ private class PreviewSimBodyPump(
     override val pumpCapabilities: StateFlow<PumpCapabilities> = MutableStateFlow(
         PumpCapabilities(
             minBasalRate = InsulinAmount(0.0),
-            supportsZeroBasal = true,
             minBasalIncrement = InsulinAmount(0.01),
             minBolusAmount = InsulinAmount(0.01),
             minBolusIncrement = InsulinAmount(0.01),
