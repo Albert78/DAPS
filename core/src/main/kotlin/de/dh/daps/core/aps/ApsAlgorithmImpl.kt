@@ -558,10 +558,10 @@ class ApsAlgorithmImpl(
                             cr = crNow
                         )
                         val recentCarbsInG = meals.
-                            filter { meal -> meal.timestamp > now.minusMinutes(20) && meal.timestamp < now.plusMinutes(15) }.
+                            filter { meal -> meal.timestamp > now.minusMinutes(90) && meal.timestamp < now }.
                             sumOf { meal -> meal.carbGrams }
                         val rawCarbsInGHint = neededLowCorrectionCarbsForMinInG - recentCarbsInG
-                        val carbsInGHint = (ceil(rawCarbsInGHint / 5.0) * 5).toInt()
+                        val carbsInGHint = (ceil(rawCarbsInGHint / CARBS_SUGGESTION_ROUND_TO_GRAMS) * CARBS_SUGGESTION_ROUND_TO_GRAMS).toInt()
                         if (carbsInGHint > 0) {
                             return CalculationResult.carbsSuggestion(carbsInGHint = carbsInGHint).withMetrics(insight) // Stop further processing when we're currently low
                         }
