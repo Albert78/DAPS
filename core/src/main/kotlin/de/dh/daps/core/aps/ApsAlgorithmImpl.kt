@@ -557,9 +557,11 @@ class ApsAlgorithmImpl(
                             isf = isfNow,
                             cr = crNow
                         )
-                        val recentCarbsInG = meals.
-                            filter { meal -> meal.timestamp > now.minusMinutes(90) && meal.timestamp < now }.
-                            sumOf { meal -> meal.carbGrams }
+                        val recentCarbsInG = carbsInsulinCalculator.cob(
+                            meals = meals.filter { meal -> meal.timestamp > now.minusMinutes(90) && meal.timestamp < now.plusMinutes(10) },
+                            timestamp = now,
+                            includeFutureMeals = true
+                        )
                         val rawCarbsInGHint = neededLowCorrectionCarbsForMinInG - recentCarbsInG
                         val carbsInGHint = (ceil(rawCarbsInGHint / CARBS_SUGGESTION_ROUND_TO_GRAMS) * CARBS_SUGGESTION_ROUND_TO_GRAMS).toInt()
                         if (carbsInGHint > 0) {
