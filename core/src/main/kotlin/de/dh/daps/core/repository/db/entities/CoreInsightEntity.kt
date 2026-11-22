@@ -5,6 +5,7 @@ import androidx.room.PrimaryKey
 import de.dh.daps.common.ID_UNDEFINED
 import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgValue
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.core.aps.CoreReasoning
@@ -25,6 +26,6 @@ data class CoreInsightEntity(
     val cr: Double,
     val actionBolus: InsulinAmount? = null,
     val actionTempBasalPercent: Int? = null,
-    val actionTempBasalDurationInHours: Int? = null,
+    val actionTempBasalDuration: Minutes? = null,
     val reasoning: CoreReasoning
 )

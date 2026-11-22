@@ -29,12 +29,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dh.daps.common.domain.model.data.CarbsUnit
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.core.orchestration.ActiveRecommendations
 import de.dh.daps.core.orchestration.ApsRecommendation
 import de.dh.daps.ui.common.composables.NormalButton
 import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.formatters.formatCarbsValue
+import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.R as CommonR
 import de.dh.daps.ui.R as UiR
@@ -134,7 +136,7 @@ fun RecommendationScreen(
                     description = stringResource(
                         UiR.string.recommendation_text_temp_basal,
                         tempBasal.percent,
-                        tempBasal.durationInHours
+                        formatDuration(tempBasal.duration)
                     ),
                     onApply = { onApplyRecommendation(tempBasal) },
                     onDismiss = { onDismissRecommendation(tempBasal) }
@@ -205,7 +207,7 @@ fun RecommendationScreenAllPreview() {
     val sampleRecommendations = ActiveRecommendations(
         carbs = ApsRecommendation.Carbs(amountInGram = 20),
         bolus = ApsRecommendation.Bolus(amount = InsulinAmount(1.5)),
-        tempBasal = ApsRecommendation.TempBasal(durationInHours = 1, percent = 130)
+        tempBasal = ApsRecommendation.TempBasal(duration = Minutes.ofHours(1), percent = 130)
     )
 
     AppPreview {

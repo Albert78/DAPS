@@ -1,5 +1,6 @@
 package de.dh.daps.plugin.pump
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinHistory
@@ -44,7 +45,8 @@ class SampleInsulinPump : InsulinPump {
             minBasalIncrement = InsulinAmount(0.01),
             minBolusAmount = InsulinAmount(0.1),
             minBolusIncrement = InsulinAmount(0.1),
-            maxBolusSize = InsulinAmount(25.0)
+            maxBolusSize = InsulinAmount(25.0),
+            supports30MinTempBasal = false
         )
     )
     override val connectionState: StateFlow<PumpConnectionState> = MutableStateFlow(PumpConnectionState(isConnected = true))
@@ -71,7 +73,7 @@ class SampleInsulinPump : InsulinPump {
         // TODO: Stop ongoing bolus
     }
 
-    override suspend fun tempBasal(percent: Int, durationHours: Int) {
+    override suspend fun tempBasal(percent: Int, duration: Minutes) {
         // TODO: Set temporary basal rate
     }
 

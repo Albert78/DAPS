@@ -1,5 +1,6 @@
 package de.dh.daps.core.orchestration
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -47,7 +48,7 @@ class RecommendationManagerTest {
 
         manager.addCarbsRecommendation(30)
         manager.addBolusRecommendation(amount = InsulinAmount(1.5))
-        manager.addTempBasalRecommendation(durationInHours = 1, percent = 120)
+        manager.addTempBasalRecommendation(duration = Minutes.ONE_HOUR, percent = 120)
 
         val recommendations = manager.recommendations.value
         assertEquals(3, recommendations.all.size)

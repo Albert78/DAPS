@@ -780,3 +780,36 @@ fun timeDuration(minutes: Minutes): String {
 
     return stringResource(CommonR.string.within_time_format, timeStr)
 }
+
+/**
+ * Composable UI function.
+ * Formats a duration in [Minutes] for display (e.g. "30 Min.", "1 Std.", "1 Std. 30 Min.").
+ */
+@Composable
+fun formatDuration(minutes: Minutes): String {
+    val m = minutes.value.toInt()
+    if (m <= 0) return stringResource(CommonR.string.duration_minutes_zero_format)
+    val hours = m / 60
+    val mins = m % 60
+    return when {
+        hours == 0 -> stringResource(CommonR.string.duration_minutes_format, mins)
+        mins == 0 -> stringResource(CommonR.string.duration_hours_format, hours)
+        else -> stringResource(CommonR.string.duration_hours_and_minutes_format, hours, mins)
+    }
+}
+
+/**
+ * Non-composable UI function taking a [Context].
+ * Formats a duration in [Minutes] for display (e.g. in notifications).
+ */
+fun formatDuration(minutes: Minutes, context: Context): String {
+    val m = minutes.value.toInt()
+    if (m <= 0) return context.getString(CommonR.string.duration_minutes_zero_format)
+    val hours = m / 60
+    val mins = m % 60
+    return when {
+        hours == 0 -> context.getString(CommonR.string.duration_minutes_format, mins)
+        mins == 0 -> context.getString(CommonR.string.duration_hours_format, hours)
+        else -> context.getString(CommonR.string.duration_hours_and_minutes_format, hours, mins)
+    }
+}

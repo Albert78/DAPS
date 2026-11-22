@@ -1,5 +1,6 @@
 package de.dh.pump.danai.core
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinHistory
@@ -59,7 +60,8 @@ class DanaIPumpAdapter(
             minBasalIncrement = DANA_I_MIN_BASAL_INCREMENT,
             minBolusAmount = DANA_I_MIN_BOLUS_AMOUNT,
             minBolusIncrement = DANA_I_MIN_BOLUS_INCREMENT,
-            maxBolusSize = DANA_I_MAX_BOLUS_VALUE
+            maxBolusSize = DANA_I_MAX_BOLUS_VALUE,
+            supports30MinTempBasal = DANA_I_SUPPORTS_30_MIN_TEMP_BASAL
         )
     }.stateIn(
         scope, SharingStarted.Eagerly, PumpCapabilities(
@@ -68,7 +70,8 @@ class DanaIPumpAdapter(
             minBasalIncrement = DANA_I_MIN_BASAL_INCREMENT,
             minBolusAmount = DANA_I_MIN_BOLUS_AMOUNT,
             minBolusIncrement = DANA_I_MIN_BOLUS_INCREMENT,
-            maxBolusSize = DANA_I_MAX_BOLUS_VALUE
+            maxBolusSize = DANA_I_MAX_BOLUS_VALUE,
+            supports30MinTempBasal = DANA_I_SUPPORTS_30_MIN_TEMP_BASAL
         )
     )
 
@@ -143,8 +146,8 @@ class DanaIPumpAdapter(
         pump.stopBolus()
     }
 
-    override suspend fun tempBasal(percent: Int, durationHours: Int) {
-        pump.tempBasal(percent, durationHours)
+    override suspend fun tempBasal(percent: Int, duration: Minutes) {
+        pump.tempBasal(percent, duration)
     }
 
     override suspend fun cancelTempBasal() {

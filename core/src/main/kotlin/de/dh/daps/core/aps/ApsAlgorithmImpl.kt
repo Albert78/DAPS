@@ -661,7 +661,7 @@ class ApsAlgorithmImpl(
 
                 return CalculationResult.tempBasal(
                     percent = percent,
-                    durationInHours = 1
+                    duration = Minutes.ONE_HOUR
                 ).withMetrics(insight)
             }
 

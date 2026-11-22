@@ -4,6 +4,7 @@ import android.content.Intent
 import android.util.Log
 import de.dh.daps.common.PUMP_BATTERY_LOW_THRESHOLD
 import de.dh.daps.common.PUMP_RESERVOIR_LOW_THRESHOLD
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinHistory
@@ -232,8 +233,8 @@ class PumpManagerImpl(
             }
         }
 
-    override fun setTargetTempBasal(percent: Int, durationHours: Int) {
-        pumpCoordinator?.setTargetTempBasal(percent, durationHours)
+    override fun setTargetTempBasal(percent: Int, duration: Minutes) {
+        pumpCoordinator?.setTargetTempBasal(percent, duration)
     }
 
     override fun cancelTempBasal() {

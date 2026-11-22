@@ -1,5 +1,6 @@
 package de.dh.daps.core.orchestration
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.MealEntry
@@ -19,7 +20,10 @@ sealed class ApsRecommendation {
     ) : ApsRecommendation()
 
     data class TempBasal(
-        val durationInHours: Int,
+        val duration: Minutes,
         val percent: Int
-    ) : ApsRecommendation()
+    ) : ApsRecommendation() {
+        val durationInHours: Int
+            get() = if (duration == Minutes.ZERO) 0 else ((duration.value.toInt() - 1) / 60 + 1)
+    }
 }

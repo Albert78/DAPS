@@ -10,7 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.therapy.InsulinAmount
+import de.dh.daps.common.domain.model.therapy.InsulinHistory
+import de.dh.daps.common.domain.model.therapy.InsulinProfile
+import de.dh.daps.common.domain.model.therapy.getDefaultInsulinTypes
 import de.dh.daps.common.domain.pump.BasalStatus
 import de.dh.daps.common.domain.pump.BolusEvent
 import de.dh.daps.common.domain.pump.BolusStatus
@@ -23,10 +28,6 @@ import de.dh.daps.common.domain.pump.PumpConnectionState
 import de.dh.daps.common.domain.pump.PumpHardwareInformation
 import de.dh.daps.common.domain.pump.PumpInsulinConfig
 import de.dh.daps.common.domain.pump.PumpLifecycleState
-import de.dh.daps.common.domain.model.therapy.InsulinAmount
-import de.dh.daps.common.domain.model.therapy.InsulinHistory
-import de.dh.daps.common.domain.model.therapy.InsulinProfile
-import de.dh.daps.common.domain.model.therapy.getDefaultInsulinTypes
 import de.dh.daps.common.ui.UiText
 import de.dh.daps.ui.common.composables.PumpConfigurationScreen
 import de.dh.daps.ui.common.theme.AppPreview
@@ -95,7 +96,8 @@ private class PreviewOmnipodPump(
             minBasalIncrement = InsulinAmount(0.05),
             minBolusAmount = InsulinAmount(0.05),
             minBolusIncrement = InsulinAmount(0.05),
-            maxBolusSize = InsulinAmount(30.0)
+            maxBolusSize = InsulinAmount(30.0),
+            supports30MinTempBasal = true
         )
     )
     override val connectionState: StateFlow<PumpConnectionState> = MutableStateFlow(PumpConnectionState(isConnected = true))
@@ -120,7 +122,7 @@ private class PreviewOmnipodPump(
     override val history: StateFlow<InsulinHistory?> = MutableStateFlow(null)
     override suspend fun bolus(amount: InsulinAmount, bolusId: String?) {}
     override suspend fun stopBolus() {}
-    override suspend fun tempBasal(percent: Int, durationHours: Int) {}
+    override suspend fun tempBasal(percent: Int, duration: Minutes) {}
     override suspend fun cancelTempBasal() {}
     override suspend fun setSuspend(suspended: Boolean) {}
     override suspend fun setProfile(profile: InsulinProfile) {}

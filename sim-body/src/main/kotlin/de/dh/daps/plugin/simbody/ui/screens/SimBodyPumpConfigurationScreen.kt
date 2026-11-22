@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinHistory
@@ -94,7 +95,8 @@ private class PreviewSimBodyPump(
             minBasalIncrement = InsulinAmount(0.01),
             minBolusAmount = InsulinAmount(0.01),
             minBolusIncrement = InsulinAmount(0.01),
-            maxBolusSize = InsulinAmount(40.0)
+            maxBolusSize = InsulinAmount(40.0),
+            supports30MinTempBasal = false
         )
     )
     override val connectionState: StateFlow<PumpConnectionState> = MutableStateFlow(PumpConnectionState(isConnected = true))
@@ -114,7 +116,7 @@ private class PreviewSimBodyPump(
     override val history: StateFlow<InsulinHistory?> = MutableStateFlow(null)
     override suspend fun bolus(amount: InsulinAmount, bolusId: String?) {}
     override suspend fun stopBolus() {}
-    override suspend fun tempBasal(percent: Int, durationHours: Int) {}
+    override suspend fun tempBasal(percent: Int, duration: Minutes) {}
     override suspend fun cancelTempBasal() {}
     override suspend fun setSuspend(suspended: Boolean) {}
     override suspend fun setProfile(profile: InsulinProfile) {}

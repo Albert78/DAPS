@@ -272,7 +272,7 @@ fun ManualControlPumpControlsSection(
                                     ManualControlDialog.TempBasal.create(
                                         recommendation = recommendations.tempBasal,
                                         defaultPercent = 100,
-                                        defaultDurationHours = 1
+                                        supports30MinTempBasal = pump.supports30MinTempBasal
                                     )
                                 )
                             },
@@ -349,8 +349,7 @@ fun ManualControlPumpControlsSection(
                                 onOpenTempBasalDialog(
                                     ManualControlDialog.TempBasal.create(
                                         recommendation = recommendations.tempBasal,
-                                        defaultPercent = 100,
-                                        defaultDurationHours = 1
+                                        defaultPercent = 100
                                     )
                                 )
                             },
@@ -380,7 +379,7 @@ fun ManualControlPumpControlsSection(
                                 ManualControlDialog.TempBasal.create(
                                     recommendation = recommendations.tempBasal,
                                     defaultPercent = 100,
-                                    defaultDurationHours = 1
+                                    supports30MinTempBasal = pump.supports30MinTempBasal
                                 )
                             )
                         },

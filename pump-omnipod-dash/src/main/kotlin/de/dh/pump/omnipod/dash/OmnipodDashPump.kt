@@ -1,6 +1,7 @@
 package de.dh.pump.omnipod.dash
 
 import android.content.Context
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinCategory
@@ -17,8 +18,8 @@ import de.dh.daps.common.domain.pump.PatchPhase
 import de.dh.daps.common.domain.pump.PumpAlerts
 import de.dh.daps.common.domain.pump.PumpCapabilities
 import de.dh.daps.common.domain.pump.PumpConnectionState
-import de.dh.daps.common.domain.pump.PumpInsulinConfig
 import de.dh.daps.common.domain.pump.PumpHardwareInformation
+import de.dh.daps.common.domain.pump.PumpInsulinConfig
 import de.dh.daps.common.domain.pump.PumpLifecycleState
 import de.dh.daps.common.ui.UiText
 import de.dh.pump.PumpCommandException
@@ -63,7 +64,6 @@ import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.EnumSet
 import java.util.concurrent.TimeUnit
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 data class OmnipodDashStatusData(
@@ -110,7 +110,8 @@ class OmnipodDashPump(
             minBasalIncrement = InsulinAmount(MIN_BASAL_INCREMENT),
             minBolusAmount = InsulinAmount(MIN_BOLUS_AMOUNT),
             minBolusIncrement = InsulinAmount(MIN_BOLUS_INCREMENT),
-            maxBolusSize = InsulinAmount(MAX_BOLUS_SIZE)
+            maxBolusSize = InsulinAmount(MAX_BOLUS_SIZE),
+            supports30MinTempBasal = SUPPORTS_30_MIN_TEMP_BASAL
         )
     )
     override val pumpCapabilities: StateFlow<PumpCapabilities> = _pumpCapabilities.asStateFlow()
@@ -342,10 +343,10 @@ class OmnipodDashPump(
         }
     }
 
-    override suspend fun tempBasal(percent: Int, durationHours: Int) {
+    override suspend fun tempBasal(percent: Int, duration: Minutes) {
         val seq = nextSequenceNumber()
         val pulseCount = (percent * 1).toShort()
-        val durationHalfHours = (durationHours * 2).toShort()
+        val durationHalfHours = if (duration == Minutes.ZERO) 0.toShort() else (((duration.value.toInt() - 1) / 30 + 1)).toShort()
 
         podStateManager.createActiveCommand(
             sequenceNumber = seq,
@@ -369,7 +370,7 @@ class OmnipodDashPump(
             podStateManager.tempBasal = OmnipodDashPodStateManager.TempBasal(
                 startTime = System.currentTimeMillis(),
                 rate = percent / 100.0,
-                durationInMinutes = (durationHours * 60).toShort()
+                durationInMinutes = duration.value
             )
             podStateManager.saveToPreferences()
 
@@ -379,7 +380,7 @@ class OmnipodDashPump(
                 tempBasalPercent = percent,
                 isSuspended = false
             )
-            logEvent(OmnipodHistoryEventType.TEMP_BASAL, "Started temp basal $percent% for $durationHours h", 0.0)
+            logEvent(OmnipodHistoryEventType.TEMP_BASAL, "Started temp basal $percent% for ${duration.value} min", 0.0)
         } catch (e: Exception) {
             throw e
         }
@@ -899,5 +900,6 @@ class OmnipodDashPump(
         private const val MIN_BOLUS_AMOUNT = 0.05
         private const val MIN_BOLUS_INCREMENT = 0.05
         private const val MAX_BOLUS_SIZE = 30.0
+        private const val SUPPORTS_30_MIN_TEMP_BASAL = true
     }
 }

@@ -1,6 +1,7 @@
 package de.dh.daps.plugin.simbody
 
 import android.util.Log
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.data.getAmountForMinute
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
@@ -562,13 +563,13 @@ class SimBodyPumpDevice(
      * Sets or clears temporary basal percentage.
      * Throws [PumpCommandException] if updating temporary basal fails.
      */
-    fun updateTempBasalPercent(percent: Int?, durationHours: Int? = null) {
+    fun updateTempBasalPercent(percent: Int?, duration: Minutes? = null) {
         checkGeneralErrors("updateTempBasalPercent")
-        if ((percent != null) != (durationHours != null)) {
+        if ((percent != null) != (duration != null)) {
             throw PumpCommandException(
                 status = PumpStatus.INVALID_PARAMETER,
                 commandName = "updateTempBasalPercent",
-                vendorMessage = "Percent and durationHours must both be specified or both be null"
+                vendorMessage = "Percent and duration must both be specified or both be null"
             )
         }
         if (percent != null && percent !in 0..500) {
@@ -578,17 +579,17 @@ class SimBodyPumpDevice(
                 vendorMessage = "Percent must be between 1 and 500 (was $percent)"
             )
         }
-        if (durationHours != null && durationHours !in 1..24) {
+        if (duration != null && duration.value !in 1..(24 * 60)) {
             throw PumpCommandException(
                 status = PumpStatus.INVALID_PARAMETER,
                 commandName = "updateTempBasalPercent",
-                vendorMessage = "Duration must be between 1 and 24 hours (was $durationHours)"
+                vendorMessage = "Duration must be between 1 min and 24 hours (was ${duration.value} min)"
             )
         }
 
         _tempBasalPercent.value = percent
-        if (percent != null && durationHours != null) {
-            _tempBasalExpiry.value = Timestamp.now().plusHours(durationHours)
+        if (percent != null && duration != null) {
+            _tempBasalExpiry.value = Timestamp.now().plusMinutes(duration.value.toInt())
         } else {
             _tempBasalExpiry.value = null
         }

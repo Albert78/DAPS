@@ -385,10 +385,10 @@ class SystemOrchestratorImpl(
                 }
             },
             onApplyDeferredBolusUpdates = { treatmentLock, updates -> therapyManager.applyDeferredBolusUpdates(treatmentLock, updates) },
-            onSetTempBasal = { treatmentLock, durationInHours, percent ->
+            onSetTempBasal = { treatmentLock, duration, percent ->
                 when (apsMode.value) {
                     ApsMode.AutoCorrection -> {
-                        therapyManager.setTempBasal(treatmentLock, durationInHours, percent)
+                        therapyManager.setTempBasal(treatmentLock, duration, percent)
                     }
                     else -> {
                         val basalStatus = pumpManager.activeInsulinPump.value?.basalStatus?.value
@@ -404,7 +404,7 @@ class SystemOrchestratorImpl(
                         } ?: false
 
                         if (percent != currentPercent || isExpiringSoon) {
-                            recommendationManager.addTempBasalRecommendation(durationInHours, percent)
+                            recommendationManager.addTempBasalRecommendation(duration, percent)
                         } else {
                             recommendationManager.clearTempBasalRecommendation()
                         }

@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
@@ -45,6 +46,7 @@ import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.composables.SecondaryButton
 import de.dh.daps.ui.common.executeRecommendationAction
+import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.getBolusRecommendationText
 import de.dh.daps.ui.common.icons.Icon_Meal_Fast
 import de.dh.daps.ui.common.icons.Icon_Temp_Basal
@@ -324,7 +326,9 @@ fun RecommendationCard(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.recommendation_temp_basal_info_text, recommendation.percent, recommendation.durationInHours),
+                        text = stringResource(R.string.recommendation_temp_basal_info_text, recommendation.percent,
+                            formatDuration(recommendation.duration)
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -362,7 +366,7 @@ fun ManualControlRecommendationsPreview() {
                     correctionPart = InsulinAmount(1.5),
                     basalPart = InsulinAmount(1.0)
                 ),
-                tempBasal = ApsRecommendation.TempBasal(durationInHours = 2, percent = 150)
+                tempBasal = ApsRecommendation.TempBasal(duration = Minutes.ofHours(2), percent = 150)
             ),
             onOpenBolusDialog = {},
             onOpenTempBasalDialog = {},
@@ -432,7 +436,7 @@ fun RecommendationDeferredBolusPreview() {
 fun RecommendationTempBasalPreview() {
     AppPreview(modifier = Modifier.padding(16.dp)) {
         RecommendationCard(
-            recommendation = ApsRecommendation.TempBasal(durationInHours = 1, percent = 0),
+            recommendation = ApsRecommendation.TempBasal(duration = Minutes.ofHours(1), percent = 0),
             onOpenBolusDialog = {},
             onOpenTempBasalDialog = {},
             onNavigateToMealCorrectionBolus = {}

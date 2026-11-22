@@ -256,7 +256,7 @@ data class CoreInsightDto(
     val cr: Double,
     val actionBolusIu: Double? = null,
     val actionTempBasalPercent: Int? = null,
-    val actionTempBasalDurationInHours: Int? = null,
+    val actionTempBasalDurationMinutes: Short? = null,
     val reasoning: String
 )
 
@@ -555,7 +555,7 @@ fun CoreInsightEntity.toDto() = CoreInsightDto(
     cr = cr,
     actionBolusIu = actionBolus?.iu,
     actionTempBasalPercent = actionTempBasalPercent,
-    actionTempBasalDurationInHours = actionTempBasalDurationInHours,
+    actionTempBasalDurationMinutes = actionTempBasalDuration?.value,
     reasoning = reasoning.name
 )
 
@@ -573,6 +573,6 @@ fun CoreInsightDto.toEntity() = CoreInsightEntity(
     cr = cr,
     actionBolus = actionBolusIu?.let { InsulinAmount(it) },
     actionTempBasalPercent = actionTempBasalPercent,
-    actionTempBasalDurationInHours = actionTempBasalDurationInHours,
+    actionTempBasalDuration = actionTempBasalDurationMinutes?.let { Minutes(it) },
     reasoning = runCatching { CoreReasoning.valueOf(reasoning) }.getOrDefault(CoreReasoning.INTERNAL_ERROR)
 )

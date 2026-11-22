@@ -7,6 +7,7 @@ import de.dh.daps.common.domain.model.alarm.AlertProfile
 import de.dh.daps.common.domain.model.data.BgBlock
 import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgValue
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.CurrentTherapySettings
 import de.dh.daps.common.domain.model.therapy.DayProfileTimeline
@@ -689,16 +690,16 @@ class TherapyManager(
      * Sets a temporary basal rate on the pump.
      *
      * @param treatmentLock The lock held by the caller.
-     * @param durationInHours The duration for the temporary basal rate.
+     * @param duration The duration for the temporary basal rate.
      * @param percent The relative basal rate in percent.
      */
-    fun setTempBasal(treatmentLock: TreatmentLock, durationInHours: Int, percent: Int) {
+    fun setTempBasal(treatmentLock: TreatmentLock, duration: Minutes, percent: Int) {
         checkLock(treatmentLock)
         if (pumpManager.activeInsulinPump.value == null) {
             Log.w(TAG, "Cannot set temp basal: No insulin pump configured.")
             return
         }
-        pumpManager.setTargetTempBasal(percent = percent, durationHours = durationInHours)
+        pumpManager.setTargetTempBasal(percent = percent, duration = duration)
     }
 
     /**

@@ -1,5 +1,6 @@
 package de.dh.daps.core.orchestration
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.MealEntry
@@ -67,11 +68,11 @@ class RecommendationManager {
     /**
      * Records a recommendation for temp basal rate in Open-Loop mode.
      */
-    fun addTempBasalRecommendation(durationInHours: Int, percent: Int) {
+    fun addTempBasalRecommendation(duration: Minutes, percent: Int) {
         _recommendations.update {
             it.copy(
                 tempBasal = ApsRecommendation.TempBasal(
-                    durationInHours = durationInHours,
+                    duration = duration,
                     percent = percent
                 )
             )

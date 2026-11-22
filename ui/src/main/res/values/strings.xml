@@ -204,7 +204,7 @@
     <string name="recommendation_title_temp_basal">Temp-Basal Empfehlung</string>
     <string name="recommendation_text_carbs">Nimm %1$s zu dir, um den Blutzucker zu korrigieren.</string>
     <string name="recommendation_text_bolus">Verabreiche dir %1$.2f I.E. Insulin zur Korrektur des Blutzuckerspiegels.</string>
-    <string name="recommendation_text_temp_basal">Empfohlener Temp-Basal: %1$d%% für %2$dh</string>
+    <string name="recommendation_text_temp_basal">Empfohlener Temp-Basal: %1$d%% für %2$s</string>
 
     <string name="recommendation_carbs_info_title">Nimm %1$s Kohlenhydrate</string>
     <string name="recommendation_bolus_info_title">Verabreiche %1$.2f I.E. Insulin</string>
@@ -213,7 +213,7 @@
     <string name="recommendation_bolus_info_text">Verabreiche dir %1$.2f I.E. Insulin zur Korrektur des Blutzuckerspiegels.</string>
     <string name="recommendation_bolus_deferred_info_text">Verabreiche dir %1$.2f I.E. Insulin als verzögerten Bolus für die Mahlzeit um %2$s (%3$s).</string>
     <string name="recommendation_bolus_deferred_info_text_no_meal">Verabreiche dir %1$.2f I.E. Insulin als verzögerten Bolus.</string>
-    <string name="recommendation_temp_basal_info_text">Empfohlener Temp-Basal von %1$d%% für %2$dh.</string>
+    <string name="recommendation_temp_basal_info_text">Empfohlener Temp-Basal von %1$d%% für %2$s.</string>
 
     <string name="notification_deferred_bolus_title">Verzögerter Bolus</string>
     <string name="notification_deferred_bolus_text">Es sind %1$.2f I.E. an verzögertem Bolus fällig.</string>
@@ -706,7 +706,7 @@
     <string name="core_insight_label_isf">ISF</string>
     <string name="core_insight_label_cr">CR</string>
     <string name="core_insight_action_bolus">Aktion: Bolus %1$s</string>
-    <string name="core_insight_action_temp_basal">Aktion: Temp-Basal %1$d%% für %2$d h</string>
+    <string name="core_insight_action_temp_basal">Aktion: Temp-Basal %1$d%% für %2$s</string>
 
     <!-- Alert Profiles -->
     <string name="alert_profile_short_label">Benachrichtigungen</string>
@@ -878,8 +878,8 @@
     <string name="manual_control_temp_basal_expiry_hours_info">Aktiv bis %1$s (noch %2$dh %3$dm)</string>
     <string name="manual_control_normal_basal_active">Normale Basalrate aktiv (%1$s I.E./h)</string>
     <string name="manual_control_no_active_temp_basal">Normale Basalrate aktiv (100%).</string>
-    <string name="manual_control_duration_hours_label">Automat. zurücksetzen in (Stunden)</string>
-    <string name="manual_control_unit_hours_short">Std</string>
+    <string name="manual_control_duration_minutes_label">Automat. zurücksetzen in (Minuten)</string>
+    <string name="manual_control_unit_minutes_short">Min.</string>
     <string name="manual_control_rate_percent_label">Basalrate (%)</string>
     <string name="manual_control_pump_not_configured">Keine Insulinpumpe konfiguriert</string>
     <string name="manual_control_dialog_deliver_bolus_title">Bolus abgeben</string>

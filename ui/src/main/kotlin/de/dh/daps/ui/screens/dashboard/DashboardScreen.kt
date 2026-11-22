@@ -75,6 +75,7 @@ import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.composables.WarningBanner
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.executeRecommendationAction
+import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.getBolusRecommendationText
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.theme.ExtendedTheme
@@ -531,7 +532,9 @@ fun DashboardTempBasalRecommendationCard(
 ) {
     ExpandableInfoCard(
         infoText = stringResource(R.string.recommendation_temp_basal_info_title, recommendation.percent),
-        detailText = stringResource(R.string.recommendation_temp_basal_info_text, recommendation.percent, recommendation.durationInHours),
+        detailText = stringResource(R.string.recommendation_temp_basal_info_text, recommendation.percent,
+            formatDuration(recommendation.duration)
+        ),
         imageVector = Icons.Default.Lightbulb,
         iconTint = ExtendedTheme.semanticColors.warning,
         actionButtonText = stringResource(R.string.manual_control_apply_recommendation),
@@ -792,7 +795,7 @@ fun DashboardRecommendationsPreview() {
                         correctionPart = InsulinAmount(1.5),
                         basalPart = InsulinAmount(1.0)
                     ),
-                    tempBasal = ApsRecommendation.TempBasal(durationInHours = 2, percent = 150)
+                    tempBasal = ApsRecommendation.TempBasal(duration = Minutes.ofHours(2), percent = 150)
                 ),
                 onNavigateToMealCorrectionBolus = {},
                 onNavigateToManualControl = {}

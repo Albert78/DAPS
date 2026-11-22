@@ -1,5 +1,6 @@
 package de.dh.daps.plugin.simbody
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.data.getAmountForMinute
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
@@ -91,7 +92,8 @@ class SimBodyInsulinPump(
             minBasalIncrement = SIM_PUMP_MIN_BASAL_INCREMENT,
             minBolusAmount = SIM_PUMP_MIN_BOLUS_INCREMENT,
             minBolusIncrement = SIM_PUMP_MIN_BOLUS_INCREMENT,
-            maxBolusSize = SIM_PUMP_MAX_BOLUS_SIZE
+            maxBolusSize = SIM_PUMP_MAX_BOLUS_SIZE,
+            supports30MinTempBasal = false
         )
     )
 
@@ -246,9 +248,9 @@ class SimBodyInsulinPump(
         device.stopBolus()
     }
 
-    override suspend fun tempBasal(percent: Int, durationHours: Int) {
+    override suspend fun tempBasal(percent: Int, duration: Minutes) {
         if (!_connectionState.value.isConnected) throw PumpConnectionException("Pump not connected to App")
-        device.updateTempBasalPercent(percent, durationHours)
+        device.updateTempBasalPercent(percent, duration)
         refreshStatus()
     }
 

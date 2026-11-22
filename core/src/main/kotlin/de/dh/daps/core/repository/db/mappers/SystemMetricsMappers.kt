@@ -36,7 +36,7 @@ fun CoreInsight.toEntity() = CoreInsightEntity(
     cr = cr,
     actionBolus = actionBolus,
     actionTempBasalPercent = actionTempBasalPercent,
-    actionTempBasalDurationInHours = actionTempBasalDurationInHours,
+    actionTempBasalDuration = actionTempBasalDuration,
     reasoning = reasoning
 )
 
@@ -54,5 +54,5 @@ fun CoreInsightEntity.toDomain() = CoreInsight(
     reasoning = reasoning,
     actionBolus = actionBolus,
     actionTempBasalPercent = actionTempBasalPercent,
-    actionTempBasalDurationInHours = actionTempBasalDurationInHours
+    actionTempBasalDuration = actionTempBasalDuration
 )

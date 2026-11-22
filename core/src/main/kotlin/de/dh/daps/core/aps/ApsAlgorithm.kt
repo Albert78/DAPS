@@ -50,7 +50,7 @@ data class CoreInsight(
     val cr: Double,
     val actionBolus: InsulinAmount? = null,
     val actionTempBasalPercent: Int? = null,
-    val actionTempBasalDurationInHours: Int? = null,
+    val actionTempBasalDuration: Minutes? = null,
     val reasoning: CoreReasoning
 )
 
@@ -61,8 +61,11 @@ data class DeferredBolusUpdate(
 
 data class TempBasalResult(
     val percent: Int,
+    val duration: Minutes
+) {
     val durationInHours: Int
-)
+        get() = if (duration == Minutes.ZERO) 0 else ((duration.value.toInt() - 1) / MINUTES_PER_HOUR + 1)
+}
 
 fun formatErrorMessage(message: String, e: Exception): String =
     message + ": " + (e.message ?: e.javaClass.simpleName)
@@ -86,7 +89,7 @@ data class CalculationResult(
                 reasoning = this.reasoning,
                 actionBolus = this.bolus,
                 actionTempBasalPercent = this.tempBasal?.percent,
-                actionTempBasalDurationInHours = this.tempBasal?.durationInHours
+                actionTempBasalDuration = this.tempBasal?.duration
             )
         )
     }
@@ -112,11 +115,11 @@ data class CalculationResult(
             reasoning = reasoning
         )
 
-        fun tempBasal(percent: Int, durationInHours: Int) = CalculationResult(
+        fun tempBasal(percent: Int, duration: Minutes) = CalculationResult(
             carbsInGHint = null,
             tempBasal = TempBasalResult(
                 percent = percent,
-                durationInHours = durationInHours
+                duration = duration
             ),
             clearTempBasal = false,
             bolus = null,
@@ -132,7 +135,7 @@ data class CalculationResult(
             carbsInGHint = null,
             tempBasal = TempBasalResult(
                 percent = 0,
-                durationInHours = (duration.value.toInt() / MINUTES_PER_HOUR).coerceAtLeast(1)
+                duration = duration
             ),
             clearTempBasal = false,
             bolus = null,
@@ -153,7 +156,7 @@ data class CalculationResult(
 
         fun carbsSuggestion(carbsInGHint: Int?) = CalculationResult(
             carbsInGHint = carbsInGHint,
-            tempBasal = TempBasalResult(percent = 0, durationInHours = 1),
+            tempBasal = TempBasalResult(percent = 0, duration = Minutes.ONE_HOUR),
             clearTempBasal = false,
             bolus = null,
             handledDeferredBoluses = null,

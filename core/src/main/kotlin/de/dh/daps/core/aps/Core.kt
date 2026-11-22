@@ -90,7 +90,7 @@ class Core(
         correctionPart: InsulinAmount, basalPart: InsulinAmount
     ) -> Unit,
     private val onApplyDeferredBolusUpdates: suspend (treatmentLock: TreatmentLock, List<DeferredBolusUpdate>) -> Unit,
-    private val onSetTempBasal: (treatmentLock: TreatmentLock, durationInHours: Int, percent: Int) -> Unit,
+    private val onSetTempBasal: (treatmentLock: TreatmentLock, duration: Minutes, percent: Int) -> Unit,
     private val onClearTempBasal: (treatmentLock: TreatmentLock) -> Unit,
     private val onCarbsHint: (amountInGram: Int) -> Unit,
     private val onClearRecommendations: () -> Unit,
@@ -200,7 +200,7 @@ class Core(
                             cr = 0.0,
                             actionBolus = result.bolus,
                             actionTempBasalPercent = result.tempBasal?.percent,
-                            actionTempBasalDurationInHours = result.tempBasal?.durationInHours,
+                            actionTempBasalDuration = result.tempBasal?.duration,
                             reasoning = result.reasoning
                         )
                         scope.launch {
@@ -213,7 +213,7 @@ class Core(
                         if (result.tempBasal != null) {
                             onSetTempBasal(
                                 treatmentLock,
-                                result.tempBasal.durationInHours,
+                                result.tempBasal.duration,
                                 result.tempBasal.percent
                             )
                         }
@@ -429,7 +429,7 @@ class Core(
                 correctionPart: InsulinAmount, basalPart: InsulinAmount
             ) -> Unit,
             onApplyDeferredBolusUpdates: suspend (treatmentLock: TreatmentLock, List<DeferredBolusUpdate>) -> Unit,
-            onSetTempBasal: (treatmentLock: TreatmentLock, durationInHours: Int, percent: Int) -> Unit,
+            onSetTempBasal: (treatmentLock: TreatmentLock, duration: Minutes, percent: Int) -> Unit,
             onClearTempBasal: (treatmentLock: TreatmentLock) -> Unit,
             onCarbsHint: (amountInGram: Int) -> Unit,
             onClearRecommendations: () -> Unit,

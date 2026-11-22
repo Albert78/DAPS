@@ -1,5 +1,6 @@
 package de.dh.pump.danai.core
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinCategory
@@ -216,7 +217,7 @@ class DanaIPump {
 
     // Internal actions to be implemented by the Controller
     internal var onBolus: (suspend (InsulinAmount, DanaIBolusSpeed, String?) -> Unit)? = null
-    internal var onTempBasal: (suspend (Int, Int) -> Unit)? = null
+    internal var onTempBasal: (suspend (Int, Minutes) -> Unit)? = null
     internal var onStopBolus: (suspend () -> Unit)? = null
     internal var onCancelTempBasal: (suspend () -> Unit)? = null
     internal var onSetSuspend: (suspend (Boolean) -> Unit)? = null
@@ -266,8 +267,8 @@ class DanaIPump {
      * @throws PumpConnectionException if the technical connection fails.
      * @throws PumpCommandException if the command is rejected by the pump hardware.
      */
-    suspend fun tempBasal(percent: Int, durationHours: Int) {
-        onTempBasal?.invoke(percent, durationHours)
+    suspend fun tempBasal(percent: Int, duration: Minutes) {
+        onTempBasal?.invoke(percent, duration)
     }
 
     /**

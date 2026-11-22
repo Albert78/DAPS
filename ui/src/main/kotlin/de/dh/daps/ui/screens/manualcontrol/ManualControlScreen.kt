@@ -84,9 +84,9 @@ fun ManualControlScreen(
                 recommendationToDismiss = recommendationToDismiss
             )
         },
-        onSetTempBasal = { durationHours, percent, recommendationToDismiss ->
+        onSetTempBasal = { duration, percent, recommendationToDismiss ->
             viewModel.setTempBasal(
-                durationHours = durationHours,
+                duration = duration,
                 percent = percent,
                 recommendationToDismiss = recommendationToDismiss
             )
@@ -114,7 +114,7 @@ fun ManualControlContent(
         recommendationToDismiss: ApsRecommendation.Bolus?
     ) -> Unit = { _, _, _, _, _ -> },
     onSetTempBasal: (
-        durationHours: Int,
+        duration: Minutes,
         percent: Int,
         recommendationToDismiss: ApsRecommendation.TempBasal?
     ) -> Unit = { _, _, _ -> },
@@ -141,7 +141,7 @@ fun ManualControlContent(
                     activeDialog = ManualControlDialog.TempBasal.create(
                         recommendation = uiState.activeRecommendations.tempBasal,
                         defaultPercent = currentPercent,
-                        defaultDurationHours = 1
+                        supports30MinTempBasal = uiState.pump.supports30MinTempBasal
                     )
                     handledInitialDialog = true
                 }
@@ -244,9 +244,9 @@ fun ManualControlContent(
             SetTempBasalDialog(
                 dialogData = dialog,
                 onDismiss = { activeDialog = null },
-                onConfirm = { durationHours, percent, recommendationToDismiss ->
+                onConfirm = { duration, percent, recommendationToDismiss ->
                     onSetTempBasal(
-                        durationHours,
+                        duration,
                         percent,
                         recommendationToDismiss
                     )
@@ -322,7 +322,7 @@ fun ManualControlScreenPreview() {
                         correctionPart = InsulinAmount(1.0),
                         basalPart = InsulinAmount(0.0)
                     ),
-                    tempBasal = ApsRecommendation.TempBasal(durationInHours = 2, percent = 80)
+                    tempBasal = ApsRecommendation.TempBasal(duration = Minutes.ofHours(2), percent = 80)
                 ),
                 pump = ManualControlPumpUiModel(
                     isConfigured = true,

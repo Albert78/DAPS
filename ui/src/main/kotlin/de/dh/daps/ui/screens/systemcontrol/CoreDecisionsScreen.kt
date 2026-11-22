@@ -59,6 +59,7 @@ import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.formatters.crValue
 import de.dh.daps.ui.common.formatters.glucoseValue
+import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfValue
 import kotlinx.coroutines.launch
@@ -399,10 +400,11 @@ fun InsightCard(
                     stringResource(id = R.string.core_insight_action_bolus, insulinValue(insight.actionBolus))
                 }
                 insight.actionTempBasalPercent != null -> {
+                    val durationText = insight.actionTempBasalDuration?.let { formatDuration(it) } ?: ""
                     stringResource(
                         id = R.string.core_insight_action_temp_basal,
                         insight.actionTempBasalPercent!!,
-                        insight.actionTempBasalDurationInHours ?: 0
+                        durationText
                     )
                 }
                 else -> null

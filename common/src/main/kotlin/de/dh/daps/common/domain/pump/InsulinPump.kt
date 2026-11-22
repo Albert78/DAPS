@@ -1,5 +1,6 @@
 package de.dh.daps.common.domain.pump
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinConcentration
@@ -97,6 +98,12 @@ data class PumpCapabilities(
     val supportsZeroBasal: Boolean,
 
     /**
+     * Indicates whether the pump supports 30-minute resolution for temporary basal rates.
+     * If false, the pump only supports 60-minute (hourly) resolution.
+     */
+    val supports30MinTempBasal: Boolean = false,
+
+    /**
      * Minimum basal rate increment supported by the pump in actual International Units per hour (I.E. / IU/h),
      * calculated after taking insulin concentration into account rather than raw technical hardware units/ticks.
      */
@@ -118,9 +125,9 @@ data class PumpCapabilities(
      * Maximum single bolus size supported by the pump in actual International Units (I.E. / IU),
      * calculated after taking insulin concentration into account rather than raw technical hardware units/ticks.
      */
-    val maxBolusSize: InsulinAmount,
+    val maxBolusSize: InsulinAmount
+
     // TODO: Continue list for sensible capability values
-//    val supportsTempBasal: Boolean,
 //    val audibleTempBasalReminder: Boolean,
 //    val deliversBasalWhileBolusing: Boolean
 )
@@ -345,7 +352,7 @@ interface InsulinPump {
      * @throws PumpConnectionException if the technical connection fails.
      * @throws PumpCommandException if the command is rejected by the pump hardware.
      */
-    suspend fun tempBasal(percent: Int, durationHours: Int)
+    suspend fun tempBasal(percent: Int, duration: Minutes)
 
     /**
      * Cancels the currently active temporary basal rate and switches back to the normal basal rate.

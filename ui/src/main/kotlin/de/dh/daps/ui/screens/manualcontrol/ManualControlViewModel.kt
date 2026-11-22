@@ -4,9 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import de.dh.daps.common.domain.model.data.BgReading
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
-import de.dh.daps.common.domain.pump.BasalStatus
-import de.dh.daps.common.domain.pump.BolusStatus
 import de.dh.daps.common.domain.model.reminder.ReminderType
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
@@ -14,10 +13,12 @@ import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.InsulinStatus
 import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.common.domain.model.therapy.toActiveDoses
+import de.dh.daps.common.domain.pump.BasalStatus
+import de.dh.daps.common.domain.pump.BolusStatus
 import de.dh.daps.core.SystemRegistry
+import de.dh.daps.core.orchestration.ActiveRecommendations
 import de.dh.daps.core.orchestration.ApsRecommendation
 import de.dh.daps.core.therapy.LockResult
-import de.dh.daps.core.orchestration.ActiveRecommendations
 import de.dh.daps.core.therapy.TreatmentLock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -54,7 +55,8 @@ data class ManualControlPumpUiModel(
     val basalStatus: BasalStatus? = null,
     val bolusStatus: BolusStatus? = null,
     val minBolusAmount: InsulinAmount = InsulinAmount(0.05),
-    val maxBolusSize: InsulinAmount = InsulinAmount(25.0)
+    val maxBolusSize: InsulinAmount = InsulinAmount(25.0),
+    val supports30MinTempBasal: Boolean = false
 )
 
 /**
@@ -139,7 +141,8 @@ class ManualControlViewModel(
                     basalStatus = basal,
                     bolusStatus = bolus,
                     minBolusAmount = capabilities.minBolusAmount,
-                    maxBolusSize = capabilities.maxBolusSize
+                    maxBolusSize = capabilities.maxBolusSize,
+                    supports30MinTempBasal = capabilities.supports30MinTempBasal
                 )
             }
         }
@@ -237,7 +240,7 @@ class ManualControlViewModel(
     }
 
     fun setTempBasal(
-        durationHours: Int,
+        duration: Minutes,
         percent: Int,
         recommendationToDismiss: ApsRecommendation? = null
     ) {
@@ -247,7 +250,7 @@ class ManualControlViewModel(
                 therapyManager.clearTempBasal(treatmentLock)
                 therapyManager.setTempBasal(
                     treatmentLock = treatmentLock,
-                    durationInHours = durationHours,
+                    duration = duration,
                     percent = percent
                 )
             }
@@ -257,6 +260,18 @@ class ManualControlViewModel(
                 }
             }
         }
+    }
+
+    fun setTempBasal(
+        durationHours: Int,
+        percent: Int,
+        recommendationToDismiss: ApsRecommendation? = null
+    ) {
+        setTempBasal(
+            duration = Minutes.ofHours(durationHours),
+            percent = percent,
+            recommendationToDismiss = recommendationToDismiss
+        )
     }
 
     fun cancelTempBasal() {

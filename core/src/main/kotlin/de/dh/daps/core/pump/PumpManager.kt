@@ -1,11 +1,12 @@
 package de.dh.daps.core.pump
 
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
-import de.dh.daps.common.domain.pump.BolusStatus
-import de.dh.daps.common.domain.pump.InsulinPump
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinHistory
 import de.dh.daps.common.domain.model.therapy.InsulinProfile
+import de.dh.daps.common.domain.pump.BolusStatus
+import de.dh.daps.common.domain.pump.InsulinPump
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
 
@@ -52,7 +53,7 @@ interface PumpManager {
     /**
      * Sets the desired target temporary basal rate on the pump.
      */
-    fun setTargetTempBasal(percent: Int, durationHours: Int)
+    fun setTargetTempBasal(percent: Int, duration: Minutes)
 
     /**
      * Clears any active target temporary basal rate (returns to normal profile rate).

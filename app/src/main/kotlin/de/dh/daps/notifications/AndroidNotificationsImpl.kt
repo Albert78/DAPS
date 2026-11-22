@@ -34,6 +34,7 @@ import de.dh.daps.ui.activities.MainActivity
 import de.dh.daps.ui.activities.RecommendationActivity
 import de.dh.daps.ui.activities.ReminderActivity
 import de.dh.daps.ui.common.formatters.formatCarbsValue
+import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.getFormattedDescription
 import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.screens.permissions.canPostNotifications
@@ -303,7 +304,7 @@ class AndroidNotificationsImpl(
         val text = context.getString(
             UiR.string.recommendation_text_temp_basal,
             tempBasal.percent,
-            tempBasal.durationInHours
+            formatDuration(tempBasal.duration, context)
         )
         val intent = MainActivity.createRecommendationIntent(context, tempBasal)
         val pendingIntent = PendingIntent.getActivity(

@@ -428,7 +428,8 @@ class DanaIController(
                         minBasalIncrement = if (basalInfo.basalStepSupported) InsulinAmount.fromPumpUnits(basalInfo.basalStepUnits, pump.insulinConfig.value.concentration) else DANA_I_MIN_BASAL_INCREMENT,
                         minBolusAmount = minBolusIncrement,
                         minBolusIncrement = minBolusIncrement,
-                        maxBolusSize = InsulinAmount.fromPumpUnits(bolusInfo.maxBolusUnits, pump.insulinConfig.value.concentration)
+                        maxBolusSize = InsulinAmount.fromPumpUnits(bolusInfo.maxBolusUnits, pump.insulinConfig.value.concentration),
+                        supports30MinTempBasal = DANA_I_SUPPORTS_30_MIN_TEMP_BASAL
                     )
                 )
 
@@ -899,8 +900,9 @@ class DanaIController(
      * @throws PumpConnectionException if the technical connection fails.
      * @throws PumpCommandException if the pump rejects the request.
      */
-    private suspend fun executeTempBasal(percent: Int, durationHours: Int) = withConnection { client ->
-        logger.log("Action: Executing Temp Basal $percent% ($durationHours h)")
+    private suspend fun executeTempBasal(percent: Int, duration: Minutes) = withConnection { client ->
+        val durationHours = if (duration == Minutes.ZERO) 0 else ((duration.value.toInt() - 1) / 60 + 1)
+        logger.log("Action: Executing Temp Basal $percent% (${duration.value} min -> $durationHours h)")
 
         try {
             // If a Temp Basal is already running, we must cancel it first

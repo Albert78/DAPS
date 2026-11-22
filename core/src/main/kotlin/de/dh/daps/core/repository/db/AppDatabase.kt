@@ -42,6 +42,12 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `actionTempBasalDurationInHours` TO `actionTempBasalDuration`")
+    }
+}
+
 @Database(entities = [
     // Providers
     SensorTypeEntity::class,
@@ -67,7 +73,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     WakeupMetricEntity::class,
     TickMetricEntity::class,
     RetentionSettingsEntity::class
-], version = 2)
+], version = 3)
 @TypeConverters(
     DbTypeConverters::class
 )
@@ -82,7 +88,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun retentionSettingsDao(): RetentionSettingsDao
 
     companion object {
-        const val CURRENT_DATABASE_VERSION = "2.0"
+        const val CURRENT_DATABASE_VERSION = "3.0"
         private const val DATABASE_NAME = "ApsDatabase.db"
         private const val LOG_DB_STATEMENTS = false
 
@@ -98,7 +104,7 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
-                        .addMigrations(MIGRATION_1_2)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                         .fallbackToDestructiveMigration(true)
 
                     if (LOG_DB_STATEMENTS) {

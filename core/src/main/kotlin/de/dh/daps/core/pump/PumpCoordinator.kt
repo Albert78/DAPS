@@ -96,11 +96,11 @@ sealed interface PumpSyncStatus {
  */
 data class TargetTempBasal(
     val percent: Int,
-    val durationHours: Int,
+    val duration: Minutes,
     val createdAt: Timestamp = Timestamp.now()
 ) {
     fun isExpired(): Boolean {
-        return Timestamp.now() > createdAt.plusHours(durationHours)
+        return Timestamp.now() > createdAt.plusMinutes(duration.value.toInt())
     }
 }
 
@@ -448,7 +448,7 @@ class PumpCoordinator private constructor(
                 return true
             }
             return tryExecuteActionWithRetries {
-                pump.tempBasal(targetTemp.percent, targetTemp.durationHours)
+                pump.tempBasal(targetTemp.percent, targetTemp.duration)
             }
         } else {
             if (basalStatus.isTempBasal) {
@@ -765,8 +765,8 @@ class PumpCoordinator private constructor(
         }
     }
 
-    fun setTargetTempBasal(percent: Int, durationHours: Int) {
-        _desiredState.update { it.copy(targetTempBasal = TargetTempBasal(percent, durationHours)) }
+    fun setTargetTempBasal(percent: Int, duration: Minutes) {
+        _desiredState.update { it.copy(targetTempBasal = TargetTempBasal(percent, duration)) }
         _reconciliationNeeded.value = true
         operate()
     }

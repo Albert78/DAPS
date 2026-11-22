@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.core.orchestration.ApsRecommendation
@@ -36,6 +37,7 @@ import de.dh.daps.ui.common.composables.InsulinAmountStepper
 import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.composables.SecondaryButton
+import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.theme.AppPreview
 
 sealed interface ManualControlDialog {
@@ -70,25 +72,29 @@ sealed interface ManualControlDialog {
 
     data class TempBasal(
         val initialPercent: Int,
-        val initialDurationHours: Int,
+        val initialDuration: Minutes,
+        val supports30MinTempBasal: Boolean = false,
         val recommendationToDismiss: ApsRecommendation.TempBasal? = null
     ) : ManualControlDialog {
         companion object {
             fun create(
                 recommendation: ApsRecommendation.TempBasal?,
                 defaultPercent: Int = 100,
-                defaultDurationHours: Int = 1
+                defaultDuration: Minutes = Minutes.ONE_HOUR,
+                supports30MinTempBasal: Boolean = false
             ): TempBasal {
                 return if (recommendation != null) {
                     TempBasal(
                         initialPercent = recommendation.percent,
-                        initialDurationHours = recommendation.durationInHours,
+                        initialDuration = recommendation.duration,
+                        supports30MinTempBasal = supports30MinTempBasal,
                         recommendationToDismiss = recommendation
                     )
                 } else {
                     TempBasal(
                         initialPercent = defaultPercent,
-                        initialDurationHours = defaultDurationHours
+                        initialDuration = defaultDuration,
+                        supports30MinTempBasal = supports30MinTempBasal
                     )
                 }
             }
@@ -194,10 +200,10 @@ fun DeliverBolusDialogContent(
 fun SetTempBasalDialog(
     dialogData: ManualControlDialog.TempBasal,
     onDismiss: () -> Unit,
-    onConfirm: (durationHours: Int, percent: Int, recommendationToDismiss: ApsRecommendation.TempBasal?) -> Unit
+    onConfirm: (duration: Minutes, percent: Int, recommendationToDismiss: ApsRecommendation.TempBasal?) -> Unit
 ) {
     var percent by remember { mutableIntStateOf(dialogData.initialPercent) }
-    var durationHours by remember { mutableIntStateOf(dialogData.initialDurationHours) }
+    var durationMinutes by remember { mutableIntStateOf(dialogData.initialDuration.value.toInt()) }
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
@@ -206,14 +212,15 @@ fun SetTempBasalDialog(
             SetTempBasalDialogContent(
                 percent = percent,
                 onPercentChange = { percent = it },
-                durationHours = durationHours,
-                onDurationHoursChange = { durationHours = it }
+                durationMinutes = durationMinutes,
+                onDurationMinutesChange = { durationMinutes = it },
+                supports30MinTempBasal = dialogData.supports30MinTempBasal
             )
         },
         confirmButton = {
             SecondaryButton(
                 onClick = {
-                    onConfirm(durationHours, percent, dialogData.recommendationToDismiss)
+                    onConfirm(Minutes(durationMinutes.toShort()), percent, dialogData.recommendationToDismiss)
                 }
             ) {
                 Text(stringResource(id = R.string.manual_control_dialog_confirm_set))
@@ -231,10 +238,15 @@ fun SetTempBasalDialog(
 fun SetTempBasalDialogContent(
     percent: Int,
     onPercentChange: (Int) -> Unit,
-    durationHours: Int,
-    onDurationHoursChange: (Int) -> Unit,
+    durationMinutes: Int,
+    onDurationMinutesChange: (Int) -> Unit,
+    supports30MinTempBasal: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val step = if (supports30MinTempBasal) 30.0 else 60.0
+    val minDuration = if (supports30MinTempBasal) 30.0 else 60.0
+    val presets = if (supports30MinTempBasal) listOf(30, 60, 120, 180) else listOf(60, 120, 180)
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
@@ -270,19 +282,32 @@ fun SetTempBasalDialogContent(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = stringResource(id = R.string.manual_control_duration_hours_label),
+            text = stringResource(id = R.string.manual_control_duration_minutes_label),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         EditableValueStepper(
-            currentValue = durationHours.toDouble(),
-            onValueChange = { onDurationHoursChange(it.toInt().coerceAtLeast(1)) },
-            minValue = 1.0,
-            maxValue = 24.0,
-            steppingStrategy = DefaultSteppingStrategy(step = 1.0),
-            displayStrategy = ConfigurableDisplayStrategy(suffix = " ${stringResource(id = R.string.manual_control_unit_hours_short)}"),
+            currentValue = durationMinutes.toDouble(),
+            onValueChange = { onDurationMinutesChange(it.toInt().coerceIn(minDuration.toInt(), 1440)) },
+            minValue = minDuration,
+            maxValue = 1440.0,
+            steppingStrategy = DefaultSteppingStrategy(step = step),
+            displayStrategy = ConfigurableDisplayStrategy(suffix = " ${stringResource(id = R.string.manual_control_unit_minutes_short)}"),
             modifier = Modifier.fillMaxWidth()
         )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            presets.forEach { presetMinutes ->
+                AssistChip(
+                    onClick = { onDurationMinutesChange(presetMinutes) },
+                    label = { Text(formatDuration(Minutes(presetMinutes.toShort()))) }
+                )
+            }
+        }
     }
 }
 
@@ -310,9 +335,10 @@ fun SetTempBasalDialogPreview() {
         SetTempBasalDialogContent(
             percent = 120,
             onPercentChange = {},
-            durationHours = 2,
-            onDurationHoursChange = {},
-            modifier = Modifier.padding(16.dp)
+            durationMinutes = 120,
+            onDurationMinutesChange = {},
+            modifier = Modifier.padding(16.dp),
+            supports30MinTempBasal = true
         )
     }
 }
