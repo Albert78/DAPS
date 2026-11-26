@@ -150,7 +150,7 @@ class MainFeatureNavGraph(
     private val activity: ComponentActivity,
     private val navViewModel: NavigationViewModel,
     private val registry: SystemRegistry,
-    private val extraDashboardContent: @Composable () -> Unit = {}
+    private val extraDashboardContent: (@Composable () -> Unit)? = null
 ) : FeatureNavGraph {
     override fun getEntry(key: NavKey): NavEntry<NavKey>? {
         return when (key) {

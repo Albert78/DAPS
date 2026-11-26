@@ -117,7 +117,7 @@ fun DashboardScreen(
     onHistoryChartClick: () -> Unit,
     onNavigateToGlucoseSourceSetup: () -> Unit = {},
     onNavigateToPumpSetup: () -> Unit = {},
-    extraContent: @Composable () -> Unit = {}
+    extraContent: (@Composable () -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val currentBgUiState by systemViewModel.currentBgUiState.collectAsState()
@@ -175,7 +175,7 @@ fun DashboardContent(
     onCancelSnooze: (AlarmType) -> Unit = {},
     onNavigateToGlucoseSourceSetup: () -> Unit = {},
     onNavigateToPumpSetup: () -> Unit = {},
-    extraContent: @Composable () -> Unit = {}
+    extraContent: (@Composable () -> Unit)? = null
 ) {
     var carbsVisible by remember { mutableStateOf(true) }
     var insulinVisible by remember { mutableStateOf(true) }
@@ -332,9 +332,10 @@ fun DashboardContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
-
-            extraContent()
+            if (extraContent != null) {
+                Spacer(modifier = Modifier.height(40.dp))
+                extraContent()
+            }
         }
     }
 }

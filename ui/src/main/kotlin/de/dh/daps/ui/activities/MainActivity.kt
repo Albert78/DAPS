@@ -189,9 +189,11 @@ class MainActivity : ComponentActivity() {
 
         val extraGraphs = getExtraNavGraphs?.let { it(navViewModel) } ?: emptyList()
 
-        val extraDashboardContent: @Composable () -> Unit = @Composable {
-            extraGraphs.forEach { it.DashboardExtension() }
-        }
+        val extraDashboardContent: (@Composable () -> Unit)? = if (extraGraphs.isNotEmpty()) {
+            @Composable {
+                extraGraphs.forEach { it.DashboardExtension() }
+            }
+        } else null
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
