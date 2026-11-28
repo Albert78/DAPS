@@ -116,7 +116,7 @@ fun TreatmentLockScreenContent(
             modifier = Modifier.fillMaxSize()
         ) {
             TreatmentLockHeader(title = title, onNavigateUp = onNavigateUp)
-            content(uiState.acquiredLock!!)
+            content(uiState.acquiredLock)
         }
     }
 }

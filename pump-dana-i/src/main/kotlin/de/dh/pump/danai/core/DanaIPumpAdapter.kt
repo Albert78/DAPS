@@ -119,7 +119,7 @@ class DanaIPumpAdapter(
                 catheterLastChanged = catheterLastChanged,
                 approximateCatheterExpiration = approximateExpiration
             )
-            (status as? DanaPumpStatusData)?.copy(lifecycleState = updatedLifecycle) ?: status
+            status?.copy(lifecycleState = updatedLifecycle) ?: status
         }.stateIn(scope, SharingStarted.Eagerly, pump.status.value)
     } else {
         pump.status
