@@ -3,7 +3,6 @@ package de.dh.daps.core.therapy
 import android.content.Intent
 import android.util.Log
 import de.dh.daps.common.ID_UNDEFINED
-import de.dh.daps.common.domain.model.alarm.AlertProfile
 import de.dh.daps.common.domain.model.data.BgBlock
 import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgValue
@@ -40,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -47,7 +47,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import kotlin.math.round
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -96,7 +99,7 @@ class TherapyManager(
 
     val currentTherapySettingsFlow: Flow<CurrentTherapySettings> = therapyRepository.observeCurrentTherapySettings()
 
-    val therapySnapshot: StateFlow<TherapySnapshot> = combine(
+    val therapySnapshot: StateFlow<TherapySnapshot?> = combine(
         therapyRepository.observeCurrentTherapySettings(),
         therapyRepository.observeAllScheduledTherapyAdjustments()
     ) { currentSettings, scheduledAdjustments ->
@@ -114,10 +117,7 @@ class TherapyManager(
     }.stateIn(
         scope = scope,
         started = SharingStarted.Eagerly,
-        initialValue = TherapySnapshot(
-            dayProfile = DayProfileTimeline(emptyList()),
-            defaultAlertProfile = AlertProfile()
-        )
+        initialValue = null
     )
 
     /**
@@ -240,14 +240,23 @@ class TherapyManager(
     /**
      * Returns the current self-contained [TherapySnapshot] containing the 24-hour day profile timeline
      * and any currently active or scheduled overlays.
+     * Waits for the first non-null value with the given timeout.
+     *
+     * @param timeout Maximum duration in milliseconds to wait for the snapshot to be loaded from database.
+     * @return The active [TherapySnapshot].
+     * @throws kotlinx.coroutines.TimeoutCancellationException if no valid therapy snapshot is emitted within [timeout].
      */
-    fun getTherapySnapshot(): TherapySnapshot = therapySnapshot.value
+    suspend fun getTherapySnapshot(timeout: Duration = 10_000L.milliseconds): TherapySnapshot {
+        return withTimeout(timeout) {
+            therapySnapshot.filterNotNull().first()
+        }
+    }
 
     /**
      * Gets the planned basal rate at the given timestamp.
      */
     suspend fun getBasalPerHour(timestamp: Timestamp): InsulinAmount =
-        therapySnapshot.value.getSettingsAt(timestamp).basalRate
+        getTherapySnapshot().getSettingsAt(timestamp).basalRate
 
     /**
      * Gets the carbohydrate to insulin ratio to be used for calculations at the given timestamp.
@@ -255,7 +264,7 @@ class TherapyManager(
      * Unit: Grams of carbs.
      */
     suspend fun getCrFactor(timestamp: Timestamp): Double =
-        therapySnapshot.value.getSettingsAt(timestamp).cr
+        getTherapySnapshot().getSettingsAt(timestamp).cr
 
     /**
      * Gets the insulin sensitivity factor to be used for calculations for the given timestamp.
@@ -263,11 +272,11 @@ class TherapyManager(
      * unit of insulin lowers blood glucose levels.
      * Unit: Blood glucose delta.
      */
-    suspend fun getIsfFactor(timestamp: Timestamp): BgDelta =
-        therapySnapshot.value.getSettingsAt(timestamp).isf
+    suspend fun getIsfFactor(timestamp: Timestamp = Timestamp.now()): BgDelta =
+        getTherapySnapshot().getSettingsAt(timestamp).isf
 
     suspend fun getBgSettings(timestamp: Timestamp = Timestamp.now()): Pair<BgValue, BgValue> {
-        val settings = therapySnapshot.value.getSettingsAt(timestamp)
+        val settings = getTherapySnapshot().getSettingsAt(timestamp)
         return Pair(settings.targetBg, settings.lowThreshold)
     }
 
@@ -275,7 +284,7 @@ class TherapyManager(
      * Gets the maximum target BG and maximum low threshold BG settings within the given time interval [from, to].
      */
     suspend fun getMaxBgSettings(from: Timestamp, to: Timestamp): Pair<BgValue, BgValue> {
-        return therapySnapshot.value.getMaxBgSettings(from, to)
+        return getTherapySnapshot().getMaxBgSettings(from, to)
     }
 
     suspend fun updateDefaultBgBlocks(blocks: List<BgBlock>) {

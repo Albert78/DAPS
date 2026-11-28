@@ -1,7 +1,5 @@
 package de.dh.daps.common.domain.model.therapy
 
-import de.dh.daps.common.DEFAULT_BG_LOW_THRESHOLD_MGDL
-import de.dh.daps.common.DEFAULT_BG_TARGET_MGDL
 import de.dh.daps.common.MINUTES_PER_DAY
 import de.dh.daps.common.domain.model.data.BgBlock
 import de.dh.daps.common.domain.model.data.BgDelta
@@ -32,13 +30,14 @@ data class DayProfileSegment(
 data class DayProfileTimeline(
     val segments: List<DayProfileSegment>
 ) {
+    init {
+        require(segments.isNotEmpty()) { "DayProfileTimeline segments list cannot be empty" }
+    }
+
     /**
      * Gets the segment for the given minute since midnight.
      */
     fun getAt(minuteSinceMidnight: Minutes): DayProfileSegment {
-        if (segments.isEmpty()) {
-            return DEFAULT_SEGMENT
-        }
         val min = minuteSinceMidnight.value.toInt().coerceIn(0, MINUTES_PER_DAY - 1)
         for (segment in segments) {
             if (min >= segment.startMinute.value.toInt() && min < segment.endMinute.value.toInt()) {
@@ -49,16 +48,6 @@ data class DayProfileTimeline(
     }
 
     companion object {
-        private val DEFAULT_SEGMENT = DayProfileSegment(
-            startMinute = Minutes(0),
-            endMinute = Minutes(MINUTES_PER_DAY.toShort()),
-            targetBg = BgValue.fromMgDl(DEFAULT_BG_TARGET_MGDL),
-            lowThreshold = BgValue.fromMgDl(DEFAULT_BG_LOW_THRESHOLD_MGDL),
-            basalRate = InsulinAmount(0.0),
-            isf = BgDelta.fromMgDl(0),
-            cr = 0.0
-        )
-
         /**
          * Creates a [DayProfileTimeline] by building non-overlapping segments from the provided blocks.
          */
