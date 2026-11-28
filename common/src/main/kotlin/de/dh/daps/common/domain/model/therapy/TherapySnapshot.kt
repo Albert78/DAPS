@@ -10,6 +10,7 @@ import de.dh.daps.common.domain.model.data.Timestamp
  * Allows synchronous, thread-safe resolution of effective settings without database or manager lookups.
  */
 data class TherapySnapshot(
+    val insulinProfileName: String,
     val insulinSettings: List<ProfileInsulinSetting> = emptyList(),
     val dayProfile: DayProfileTimeline,
     val defaultAlertProfile: AlertProfile,
