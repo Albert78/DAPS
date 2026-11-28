@@ -22,7 +22,7 @@ data class EffectiveTherapySettings(
  */
 data class TherapyOverlay(
     val startTime: Timestamp,
-    val endTime: Timestamp,
+    val endTime: Timestamp? = null,
     val insulinAdjustmentPercentage: Int = 0,
     val targetBgOverride: BgValue? = null,
     val lowThresholdOverride: BgValue? = null,
@@ -30,7 +30,7 @@ data class TherapyOverlay(
     val adjustmentHint: String? = null
 ) {
     fun isActiveAt(timestamp: Timestamp): Boolean =
-        timestamp in startTime..<endTime
+        timestamp >= startTime && (endTime == null || timestamp < endTime)
 }
 
 fun DayProfileSegment.applyOverlay(
@@ -67,11 +67,20 @@ fun DayProfileSegment.applyOverlay(
 }
 
 fun CurrentTherapySettings.toOverlayOrNull(now: Timestamp = Timestamp.now()): TherapyOverlay? {
-    val endTime = adjustmentEndTime ?: return null
-    if (now >= endTime) return null
+    val hasAdjustment = insulinAdjustmentPercentage != 0 ||
+            targetBgOverride != null ||
+            lowThresholdOverride != null ||
+            alertProfileOverride != null
+
+    if (!hasAdjustment) return null
+
+    if (adjustmentEndTime != null && now >= adjustmentEndTime) {
+        return null
+    }
+
     return TherapyOverlay(
         startTime = now,
-        endTime = endTime,
+        endTime = adjustmentEndTime,
         insulinAdjustmentPercentage = insulinAdjustmentPercentage,
         targetBgOverride = targetBgOverride,
         lowThresholdOverride = lowThresholdOverride,

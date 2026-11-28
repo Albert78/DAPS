@@ -288,7 +288,8 @@ class TherapyManager(
                 targetBgOverride = currentSettings.targetBgOverride,
                 lowThresholdOverride = currentSettings.lowThresholdOverride,
                 alertProfileOverrideId = currentSettings.alertProfileOverrideId,
-                adjustmentHint = currentSettings.adjustmentHint
+                adjustmentHint = currentSettings.adjustmentHint,
+                adjustmentEndTime = currentSettings.adjustmentEndTime
             )
         }
     }
@@ -419,7 +420,8 @@ class TherapyManager(
                 targetBgOverride = currentSettings.targetBgOverride,
                 lowThresholdOverride = currentSettings.lowThresholdOverride,
                 alertProfileOverrideId = currentSettings.alertProfileOverrideId,
-                adjustmentHint = currentSettings.adjustmentHint
+                adjustmentHint = currentSettings.adjustmentHint,
+                adjustmentEndTime = currentSettings.adjustmentEndTime
             )
         }
     }
@@ -465,7 +467,8 @@ class TherapyManager(
                 targetBgOverride = currentSettings.targetBgOverride,
                 lowThresholdOverride = currentSettings.lowThresholdOverride,
                 alertProfileOverrideId = currentSettings.alertProfileOverrideId,
-                adjustmentHint = currentSettings.adjustmentHint
+                adjustmentHint = currentSettings.adjustmentHint,
+                adjustmentEndTime = currentSettings.adjustmentEndTime
             )
         }
     }
@@ -480,7 +483,8 @@ class TherapyManager(
                 targetBgOverride = target,
                 lowThresholdOverride = currentSettings.lowThresholdOverride,
                 alertProfileOverrideId = currentSettings.alertProfileOverrideId,
-                adjustmentHint = currentSettings.adjustmentHint
+                adjustmentHint = currentSettings.adjustmentHint,
+                adjustmentEndTime = currentSettings.adjustmentEndTime
             )
         }
     }
@@ -495,7 +499,8 @@ class TherapyManager(
                 targetBgOverride = currentSettings.targetBgOverride,
                 lowThresholdOverride = threshold,
                 alertProfileOverrideId = currentSettings.alertProfileOverrideId,
-                adjustmentHint = currentSettings.adjustmentHint
+                adjustmentHint = currentSettings.adjustmentHint,
+                adjustmentEndTime = currentSettings.adjustmentEndTime
             )
         }
     }
