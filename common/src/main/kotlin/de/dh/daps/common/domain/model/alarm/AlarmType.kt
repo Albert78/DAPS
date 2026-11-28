@@ -6,7 +6,8 @@ package de.dh.daps.common.domain.model.alarm
 enum class AlarmType(
     val defaultSeverity: AlarmSeverity,
     val category: AlarmCategory,
-    val isSafetyCritical: Boolean = false
+    val isSafetyCritical: Boolean = false,
+    val suppressDuringQuietHours: Boolean = false
 ) {
     CRITICAL_LOW_BG(
         defaultSeverity = AlarmSeverity.CRITICAL,
@@ -48,7 +49,7 @@ enum class AlarmType(
         category = AlarmCategory.PUMP
     ),
     PUMP_CATHETER_CHANGE_EXPIRED(
-        defaultSeverity = AlarmSeverity.CRITICAL,
+        defaultSeverity = AlarmSeverity.WARNING,
         category = AlarmCategory.PUMP
     ),
     PUMP_PATCH_CHANGE_WARN(
