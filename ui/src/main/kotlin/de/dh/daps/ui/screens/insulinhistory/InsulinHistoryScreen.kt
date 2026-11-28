@@ -664,7 +664,7 @@ fun InsulinItem(
         trailingContent = {
             var menuExpanded by remember { mutableStateOf(false) }
             val isInvalidated = entry.status == InsulinStatus.Invalidated
-            val canInvalidate = onToggleInvalidateClick != null && (entry.status == InsulinStatus.Confirmed || isInvalidated)
+            val canInvalidate = onToggleInvalidateClick != null
             val hasActions = isEditable || canInvalidate
 
             Row(verticalAlignment = Alignment.CenterVertically) {
