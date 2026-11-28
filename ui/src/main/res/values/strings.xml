@@ -226,6 +226,7 @@
     <string name="core_issue_internal_error">Interner Fehler im Algorithmus: %1$s</string>
     <string name="core_issue_therapy_lock_busy">%1$s: Therapie-Sperre aktiv (Nutzer-Aktion)</string>
     <string name="core_issue_no_pump_connection">Pumpen-Kommunikation ist fehlgeschlagen</string>
+    <string name="core_issue_algorithm_inactive">APS-Algorithmus seit %1$d Min. inaktiv</string>
 
     <string name="pump_issue_title">Pumpen-Problem</string>
     <string name="pump_issue_no_pump_bound">Keine Insulinpumpe gebunden.</string>
@@ -834,6 +835,8 @@
     <string name="alarm_type_system_bluetooth_off_desc">Bluetooth ist auf diesem Gerät deaktiviert. Die Verbindung zur Pumpe und zum Glukosesensor ist unterbrochen.</string>
     <string name="alarm_type_system_therapy_settings_missing">Therapie-Einstellungen fehlen</string>
     <string name="alarm_type_system_therapy_settings_missing_desc">Die Therapieeinstellungen wurden noch nicht vorgenommen oder fehlen in der Datenbank.</string>
+    <string name="alarm_type_core_algorithm_inactive">APS-Algorithmus inaktiv</string>
+    <string name="alarm_type_core_algorithm_inactive_desc">Der APS-Algorithmus hat seit %1$d Minuten nicht gearbeitet.</string>
     <string name="alarm_snoozed_until_format">%1$s stummgeschaltet bis %2$s</string>
     <string name="full_screen_alarm_title">DAPS</string>
     <string name="full_screen_other_alarms_title">Weitere aktive Alarme</string>

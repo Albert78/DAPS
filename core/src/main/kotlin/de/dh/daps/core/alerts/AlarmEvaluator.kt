@@ -17,6 +17,7 @@ import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.pump.InsulinPumpStatus
 import de.dh.daps.common.domain.pump.PumpLifecycleState
 import de.dh.daps.common.infrastructure.WakeupHandler
+import de.dh.daps.core.aps.CoreIssue
 import de.dh.daps.core.aps.STALE_BG_THRESHOLD
 import de.dh.daps.core.glucosesource.GlucoseSourceIssue
 import de.dh.daps.core.infrastructure.AndroidNotifications
@@ -225,6 +226,12 @@ class AlarmEvaluator(
                         else -> {}
                     }
                 }
+                is ApsIssue.Core -> {
+                    when (issue.issue) {
+                        is CoreIssue.AlgorithmInactive -> activeSet.add(AlarmType.CORE_ALGORITHM_INACTIVE)
+                        else -> {}
+                    }
+                }
                 else -> {}
             }
         }
@@ -305,6 +312,13 @@ class AlarmEvaluator(
         AlarmType.CGM_SIGNAL_LOSS -> {
             val minutes = input.apsIssues.filterIsInstance<ApsIssue.StaleBG>().firstOrNull()?.minutes ?: STALE_BG_THRESHOLD.value.toInt()
             ActiveAlarm.CgmSignalLoss(minutes)
+        }
+        AlarmType.CORE_ALGORITHM_INACTIVE -> {
+            val minutes = input.apsIssues.filterIsInstance<ApsIssue.Core>()
+                .map { it.issue }
+                .filterIsInstance<CoreIssue.AlgorithmInactive>()
+                .firstOrNull()?.minutes ?: 15
+            ActiveAlarm.CoreAlgorithmInactive(minutes)
         }
         AlarmType.PUMP_MAINTENANCE_EXCEEDED -> {
             val maintenanceIssue = input.apsIssues.filterIsInstance<ApsIssue.Pump>()

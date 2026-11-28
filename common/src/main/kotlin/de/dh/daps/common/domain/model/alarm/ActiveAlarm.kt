@@ -74,5 +74,9 @@ sealed interface ActiveAlarm {
         override val type = AlarmType.PUMP_PATCH_CHANGE_EXPIRED
     }
 
+    data class CoreAlgorithmInactive(val minutes: Int) : ActiveAlarm {
+        override val type = AlarmType.CORE_ALGORITHM_INACTIVE
+    }
+
     data class Generic(override val type: AlarmType) : ActiveAlarm
 }

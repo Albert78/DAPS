@@ -2,6 +2,7 @@ package de.dh.daps.core.orchestration
 
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.engine.ApsMode
 import de.dh.daps.core.aps.CoreIssue
 import de.dh.daps.core.aps.CoreState
 import de.dh.daps.core.aps.STALE_BG_THRESHOLD
@@ -49,7 +50,9 @@ class ApsIssueAggregator {
         pumpManager: PumpManager,
         glucoseSourceManager: GlucoseSourceManager,
         deviceStatusRepository: DeviceStatusRepository,
-        consumableIssues: StateFlow<Set<ApsIssue>>
+        consumableIssues: StateFlow<Set<ApsIssue>>,
+        apsMode: StateFlow<ApsMode>,
+        lastSuccessfulCoreCalculation: StateFlow<Timestamp>
     ) {
         scope.launch {
             combine(
@@ -58,7 +61,9 @@ class ApsIssueAggregator {
                 pumpManager.pumpIssues,
                 glucoseSourceManager.glucoseSourceIssues,
                 deviceStatusRepository.observeBluetoothStatus(),
-                consumableIssues
+                consumableIssues,
+                apsMode,
+                lastSuccessfulCoreCalculation
             ) { flows ->
                 val staleSince = flows[0] as Timestamp?
                 val state = flows[1] as CoreState
@@ -69,6 +74,8 @@ class ApsIssueAggregator {
                 val btStatus = flows[4] as BluetoothStatus
                 @Suppress("UNCHECKED_CAST")
                 val cIssues = flows[5] as Set<ApsIssue>
+                val mode = flows[6] as ApsMode
+                val lastCalcTime = flows[7] as Timestamp
 
                 val issues = mutableSetOf<ApsIssue>()
                 if (btStatus == BluetoothStatus.DISABLED || btStatus == BluetoothStatus.UNAVAILABLE) {
@@ -88,6 +95,15 @@ class ApsIssueAggregator {
                 if (state is CoreState.Active) {
                     state.issues.forEach { issues.add(ApsIssue.Core(it)) }
                 }
+
+                if (mode != ApsMode.Suspend && lastCalcTime.isValid()) {
+                    val elapsedMs = Timestamp.now().ms - lastCalcTime.ms
+                    if (elapsedMs > CORE_INACTIVE_THRESHOLD_MS) {
+                        val minutes = (elapsedMs / 60_000L).toInt()
+                        issues.add(ApsIssue.Core(CoreIssue.AlgorithmInactive(minutes)))
+                    }
+                }
+
                 pIssues.forEach { issues.add(ApsIssue.Pump(it)) }
                 gIssues.forEach { issues.add(ApsIssue.GlucoseSource(it)) }
                 cIssues.forEach { issues.add(it) }
@@ -102,5 +118,9 @@ class ApsIssueAggregator {
     fun reset() {
         _apsIssues.value = emptySet()
         _staleSince.value = null
+    }
+
+    companion object {
+        const val CORE_INACTIVE_THRESHOLD_MS = 15 * 60 * 1000L
     }
 }

@@ -42,6 +42,7 @@ val AlarmType.titleResId: Int
         AlarmType.SYSTEM_BATTERY_LOW -> R.string.alarm_type_system_battery_low
         AlarmType.SYSTEM_BLUETOOTH_OFF -> R.string.alarm_type_system_bluetooth_off
         AlarmType.SYSTEM_THERAPY_SETTINGS_MISSING -> R.string.alarm_type_system_therapy_settings_missing
+        AlarmType.CORE_ALGORITHM_INACTIVE -> R.string.alarm_type_core_algorithm_inactive
     }
 
 /**
@@ -56,6 +57,7 @@ val AlarmType.descriptionResId: Int?
         AlarmType.HIGH_BG,
         AlarmType.CGM_SIGNAL_LOSS,
         AlarmType.PUMP_MAINTENANCE_EXCEEDED,
+        AlarmType.CORE_ALGORITHM_INACTIVE,
         AlarmType.PUMP_LOW_INSULIN,
         AlarmType.PUMP_CATHETER_CHANGE_WARN,
         AlarmType.PUMP_CATHETER_CHANGE_EXPIRED,
@@ -109,6 +111,9 @@ fun ActiveAlarm.getFormattedDescription(
     }
     is ActiveAlarm.CgmSignalLoss -> {
         context.getString(R.string.aps_issue_stale_bg, minutes)
+    }
+    is ActiveAlarm.CoreAlgorithmInactive -> {
+        context.getString(R.string.alarm_type_core_algorithm_inactive_desc, minutes)
     }
     is ActiveAlarm.PumpMaintenanceExceeded -> {
         context.getString(R.string.alarm_type_pump_maintenance_exceeded_desc, minutes)

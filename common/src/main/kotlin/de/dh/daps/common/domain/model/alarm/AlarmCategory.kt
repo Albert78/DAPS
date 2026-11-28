@@ -7,5 +7,6 @@ enum class AlarmCategory {
     GLUCOSE,
     PUMP,
     CGM,
-    SYSTEM
+    SYSTEM,
+    CORE
 }

@@ -272,7 +272,9 @@ class SystemOrchestratorImpl(
             pumpManager = pumpManager,
             glucoseSourceManager = glucoseSourceManager,
             deviceStatusRepository = deviceStatusRepository,
-            consumableIssues = consumableTracker.consumableIssues
+            consumableIssues = consumableTracker.consumableIssues,
+            apsMode = apsMode,
+            lastSuccessfulCoreCalculation = lastSuccessfulCoreCalculation
         )
 
         val halfTickMs = timeService.timeline.tickSizeMs / 2

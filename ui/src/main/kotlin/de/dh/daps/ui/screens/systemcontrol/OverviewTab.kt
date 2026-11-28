@@ -318,6 +318,7 @@ private fun formatApsIssue(issue: ApsIssue): String = when (issue) {
             smartTime(coreIssue.since)
         )
         is CoreIssue.NoPumpConnection -> stringResource(id = R.string.core_issue_no_pump_connection)
+        is CoreIssue.AlgorithmInactive -> stringResource(id = R.string.core_issue_algorithm_inactive, coreIssue.minutes)
     }
     is ApsIssue.Pump -> when (issue.issue) {
         is PumpIssue.NoPumpBound -> stringResource(id = R.string.pump_issue_no_pump_bound)

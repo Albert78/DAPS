@@ -18,6 +18,7 @@ sealed class CoreIssue {
     data class InternalError(val message: String?) : CoreIssue()
     data class TherapyLockBusy(val since: Timestamp = Timestamp.now()) : CoreIssue()
     data class NoPumpConnection(val since: Timestamp): CoreIssue()
+    data class AlgorithmInactive(val minutes: Int) : CoreIssue()
 }
 
 enum class CoreReasoning {
