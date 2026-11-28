@@ -600,6 +600,15 @@
     <string name="system_control_pump_job_error_connection_failed">Verbindung fehlgeschlagen%1$s</string>
     <string name="system_control_pump_job_error_command_failed">Fehler (%1$s)%2$s</string>
     <string name="system_control_pump_job_error_technical">Fehler%1$s</string>
+    <string name="system_control_pump_job_details_title">Kommando-Details</string>
+    <string name="system_control_pump_job_id_label">ID</string>
+    <string name="system_control_pump_job_type_label">Kommando</string>
+    <string name="system_control_pump_job_created_at_label">Erstellt am</string>
+    <string name="system_control_pump_job_expires_at_label">Gültig bis</string>
+    <string name="system_control_pump_job_retry_count_label">Wiederholungsversuche</string>
+    <string name="system_control_pump_job_next_attempt_label">Nächster Versuch</string>
+    <string name="system_control_pump_job_error_label">Fehlermeldung</string>
+    <string name="system_control_pump_job_close">Schließen</string>
 
     <!-- Pump Sync Status -->
     <string name="system_control_pump_sync_status_title">Synchronisationsverlauf</string>

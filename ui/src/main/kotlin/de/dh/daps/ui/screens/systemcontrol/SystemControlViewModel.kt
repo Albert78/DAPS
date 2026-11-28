@@ -205,7 +205,11 @@ data class PumpJobItem(
     val id: String,
     val title: UiText,
     val errorMessage: UiText? = null,
-    val hasError: Boolean = errorMessage != null
+    val hasError: Boolean = errorMessage != null,
+    val createdAt: Timestamp? = null,
+    val expiresAt: Timestamp? = null,
+    val retryCount: Int = 0,
+    val nextAttemptAt: Timestamp? = null
 )
 
 sealed interface PumpTabUiState {
@@ -687,7 +691,11 @@ class SystemControlViewModel(
                 PumpJobItem(
                     id = job.id,
                     title = titleText,
-                    errorMessage = errText
+                    errorMessage = errText,
+                    createdAt = job.createdAt,
+                    expiresAt = job.expiresAt,
+                    retryCount = job.retryCount,
+                    nextAttemptAt = job.nextAttemptAt
                 )
             }
 

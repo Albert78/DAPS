@@ -3,6 +3,7 @@ package de.dh.daps.ui.screens.systemcontrol
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,10 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,8 +63,10 @@ import de.dh.daps.core.pump.PumpSyncStatus
 import de.dh.daps.core.pump.RetryReason
 import de.dh.daps.core.pump.SyncStep
 import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.FramedCard
 import de.dh.daps.ui.common.composables.NormalButton
+import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.icons.Icon_Pump_Device
 import de.dh.daps.ui.common.icons.PumpReservoir
@@ -868,6 +875,121 @@ fun DurablePumpLifecycleSection(
 
 
 @Composable
+fun PumpJobDetailsDialog(
+    job: PumpJobItem,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCancelJob: ((String) -> Unit)? = null,
+    isCancelEnabled: Boolean = true
+) {
+    AppAlertDialog(
+        titleText = stringResource(R.string.system_control_pump_job_details_title),
+        modifier = modifier,
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            NormalTextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.system_control_pump_job_close))
+            }
+        },
+        dismissButton = if (onCancelJob != null) {
+            {
+                NormalTextButton(
+                    onClick = {
+                        onCancelJob(job.id)
+                        onDismiss()
+                    },
+                    enabled = isCancelEnabled,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.system_control_pump_job_cancel))
+                }
+            }
+        } else null,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ControlDetailRow(label = stringResource(R.string.system_control_pump_job_type_label)) {
+                    Text(
+                        text = job.title.asString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                ControlDetailRow(label = stringResource(R.string.system_control_pump_job_id_label)) {
+                    Text(
+                        text = job.id,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                job.createdAt?.let { createdAt ->
+                    if (createdAt.isValid()) {
+                        ControlDetailRow(label = stringResource(R.string.system_control_pump_job_created_at_label)) {
+                            Text(
+                                text = shortDateTime(createdAt),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+
+                job.nextAttemptAt?.let { nextAttemptAt ->
+                    if (nextAttemptAt.isValid()) {
+                        ControlDetailRow(label = stringResource(R.string.system_control_pump_job_next_attempt_label)) {
+                            val formattedTime = smartTime(nextAttemptAt)
+                            val relText = relativeTime(nextAttemptAt)
+                            val fullText = if (relText.isNotEmpty()) "$formattedTime ($relText)" else formattedTime
+                            Text(
+                                text = fullText,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+
+                job.expiresAt?.let { expiresAt ->
+                    if (expiresAt.isValid()) {
+                        ControlDetailRow(label = stringResource(R.string.system_control_pump_job_expires_at_label)) {
+                            Text(
+                                text = shortDateTime(expiresAt),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+
+                if (job.retryCount > 0) {
+                    ControlDetailRow(label = stringResource(R.string.system_control_pump_job_retry_count_label)) {
+                        Text(
+                            text = job.retryCount.toString(),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+
+                job.errorMessage?.let { errorMessage ->
+                    ControlDetailRow(label = stringResource(R.string.system_control_pump_job_error_label)) {
+                        Text(
+                            text = errorMessage.asString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+    )
+}
+
+@Composable
 fun PumpTechnicalStatusCard(
     coordinatorState: PumpCoordinatorState,
     modifier: Modifier = Modifier,
@@ -875,8 +997,24 @@ fun PumpTechnicalStatusCard(
     nextWakeupTime: Timestamp? = null,
     pendingJobs: List<PumpJobItem> = emptyList(),
     onCancelJob: (String) -> Unit = {},
-    onResetPumpCommunication: () -> Unit = {}
+    onResetPumpCommunication: () -> Unit = {},
+    onJobClick: ((PumpJobItem) -> Unit)? = null
 ) {
+    var selectedJob by remember { mutableStateOf<PumpJobItem?>(null) }
+
+    if (selectedJob != null) {
+        val currentPendingJob = pendingJobs.find { it.id == selectedJob!!.id }
+        val displayedJob = currentPendingJob ?: selectedJob!!
+        val isCancelEnabled = currentPendingJob != null
+
+        PumpJobDetailsDialog(
+            job = displayedJob,
+            onDismiss = { selectedJob = null },
+            onCancelJob = onCancelJob,
+            isCancelEnabled = isCancelEnabled
+        )
+    }
+
     FramedCard(
         modifier = modifier
             .fillMaxWidth()
@@ -1080,7 +1218,15 @@ fun PumpTechnicalStatusCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable {
+                                if (onJobClick != null) {
+                                    onJobClick(job)
+                                } else {
+                                    selectedJob = job
+                                }
+                            }
+                            .padding(vertical = 4.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -1410,6 +1556,30 @@ fun DurablePumpLifecycleSectionExpiredPreview() {
                 tdd = null,
                 estimatedReservoirRunout = null,
                 modifier = Modifier.padding(16.dp)
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true, name = "Pump Job Details Dialog")
+@Preview(showBackground = true, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Pump Job Details Dialog - Dark Mode")
+@Composable
+fun PumpJobDetailsDialogPreview() {
+    AppTheme {
+        Surface {
+            PumpJobDetailsDialog(
+                job = PumpJobItem(
+                    id = "job-12345-abcde",
+                    title = UiText.DynamicString("Bolus 2.5 U (Standard)"),
+                    hasError = true,
+                    errorMessage = UiText.DynamicString("Pumpe ist beschäftigt, wird erneut versucht"),
+                    createdAt = Timestamp(System.currentTimeMillis() - 60_000),
+                    expiresAt = Timestamp(System.currentTimeMillis() + 300_000),
+                    retryCount = 2,
+                    nextAttemptAt = Timestamp(System.currentTimeMillis() + 30_000)
+                ),
+                onDismiss = {},
+                onCancelJob = {}
             )
         }
     }
