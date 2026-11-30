@@ -69,7 +69,7 @@ class SystemViewModel(
                 glucoseRepository.observeBgReadings(),
                 treatmentRepository.observeInsulinApplications(),
                 treatmentRepository.observeMeals(),
-                therapyManager.therapySnapshot,
+                therapyManager.observeTherapySnapshot(),
                 systemOrchestrator.coreState,
                 systemOrchestrator.apsIssues,
                 systemOrchestrator.isCalculating,
@@ -78,7 +78,7 @@ class SystemViewModel(
                 val readings = args[0] as List<BgReading>
                 val insulin = args[1] as List<InsulinApplication>
                 val meals = args[2] as List<MealEntry>
-                val snapshot = args[3] as TherapySnapshot?
+                val snapshot = args[3] as TherapySnapshot
                 val coreState = args[4] as CoreState
                 val apsIssues = args[5] as Set<ApsIssue>
                 val isCalculating = args[6] as Boolean
@@ -86,9 +86,7 @@ class SystemViewModel(
                 val now = Timestamp.now()
 
                 // Filter for IOB/COB calculation (usually last few hours is enough, but calculator handles it)
-                if (snapshot != null) {
-                    _iob.value = carbsInsulinCalculator.iob(insulinDoses = insulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
-                }
+                _iob.value = carbsInsulinCalculator.iob(insulinDoses = insulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
                 _cob.value = carbsInsulinCalculator.cob(meals = meals, timestamp = now, includeFutureMeals = false)
 
                 updateUiModel(readings, coreState, apsIssues, isCalculating)

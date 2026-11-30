@@ -88,16 +88,14 @@ class ManualControlViewModel(
         glucoseRepository.currentBg,
         treatmentRepository.observeInsulinApplications(),
         treatmentRepository.observeMeals(),
-        therapyManager.therapySnapshot
+        therapyManager.observeTherapySnapshot()
     ) { currentBg, insulin, meals, snapshot ->
         val now = Timestamp.now()
-        val iob = if (snapshot != null) {
-            carbsInsulinCalculator.iob(
-                insulinDoses = insulin.toActiveDoses(),
-                timestamp = now,
-                snapshot = snapshot
-            )
-        } else InsulinAmount.ZERO
+        val iob = carbsInsulinCalculator.iob(
+            insulinDoses = insulin.toActiveDoses(),
+            timestamp = now,
+            snapshot = snapshot
+        )
         val cob = carbsInsulinCalculator.cob(
             meals = meals,
             timestamp = now,

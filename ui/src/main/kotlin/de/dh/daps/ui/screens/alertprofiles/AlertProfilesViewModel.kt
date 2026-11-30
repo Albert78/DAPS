@@ -43,11 +43,11 @@ class AlertProfilesViewModel(
             combine(
                 alertProfileRepository.observeAllAlertProfiles(),
                 alertProfileRepository.observeDefaultAlertProfile(),
-                therapyManager.therapySnapshot
+                therapyManager.observeTherapySnapshot()
             ) { profiles, defaultProf, snapshot ->
                 val now = Timestamp.now()
-                val activeProf = snapshot?.getAlertProfileAt(now)
-                val overrideProf = if (activeProf != null && activeProf.id != defaultProf?.id) activeProf else null
+                val activeProf = snapshot.getAlertProfileAt(now)
+                val overrideProf = if (activeProf.id != defaultProf?.id) activeProf else null
                 Triple(profiles, defaultProf, overrideProf)
             }.collect { (profiles, defaultProf, overrideProf) ->
                 _uiState.update {

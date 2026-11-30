@@ -99,7 +99,7 @@ class TherapyManager(
 
     val currentTherapySettingsFlow: Flow<CurrentTherapySettings> = therapyRepository.observeCurrentTherapySettings()
 
-    val therapySnapshot: StateFlow<TherapySnapshot?> = combine(
+    fun observeTherapySnapshotOrNull(): StateFlow<TherapySnapshot?> = combine(
         therapyRepository.observeCurrentTherapySettings(),
         therapyRepository.observeAllScheduledTherapyAdjustments()
     ) { currentSettings, scheduledAdjustments ->
@@ -121,6 +121,8 @@ class TherapyManager(
         started = SharingStarted.Eagerly,
         initialValue = null
     )
+
+    fun observeTherapySnapshot(): Flow<TherapySnapshot> = observeTherapySnapshotOrNull().filterNotNull()
 
     /**
      * Wires up the therapy manager with external components, sync history.
@@ -259,7 +261,7 @@ class TherapyManager(
      */
     suspend fun getTherapySnapshot(timeout: Duration = 10_000L.milliseconds): TherapySnapshot {
         return withTimeout(timeout) {
-            therapySnapshot.filterNotNull().first()
+            observeTherapySnapshot().first()
         }
     }
 
