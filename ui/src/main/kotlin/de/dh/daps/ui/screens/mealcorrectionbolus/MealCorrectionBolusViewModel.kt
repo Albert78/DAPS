@@ -589,7 +589,7 @@ class MealCorrectionBolusViewModel(
                     val newMealTimestamp = now + state.input.mealTimeFromNow
 
                     // 2. Check for stale projections (> 4 mins old)
-                    val isStale = (newMealTimestamp - state.projections.timestamp) > Minutes(4).inMs()
+                    val isStale = (newMealTimestamp - state.projections.timestamp) >= registry.timeService.tickInterval.inMs()
 
                     // 3. Update absolute times in insulin plan (based on sliding meal time)
                     val updatedPlan = state.insulinPlan.map { item ->
