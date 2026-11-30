@@ -108,7 +108,8 @@ class CurrentTherapyViewModel(
             glucoseUnitFlow,
             therapyManager.observeScheduledTherapyAdjustment(),
             therapyManager.observeAllTherapyAdjustments(),
-            basalStatusFlow
+            basalStatusFlow,
+            therapyManager.therapySnapshot
         ) { flows ->
             @Suppress("UNCHECKED_CAST")
             updateState(

@@ -364,7 +364,7 @@ class SystemRegistryImpl(
             val alarmEvaluator = AlarmEvaluator(
                 glucoseRepository = glucoseRepository,
                 systemOrchestrator = systemOrchestrator,
-                therapyRepository = therapyRepository,
+                therapyManager = therapyManager,
                 alarmSnoozeManager = alarmSnoozeManager,
                 androidNotifications = androidNotifications,
                 pumpManager = pumpManager,

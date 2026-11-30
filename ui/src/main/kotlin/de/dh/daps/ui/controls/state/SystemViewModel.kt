@@ -10,10 +10,10 @@ import de.dh.daps.common.domain.model.data.BgSampleKind
 import de.dh.daps.common.domain.model.data.GlucoseUnit
 import de.dh.daps.common.domain.model.data.Tick
 import de.dh.daps.common.domain.model.data.Timestamp
-import de.dh.daps.common.domain.model.therapy.CurrentTherapySettings
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.MealEntry
+import de.dh.daps.common.domain.model.therapy.TherapySnapshot
 import de.dh.daps.common.domain.model.therapy.toActiveDoses
 import de.dh.daps.common.infrastructure.TickHandler
 import de.dh.daps.common.infrastructure.TickPriority
@@ -69,7 +69,7 @@ class SystemViewModel(
                 glucoseRepository.observeBgReadings(),
                 treatmentRepository.observeInsulinApplications(),
                 treatmentRepository.observeMeals(),
-                therapyManager.currentTherapySettingsFlow,
+                therapyManager.therapySnapshot,
                 systemOrchestrator.coreState,
                 systemOrchestrator.apsIssues,
                 systemOrchestrator.isCalculating,
@@ -78,16 +78,17 @@ class SystemViewModel(
                 val readings = args[0] as List<BgReading>
                 val insulin = args[1] as List<InsulinApplication>
                 val meals = args[2] as List<MealEntry>
-                val settings = args[3] as CurrentTherapySettings
+                val snapshot = args[3] as TherapySnapshot?
                 val coreState = args[4] as CoreState
                 val apsIssues = args[5] as Set<ApsIssue>
                 val isCalculating = args[6] as Boolean
 
                 val now = Timestamp.now()
-                val profile = settings.insulinProfile
 
                 // Filter for IOB/COB calculation (usually last few hours is enough, but calculator handles it)
-                _iob.value = carbsInsulinCalculator.iob(insulinDoses = insulin.toActiveDoses(), timestamp = now, profile = profile)
+                if (snapshot != null) {
+                    _iob.value = carbsInsulinCalculator.iob(insulinDoses = insulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
+                }
                 _cob.value = carbsInsulinCalculator.cob(meals = meals, timestamp = now, includeFutureMeals = false)
 
                 updateUiModel(readings, coreState, apsIssues, isCalculating)

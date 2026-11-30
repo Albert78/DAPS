@@ -12,8 +12,8 @@ import de.dh.daps.common.domain.model.data.BgReading
 import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.engine.ApsMode
-import de.dh.daps.common.domain.model.therapy.CurrentTherapySettings
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
+import de.dh.daps.common.domain.model.therapy.TherapySnapshot
 import de.dh.daps.common.domain.pump.InsulinPumpStatus
 import de.dh.daps.common.domain.pump.PumpLifecycleState
 import de.dh.daps.common.infrastructure.WakeupHandler
@@ -26,7 +26,7 @@ import de.dh.daps.core.orchestration.SystemOrchestrator
 import de.dh.daps.core.pump.PumpIssue
 import de.dh.daps.core.pump.PumpManager
 import de.dh.daps.core.repository.GlucoseRepository
-import de.dh.daps.core.repository.TherapyRepository
+import de.dh.daps.core.therapy.TherapyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -48,7 +48,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class AlarmEvaluator(
     private val glucoseRepository: GlucoseRepository,
     private val systemOrchestrator: SystemOrchestrator,
-    private val therapyRepository: TherapyRepository,
+    private val therapyManager: TherapyManager,
     private val alarmSnoozeManager: AlarmSnoozeManager,
     private val androidNotifications: AndroidNotifications,
     private val pumpManager: PumpManager,
@@ -81,20 +81,22 @@ class AlarmEvaluator(
             combine(
                 glucoseRepository.currentBg,
                 systemOrchestrator.apsIssues,
-                therapyRepository.observeCurrentTherapySettingsOrNull(),
+                therapyManager.therapySnapshot,
                 alarmSnoozeManager.snoozedAlarms,
                 systemOrchestrator.apsMode,
                 systemOrchestrator.resumeRequestedAt,
                 pumpStatusFlow,
                 pumpManager.isMaintenanceMode
             ) { flows ->
-                val therapySettings = flows[2] as CurrentTherapySettings?
+                val snapshot = flows[2] as TherapySnapshot?
+                val now = Timestamp.now()
+                val activeProfile = snapshot?.getAlertProfileAt(now)
                 @Suppress("UNCHECKED_CAST")
                 EvaluationInput(
                     bgReading = flows[0] as BgReading?,
                     apsIssues = flows[1] as Set<ApsIssue>,
-                    currentTherapySettings = therapySettings,
-                    activeProfile = therapySettings?.effectiveAlertProfile,
+                    therapySnapshot = snapshot,
+                    activeProfile = activeProfile,
                     snoozedMap = flows[3] as Map<AlarmType, AlarmSnoozeState>,
                     apsMode = flows[4] as ApsMode,
                     resumeRequestedAt = flows[5] as Timestamp?,
@@ -138,7 +140,7 @@ class AlarmEvaluator(
         val activeSet = mutableSetOf<AlarmType>()
 
         // Evaluate Therapy Settings
-        if (input.currentTherapySettings == null) {
+        if (input.therapySnapshot == null) {
             activeSet.add(AlarmType.SYSTEM_THERAPY_SETTINGS_MISSING)
         }
 
@@ -363,7 +365,7 @@ class AlarmEvaluator(
     private data class EvaluationInput(
         val bgReading: BgReading?,
         val apsIssues: Set<ApsIssue>,
-        val currentTherapySettings: CurrentTherapySettings?,
+        val therapySnapshot: TherapySnapshot?,
         val activeProfile: AlertProfile?,
         val snoozedMap: Map<AlarmType, AlarmSnoozeState>,
         val apsMode: ApsMode = ApsMode.Suspend,

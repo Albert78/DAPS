@@ -7,6 +7,7 @@ import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinDose
 import de.dh.daps.common.domain.model.therapy.InsulinProfile
 import de.dh.daps.common.domain.model.therapy.MealEntry
+import de.dh.daps.common.domain.model.therapy.TherapySnapshot
 import de.dh.daps.common.domain.model.therapy.convertToBgDeltaFromUnits
 
 /**
@@ -117,6 +118,32 @@ class CarbsInsulinCalculator(
         var total = InsulinAmount.ZERO
         insulinDoses.forEach { entry ->
             val setting = profile.getSettingFor(entry.insulinType)
+            val intervalsSinceApplication =
+                Minutes.timeDifference(entry.timestamp, timestamp).value / intervalSize.value
+
+            total += insulinCalculationCache.remainingInsulin(
+                amount = entry.amount,
+                dia = setting.dia,
+                peak = setting.peak,
+                intervalsSinceApplication = intervalsSinceApplication
+            )
+        }
+        return total
+    }
+
+    /**
+     * Calculates the amount of Insulin On Board (IOB) which is expected as result of the given
+     * insulin doses during the interval of the given timestamp using individual insulin settings from the [snapshot].
+     * @return IOB in [InsulinAmount]
+     */
+    fun iob(
+        insulinDoses: List<InsulinDose>,
+        timestamp: Timestamp,
+        snapshot: TherapySnapshot
+    ): InsulinAmount {
+        var total = InsulinAmount.ZERO
+        insulinDoses.forEach { entry ->
+            val setting = snapshot.getSettingFor(entry.insulinType)
             val intervalsSinceApplication =
                 Minutes.timeDifference(entry.timestamp, timestamp).value / intervalSize.value
 

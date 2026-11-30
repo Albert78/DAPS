@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -459,7 +460,7 @@ class SystemOrchestratorImpl(
                 }
             }
             launch {
-                therapyManager.currentTherapySettingsFlow.drop(1).collect { _ ->
+                therapyManager.therapySnapshot.filterNotNull().drop(1).collect { _ ->
                     core.onTherapySettingsChanged()
                 }
             }

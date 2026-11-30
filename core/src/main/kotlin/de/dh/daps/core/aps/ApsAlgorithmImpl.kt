@@ -119,11 +119,10 @@ class ApsAlgorithmImpl(
             val insulinHistory = treatmentRepository.getInsulinApplications(from = historyLimit)
             val mealsHistory = treatmentRepository.getMeals(from = historyLimit)
 
-            val settings = therapyManager.getCurrentTherapySettings()
+            val snapshot = therapyManager.getTherapySnapshot()
             val pumpInsulinType = therapyManager.getPumpInsulinType()
-            val setting = settings.insulinProfile.getSettingFor(pumpInsulinType)
-            val dia = setting.dia
-            val peak = setting.peak
+            val dia = snapshot.getDiaFor(pumpInsulinType)
+            val peak = snapshot.getPeakFor(pumpInsulinType)
             val lowThreshold = therapyManager.getBgSettings().second
 
             val mealTimeTick = timeline.tick(mealTimestamp)
@@ -343,8 +342,8 @@ class ApsAlgorithmImpl(
      */
     private suspend fun calculateArtificialNormalBasalDoses(until: Timestamp = Timestamp.now()): List<InsulinDose> {
         val insulinType = therapyManager.getPumpInsulinType()
-        val pumpSetting = therapyManager.getCurrentTherapySettings().insulinProfile.getSettingFor(insulinType)
-        val diaHours = (pumpSetting.dia.value + 59) / 60
+        val dia = therapyManager.getTherapySnapshot().getDiaFor(insulinType)
+        val diaHours = (dia.value + 59) / 60
         // For the more distant past, it's sufficient to approximate the basal with one delivery per hour
         val hourlyDoses = (1..diaHours).map { hour ->
             val timestamp = until.minusHours(hour)

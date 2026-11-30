@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import de.dh.daps.common.ID_UNDEFINED
 import de.dh.daps.common.domain.model.therapy.InsulinProfile
 import de.dh.daps.common.domain.model.therapy.InsulinType
 import de.dh.daps.core.SystemRegistry
@@ -49,13 +50,13 @@ class InsulinProfilesViewModel(
         viewModelScope.launch {
             combine(
                 therapyRepository.observeAllInsulinProfiles(),
-                therapyManager.currentTherapySettingsFlow
-            ) { profiles, currentSettings ->
+                therapyManager.therapySnapshot
+            ) { profiles, snapshot ->
                 val insulinTypes = therapyRepository.getAllInsulinTypes()
                 InsulinProfilesUiState(
                     profiles = profiles,
                     insulinTypes = insulinTypes,
-                    activeProfileId = currentSettings.insulinProfile.id,
+                    activeProfileId = snapshot?.activeInsulinProfileId ?: ID_UNDEFINED,
                     isLoading = false
                 )
             }.collect { newState ->

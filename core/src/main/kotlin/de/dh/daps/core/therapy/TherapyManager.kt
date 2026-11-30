@@ -110,6 +110,7 @@ class TherapyManager(
         val overlays = listOfNotNull(currentSettings.toOverlayOrNull()) + scheduledAdjustments.map { it.toOverlay() }
         TherapySnapshot(
             insulinProfileName = currentSettings.insulinProfile.name,
+            activeInsulinProfileId = currentSettings.insulinProfile.id,
             insulinSettings = currentSettings.insulinProfile.insulinSettings,
             dayProfile = dayProfile,
             defaultAlertProfile = currentSettings.defaultAlertProfile,

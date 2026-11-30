@@ -14,11 +14,12 @@ import de.dh.daps.common.domain.model.data.Timestamp
 data class CurrentTherapySettings(
     val id: Long = ID_UNDEFINED,
     val insulinProfile: InsulinProfile,
-    val defaultBgBlocks: List<BgBlock> = emptyList(),
+    val defaultBgBlocks: List<BgBlock>,
+    val defaultAlertProfile: AlertProfile,
+    // Possible overrides/adaptions:
     val insulinAdjustmentPercentage: Int = 0,
     val targetBgOverride: BgValue? = null,
     val lowThresholdOverride: BgValue? = null,
-    val defaultAlertProfile: AlertProfile,
     val alertProfileOverride: AlertProfile? = null,
     val adjustmentHint: String? = null,
     val adjustmentEndTime: Timestamp? = null

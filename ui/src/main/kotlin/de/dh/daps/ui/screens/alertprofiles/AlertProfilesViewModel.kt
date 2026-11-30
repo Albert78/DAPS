@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import de.dh.daps.common.domain.model.alarm.AlertProfile
+import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.core.SystemRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,9 +43,12 @@ class AlertProfilesViewModel(
             combine(
                 alertProfileRepository.observeAllAlertProfiles(),
                 alertProfileRepository.observeDefaultAlertProfile(),
-                therapyManager.currentTherapySettingsFlow
-            ) { profiles, defaultProf, currentSettings ->
-                Triple(profiles, defaultProf, currentSettings.alertProfileOverride)
+                therapyManager.therapySnapshot
+            ) { profiles, defaultProf, snapshot ->
+                val now = Timestamp.now()
+                val activeProf = snapshot?.getAlertProfileAt(now)
+                val overrideProf = if (activeProf != null && activeProf.id != defaultProf?.id) activeProf else null
+                Triple(profiles, defaultProf, overrideProf)
             }.collect { (profiles, defaultProf, overrideProf) ->
                 _uiState.update {
                     it.copy(

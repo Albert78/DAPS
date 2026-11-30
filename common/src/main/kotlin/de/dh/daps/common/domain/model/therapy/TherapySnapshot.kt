@@ -11,10 +11,11 @@ import de.dh.daps.common.domain.model.data.Timestamp
  */
 data class TherapySnapshot(
     val insulinProfileName: String,
-    val insulinSettings: List<ProfileInsulinSetting> = emptyList(),
+    val activeInsulinProfileId: Long,
+    val insulinSettings: List<ProfileInsulinSetting>,
     val dayProfile: DayProfileTimeline,
     val defaultAlertProfile: AlertProfile,
-    val activeOverlays: List<TherapyOverlay> = emptyList()
+    val activeOverlays: List<TherapyOverlay>
 ) {
     /**
      * Resolves the [ProfileInsulinSetting] (DIA and Peak) for the given [insulinType].
