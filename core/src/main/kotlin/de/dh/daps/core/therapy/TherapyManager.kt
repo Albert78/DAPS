@@ -100,9 +100,12 @@ class TherapyManager(
     val currentTherapySettingsFlow: Flow<CurrentTherapySettings> = therapyRepository.observeCurrentTherapySettings()
 
     fun observeTherapySnapshotOrNull(): StateFlow<TherapySnapshot?> = combine(
-        therapyRepository.observeCurrentTherapySettings(),
+        therapyRepository.currentTherapySettings,
         therapyRepository.observeAllScheduledTherapyAdjustments()
     ) { currentSettings, scheduledAdjustments ->
+        if (currentSettings == null) {
+            return@combine null
+        }
         val dayProfile = DayProfileTimeline.create(
             insulinProfile = currentSettings.insulinProfile,
             defaultBgBlocks = currentSettings.defaultBgBlocks

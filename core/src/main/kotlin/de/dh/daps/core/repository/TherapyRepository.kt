@@ -17,23 +17,43 @@ import de.dh.daps.core.repository.db.entities.CurrentTherapySettingsEntity
 import de.dh.daps.core.repository.db.mappers.toDb
 import de.dh.daps.core.repository.db.mappers.toEntity
 import de.dh.daps.core.repository.db.mappers.toModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Repository for therapy settings, profiles and active therapy data.
  */
 class TherapyRepository(
-    appDatabase: AppDatabase
+    appDatabase: AppDatabase,
+    repositoryScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) {
     private val therapyDao: TherapyDao = appDatabase.therapyDao()
     private val metabolicEventsDao: MetabolicEventsDao = appDatabase.metabolicEventsDao()
     private val alertProfileDao = appDatabase.alertProfileDao()
 
-    @Volatile
-    private var cachedCurrentTherapySettings: CurrentTherapySettings? = null
+    /**
+     * Hot StateFlow representing current therapy settings, automatically updated
+     * whenever settings, insulin profiles, or alert profiles change in DB.
+     */
+    val currentTherapySettings: StateFlow<CurrentTherapySettings?> = combine(
+        therapyDao.observeCurrentTherapySettings(),
+        therapyDao.observeAllInsulinProfiles(),
+        alertProfileDao.observeAllAlertProfiles()
+    ) { _, _, _ ->
+        fetchCurrentTherapySettingsFromDb()
+    }.stateIn(
+        scope = repositoryScope,
+        started = SharingStarted.Eagerly,
+        initialValue = null
+    )
 
     // --- Insulin Types (Lookup Helper) ---
 
@@ -86,48 +106,25 @@ class TherapyRepository(
 
     suspend fun updateInsulinProfile(profile: InsulinProfile) {
         therapyDao.updateInsulinProfile(profile.toEntity())
-        clearCache()
     }
 
     suspend fun deleteInsulinProfile(profile: InsulinProfile) {
         therapyDao.deleteInsulinProfile(profile.id)
-        clearCache()
     }
 
     // --- Current Therapy Settings Operations ---
 
-    /**
-     * Clears the in-memory cache for CurrentTherapySettings.
-     */
-    fun clearCache() {
-        cachedCurrentTherapySettings = null
-    }
-
-    fun observeCurrentTherapySettingsOrNull(): Flow<CurrentTherapySettings?> = combine(
-        therapyDao.observeCurrentTherapySettings(),
-        therapyDao.observeAllInsulinProfiles(),
-        alertProfileDao.observeAllAlertProfiles()
-    ) { _, _, _ ->
-        fetchCurrentTherapySettingsFromDb()?.also { fresh ->
-            cachedCurrentTherapySettings = fresh
-        }
-    }
-
     fun observeCurrentTherapySettings(): Flow<CurrentTherapySettings> =
-        observeCurrentTherapySettingsOrNull().mapNotNull { it }
+        currentTherapySettings.mapNotNull { it }
 
     suspend fun getCurrentTherapySettings(): CurrentTherapySettings {
         return getCurrentTherapySettingsOrNull()
             ?: throw IllegalStateException("No current therapy settings found in database")
     }
 
-    suspend fun getCurrentTherapySettingsOrNull(forceRefresh: Boolean = false): CurrentTherapySettings? {
-        if (!forceRefresh) {
-            cachedCurrentTherapySettings?.let { return it }
-        }
-        return fetchCurrentTherapySettingsFromDb()?.also {
-            cachedCurrentTherapySettings = it
-        }
+    suspend fun getCurrentTherapySettingsOrNull(): CurrentTherapySettings? {
+        currentTherapySettings.value?.let { return it }
+        return fetchCurrentTherapySettingsFromDb()
     }
 
     private suspend fun fetchCurrentTherapySettingsFromDb(): CurrentTherapySettings? {
@@ -181,7 +178,6 @@ class TherapyRepository(
         } else {
             therapyDao.updateCurrentTherapySettings(entity)
         }
-        clearCache()
     }
 
     // --- Scheduled Therapy Adjustments Operations ---

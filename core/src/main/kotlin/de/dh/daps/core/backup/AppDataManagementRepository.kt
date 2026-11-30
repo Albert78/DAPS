@@ -340,7 +340,6 @@ class AppDataManagementRepositoryImpl(
             }
 
             // Sync in-memory state across repositories after importing database
-            therapyRepository.clearCache()
             glucoseRepository?.initialize()
 
             // Restore Plugin Data
@@ -358,7 +357,6 @@ class AppDataManagementRepositoryImpl(
 
     override suspend fun clearAllData() = withContext(Dispatchers.IO) {
         wipeDatabaseInternal()
-        therapyRepository.clearCache()
         glucoseRepository?.initialize()
         Unit
     }
@@ -366,7 +364,6 @@ class AppDataManagementRepositoryImpl(
     override suspend fun resetToDefaultData() = withContext(Dispatchers.IO) {
         wipeDatabaseInternal()
 
-        therapyRepository.clearCache()
         glucoseRepository?.initialize()
 
         DatabaseInitializer.initialize(
@@ -378,7 +375,6 @@ class AppDataManagementRepositoryImpl(
         )
 
         // Reload in-memory state after initialization
-        therapyRepository.clearCache()
         glucoseRepository?.initialize()
         Unit
     }

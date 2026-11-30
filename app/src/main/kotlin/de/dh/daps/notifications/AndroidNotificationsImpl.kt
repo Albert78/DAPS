@@ -39,9 +39,7 @@ import de.dh.daps.ui.common.getFormattedDescription
 import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.screens.permissions.canPostNotifications
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import de.dh.daps.common.R as CommonR
 import de.dh.daps.ui.R as UiR
 
@@ -57,12 +55,7 @@ class AndroidNotificationsImpl(
     private val manager = context.getSystemService<NotificationManager>()!!
 
     private val currentTherapySettings: StateFlow<CurrentTherapySettings?> =
-        therapyRepository.observeCurrentTherapySettingsOrNull()
-            .stateIn(
-                scope = scope,
-                started = SharingStarted.Eagerly,
-                initialValue = null
-            )
+        therapyRepository.currentTherapySettings
 
     override fun createNotificationChannels() {
         val notificationManager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager

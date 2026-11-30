@@ -173,8 +173,6 @@ class SystemRegistryImpl(
                     }
                 }
 
-                // Reload caches after database setup
-                therapyRepository.clearCache()
                 glucoseRepository.initialize()
 
                 // Start active engine and services
@@ -211,7 +209,6 @@ class SystemRegistryImpl(
                 }
 
                 // 3. Reload in-memory state
-                therapyRepository.clearCache()
                 glucoseRepository.initialize()
             }.also {
                 _initializationState.value = InitializationState.REQUIRES_SETUP
@@ -254,7 +251,7 @@ class SystemRegistryImpl(
 
             // Repositories
             val glucoseRepository = GlucoseRepository(appDatabase)
-            val therapyRepository = TherapyRepository(appDatabase)
+            val therapyRepository = TherapyRepository(appDatabase, repositoryScope = scope)
 
             val androidNotifications = androidNotificationsFactory(therapyRepository, appPreferencesRepository)
 
