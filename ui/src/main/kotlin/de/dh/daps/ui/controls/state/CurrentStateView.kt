@@ -280,10 +280,10 @@ fun CurrentStateView(
                     val coreState = currentBgUiState.coreState
                     val primaryColor = MaterialTheme.colorScheme.primary
                     val (statusColor, hasIssues) = when {
-                        currentBgUiState.apsIssues.isNotEmpty() -> colors.glucoseLow to true
+                        currentBgUiState.apsIssues.isNotEmpty() -> colors.bad to true
                         coreState !is CoreState.Active -> Color.Gray to false
                         currentBgUiState.isCalculating -> primaryColor to false
-                        else -> colors.glucoseTarget to false
+                        else -> colors.good to false
                     }
 
                     val infiniteTransition = rememberInfiniteTransition(label = "calculating_pulse")
