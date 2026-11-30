@@ -12,20 +12,15 @@ import de.dh.daps.common.domain.model.data.GlucoseUnit
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.data.getBgForMinute
 import de.dh.daps.common.domain.model.therapy.CurrentTherapySettings
-import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinProfile
 import de.dh.daps.common.domain.model.therapy.ScheduledTherapyAdjustment
 import de.dh.daps.common.domain.model.therapy.TherapyAdjustment
-import de.dh.daps.common.domain.pump.BasalStatus
 import de.dh.daps.common.repository.glucoseUnit
 import de.dh.daps.core.SystemRegistry
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -61,13 +56,6 @@ data class TherapyAdjustmentUiState(
 data class ActiveTherapyStatusUiState(
     val profile: InsulinProfileUiState = InsulinProfileUiState(),
     val adjustment: TherapyAdjustmentUiState = TherapyAdjustmentUiState(),
-    val currentIsf: BgDelta = BgDelta.ZERO,
-    val currentCr: Double = 0.0,
-    val currentBasal: InsulinAmount = InsulinAmount.ZERO,
-    val basalStatus: BasalStatus? = null,
-    val activeAlertProfileName: String = "-",
-    val target: BgValue = BgValue.INVALID,
-    val lowThreshold: BgValue = BgValue.INVALID,
     val baseTarget: BgValue = BgValue.INVALID,
     val baseLow: BgValue = BgValue.INVALID
 )
@@ -86,7 +74,6 @@ data class CurrentTherapyUiState(
 /**
  * ViewModel for viewing and selecting the current therapy settings.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class CurrentTherapyViewModel(
     systemRegistry: SystemRegistry
 ) : ViewModel() {
@@ -98,18 +85,13 @@ class CurrentTherapyViewModel(
 
     init {
         val glucoseUnitFlow = appPreferencesRepository.cachedPreferences.map { it.glucoseUnit }
-        val basalStatusFlow = systemRegistry.pumpManager.activeInsulinPump.flatMapLatest { pump ->
-            pump?.basalStatus ?: flowOf(null)
-        }
         combine(
             therapyManager.currentTherapySettingsFlow,
             therapyManager.observeAllInsulinProfiles(),
             systemRegistry.alertProfileRepository.observeAllAlertProfiles(),
             glucoseUnitFlow,
             therapyManager.observeScheduledTherapyAdjustment(),
-            therapyManager.observeAllTherapyAdjustments(),
-            basalStatusFlow,
-            therapyManager.observeTherapySnapshot()
+            therapyManager.observeAllTherapyAdjustments()
         ) { flows ->
             @Suppress("UNCHECKED_CAST")
             updateState(
@@ -118,27 +100,20 @@ class CurrentTherapyViewModel(
                 alertProfiles = flows[2] as List<AlertProfile>,
                 unit = flows[3] as GlucoseUnit,
                 scheduledAdjustment = flows[4] as ScheduledTherapyAdjustment?,
-                presets = flows[5] as List<TherapyAdjustment>,
-                basalStatus = flows[6] as BasalStatus?
+                presets = flows[5] as List<TherapyAdjustment>
             )
         }.launchIn(viewModelScope)
     }
 
-    private suspend fun updateState(
+    private fun updateState(
         currentSettings: CurrentTherapySettings,
         profiles: List<InsulinProfile>,
         alertProfiles: List<AlertProfile>,
         unit: GlucoseUnit,
         scheduledAdjustment: ScheduledTherapyAdjustment?,
-        presets: List<TherapyAdjustment>,
-        basalStatus: BasalStatus?
+        presets: List<TherapyAdjustment>
     ) {
         val now = Timestamp.now()
-        val isf = therapyManager.getIsfFactor(now)
-        val cr = therapyManager.getCrFactor(now)
-        val basal = therapyManager.getBasalPerHour(now)
-        val bgSettings = therapyManager.getBgSettings(now)
-
         val crValues = currentSettings.insulinProfile.crBlocks.map { it.amount }
         val isfValues = currentSettings.insulinProfile.isfBlocks.map { it.amount }
         val basalValues = currentSettings.insulinProfile.basalBlocks.map { it.amount }
@@ -168,13 +143,6 @@ class CurrentTherapyViewModel(
         val activeTherapyStatus = ActiveTherapyStatusUiState(
             profile = profileUiState,
             adjustment = adjustmentUiState,
-            currentIsf = isf,
-            currentCr = cr,
-            currentBasal = basal,
-            basalStatus = basalStatus,
-            activeAlertProfileName = currentSettings.effectiveAlertProfile.name,
-            target = bgSettings.first,
-            lowThreshold = bgSettings.second,
             baseTarget = baseBg.first,
             baseLow = baseBg.second
         )

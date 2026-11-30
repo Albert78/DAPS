@@ -54,11 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dh.daps.common.domain.model.data.BgBlock
-import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.Block
 import de.dh.daps.common.domain.model.data.Minutes
-import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinProfile
 import de.dh.daps.common.domain.model.therapy.InsulinType
 import de.dh.daps.common.domain.model.therapy.ProfileInsulinSetting
@@ -908,11 +906,6 @@ fun CurrentTherapySettingsPreview() {
                 lowThresholdOverride = BgValue.fromMgDl(90),
                 adjustmentHint = "Fahrrad fahren"
             ),
-            currentIsf = BgDelta.fromMgDl(40),
-            currentCr = 10.0,
-            currentBasal = InsulinAmount(0.5),
-            target = BgValue.fromMgDl(100),
-            lowThreshold = BgValue.fromMgDl(70),
             baseTarget = BgValue.fromMgDl(100),
             baseLow = BgValue.fromMgDl(70)
         ),
