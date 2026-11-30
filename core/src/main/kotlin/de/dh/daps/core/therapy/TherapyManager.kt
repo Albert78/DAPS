@@ -180,7 +180,7 @@ class TherapyManager(
             var currentSettings = runCatching { getCurrentTherapySettings() }.getOrNull() ?: return@withLock
             val now = Timestamp.now()
 
-            // 1. Check active therapy adjustment expiration
+            // 1. Check active therapy adjustment expiration & wakeups
             val activeEndTime = currentSettings.adjustmentEndTime
             if (activeEndTime != null && now >= activeEndTime) {
                 // Adjustment expired -> reset to neutral / standard
@@ -194,20 +194,25 @@ class TherapyManager(
                     adjustmentHint = null,
                     adjustmentEndTime = null
                 )
+                wakeService?.cancelWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_END)
                 Log.d(TAG, "Therapy adjustment expired and reset to neutral")
                 currentSettings = getCurrentTherapySettings()
             } else if (activeEndTime != null && now < activeEndTime) {
-                // Adjustment is active -> schedule end wakeup if needed
+                // Adjustment is active -> schedule end wakeup
                 wakeService?.scheduleWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_END, activeEndTime)
                 Log.d(TAG, "Therapy adjustment is active, scheduled end wakeup for $activeEndTime")
+            } else {
+                // No active adjustment with end time -> cancel active end wakeup
+                wakeService?.cancelWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_END)
             }
 
-            // 2. Check scheduled therapy adjustment timing & transition
+            // 2. Check scheduled therapy adjustment timing, transition & wakeups
             val scheduled = runCatching { getScheduledTherapyAdjustment() }.getOrNull()
             if (scheduled != null) {
                 if (now >= scheduled.endTime) {
-                    // Scheduled adjustment expired before activation
+                    // Scheduled adjustment expired before activation -> remove
                     therapyRepository.deleteAllScheduledTherapyAdjustments()
+                    wakeService?.cancelWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_START)
                     Log.d(TAG, "Scheduled therapy adjustment expired before activation and was removed")
                 } else if (now >= scheduled.startTime) {
                     // Start time reached -> activate scheduled adjustment as current adjustment
@@ -222,6 +227,7 @@ class TherapyManager(
                         adjustmentEndTime = scheduled.endTime
                     )
                     therapyRepository.deleteAllScheduledTherapyAdjustments()
+                    wakeService?.cancelWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_START)
                     wakeService?.scheduleWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_END, scheduled.endTime)
                     Log.d(TAG, "Scheduled therapy adjustment activated (valid until ${scheduled.endTime})")
                 } else {
@@ -229,6 +235,9 @@ class TherapyManager(
                     wakeService?.scheduleWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_START, scheduled.startTime)
                     Log.d(TAG, "Scheduled therapy adjustment pending, scheduled start wakeup for ${scheduled.startTime}")
                 }
+            } else {
+                // No scheduled adjustment pending -> cancel start wakeup
+                wakeService?.cancelWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_START)
             }
         }
     }
@@ -458,14 +467,8 @@ class TherapyManager(
                 adjustmentHint = adjustmentHint,
                 adjustmentEndTime = adjustmentEndTime
             )
-
-            // Schedule system wakeup if needed
-            val now = Timestamp.now()
-            if (adjustmentEndTime != null && adjustmentEndTime > now) {
-                wakeService?.scheduleWakeup(WAKEUP_TAG_ADJUSTMENT, WAKEUP_ID_END, adjustmentEndTime)
-                Log.d(TAG, "Scheduled adjustment end wakeup for $adjustmentEndTime")
-            }
         }
+        checkAndApplyTherapyAdjustmentTiming()
     }
 
     suspend fun setInsulinAdjustmentPercentage(percentage: Int) {
@@ -538,6 +541,7 @@ class TherapyManager(
 
     suspend fun deleteScheduledTherapyAdjustment() {
         therapyRepository.deleteAllScheduledTherapyAdjustments()
+        checkAndApplyTherapyAdjustmentTiming()
     }
 
     // --- Therapy Adjustment Presets ---
