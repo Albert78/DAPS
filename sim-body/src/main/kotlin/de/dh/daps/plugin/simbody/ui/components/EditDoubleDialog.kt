@@ -9,12 +9,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import de.dh.daps.plugin.simbody.R
 import de.dh.daps.ui.common.composables.AppAlertDialog
-import java.util.Locale
 
 @Composable
 fun EditDoubleDialog(
@@ -23,7 +23,8 @@ fun EditDoubleDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit
 ) {
-    var textValue by remember { mutableStateOf(if (initialValue == 0.0) "" else String.format(Locale.US, "%.1f", initialValue)) }
+    val locale = LocalLocale.current.platformLocale
+    var textValue by remember { mutableStateOf(if (initialValue == 0.0) "" else String.format(locale, "%.1f", initialValue)) }
     AppAlertDialog(
         titleText = stringResource(R.string.dialog_title_edit_param, title),
         onDismissRequest = onDismiss,

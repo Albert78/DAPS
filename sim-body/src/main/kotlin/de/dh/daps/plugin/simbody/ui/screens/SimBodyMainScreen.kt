@@ -46,7 +46,6 @@ import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.glucoseUnitLabel
 import de.dh.daps.ui.common.formatters.insulinValue
-import java.util.Locale
 import de.dh.daps.common.R as CommonR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,7 +185,7 @@ fun SimBodyMainScreen(
 
                     ParameterRow(
                         label = stringResource(R.string.label_noise_factor),
-                        value = if (isLoaded) String.format(Locale.US, "%.2f", sensorNoiseFactor) else "---"
+                        value = if (isLoaded) String.format(locale, "%.2f", sensorNoiseFactor) else "---"
                     ) {
                         if (isLoaded) showNoiseFactorDialog = true
                     }

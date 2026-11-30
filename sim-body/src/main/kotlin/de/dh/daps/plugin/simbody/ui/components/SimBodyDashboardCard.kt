@@ -36,7 +36,6 @@ import de.dh.daps.ui.common.formatters.glucoseUnitLabel
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfUnitLabel
 import de.dh.daps.ui.common.theme.AppPreview
-import java.util.Locale
 
 @Composable
 fun SimBodyDashboardCard(
@@ -88,19 +87,19 @@ fun SimBodyDashboardCard(
 
             ParameterRow(
                 stringResource(R.string.label_exercise_intensity),
-                if (isLoaded) String.format(Locale.US, "%.2f", exercise) else "---"
+                if (isLoaded) String.format(locale, "%.2f", exercise) else "---"
             ) {
                 if (isLoaded) showEditDialog = "exercise"
             }
             ParameterRow(
                 stringResource(R.string.label_illness_factor),
-                if (isLoaded) String.format(Locale.US, "%.2f", illness) else "---"
+                if (isLoaded) String.format(locale, "%.2f", illness) else "---"
             ) {
                 if (isLoaded) showEditDialog = "illness"
             }
             ParameterRow(
                 stringResource(R.string.label_stress_level),
-                if (isLoaded) String.format(Locale.US, "%.1f", stress) else "---"
+                if (isLoaded) String.format(locale, "%.1f", stress) else "---"
             ) {
                 if (isLoaded) showEditDialog = "stress"
             }
