@@ -566,9 +566,7 @@ class MealCorrectionBolusViewModel(
                     }
                 }
 
-                recommendationManager.recommendations.value.carbs?.let {
-                    recommendationManager.removeRecommendation(it)
-                }
+                recommendationManager.clearRecommendations()
 
                 _uiState.update { it.copy(submissionStatus = SubmissionStatus.Success) }
                 onSuccess()
