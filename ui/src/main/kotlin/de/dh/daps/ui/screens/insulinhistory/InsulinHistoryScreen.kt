@@ -369,7 +369,6 @@ fun InsulinHistoryContent(
                             date = date,
                             displayedCount = entries.size,
                             totalCount = totalCount,
-                            isFilterActive = uiState.isFilterActive,
                             tdd = tdd,
                             onPreviousDayClick = onPreviousClick,
                             onNextDayClick = onNextClick
@@ -400,7 +399,6 @@ fun DateHeader(
     date: LocalDate,
     displayedCount: Int = 0,
     totalCount: Int = 0,
-    isFilterActive: Boolean = false,
     tdd: Double? = null,
     onPreviousDayClick: (() -> Unit)? = null,
     onNextDayClick: (() -> Unit)? = null
@@ -408,10 +406,10 @@ fun DateHeader(
     val formatter = remember { DateTimeFormatter.ofPattern("EEEE, dd. MMMM yyyy", Locale.getDefault()) }
     val dateString = remember(date) { date.format(formatter) }
 
-    val titleText = if (isFilterActive) {
-        "$dateString " + stringResource(id = R.string.insulin_history_filter_header_count, displayedCount, totalCount)
+    val countText = if (displayedCount == totalCount) {
+        stringResource(id = R.string.insulin_history_header_count_all, displayedCount)
     } else {
-        dateString
+        stringResource(id = R.string.insulin_history_header_count_filtered, displayedCount, totalCount)
     }
 
     val formattedTdd = insulinValue(tdd)
@@ -432,8 +430,13 @@ fun DateHeader(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = titleText,
+                    text = dateString,
                     style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = countText,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(

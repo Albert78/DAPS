@@ -34,7 +34,7 @@ data class InsulinHistoryUiState(
     val selectedStatuses: Set<InsulinStatus> = emptySet()
 ) {
     val isFilterActive: Boolean
-        get() = (selectedCategories != DEFAULT_INSULIN_CATEGORY_FILTERS) ||
+        get() = (selectedCategories.size < InsulinCategoryFilter.entries.size) ||
                 (selectedStatuses.isNotEmpty() && selectedStatuses.size < InsulinStatus.entries.size)
 }
 

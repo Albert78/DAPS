@@ -509,7 +509,8 @@
     <string name="insulin_history_filter_status_section">Status</string>
     <string name="insulin_history_filter_action_reset">Zurücksetzen</string>
     <string name="insulin_history_filter_action_apply">Anwenden</string>
-    <string name="insulin_history_filter_header_count">(%1$d/%2$d Einträge angezeigt)</string>
+    <string name="insulin_history_header_count_all">%1$d Einträge</string>
+    <string name="insulin_history_header_count_filtered">%1$d von %2$d Einträgen</string>
     <string name="insulin_history_tdd_label">TDD: %1$s</string>
     <string name="cd_filter">Filter</string>
     <string name="insulin_origin_pump">Pumpe</string>

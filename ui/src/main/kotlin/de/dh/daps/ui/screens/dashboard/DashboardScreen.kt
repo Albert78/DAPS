@@ -194,7 +194,7 @@ fun DashboardContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(start = 16.dp, end = 16.dp)
         ) {
             // Permissions warning header
             if (!permissionsUiState.isPermissionsConfigComplete) {
