@@ -43,9 +43,12 @@ class SystemWakeServiceImpl(
         handlers.remove(tag)
     }
 
+    private fun generateRequestCode(tag: String, actualWakeupId: Int) =
+        (tag.hashCode() xor actualWakeupId)
+
     override fun cancelWakeup(tag: String, wakeupId: UInt?) {
         val internalWakeupId = wakeupId?.toInt() ?: -1
-        val requestCode = (tag.hashCode() xor internalWakeupId)
+        val requestCode = generateRequestCode(tag, internalWakeupId)
 
         val intent = Intent(context, SystemWakeReceiver::class.java).apply {
             action = ACTION_WAKEUP
@@ -85,7 +88,7 @@ class SystemWakeServiceImpl(
         }
 
         // Create a unique requestCode combining tag hash and wakeupId to avoid collisions
-        val requestCode = (tag.hashCode() xor internalWakeupId)
+        val requestCode = generateRequestCode(tag, internalWakeupId)
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
