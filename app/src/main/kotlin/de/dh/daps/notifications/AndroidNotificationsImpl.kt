@@ -21,7 +21,6 @@ import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.CarbsUnit
 import de.dh.daps.common.domain.model.data.GlucoseUnit
 import de.dh.daps.common.domain.model.reminder.Reminder
-import de.dh.daps.common.domain.model.therapy.CurrentTherapySettings
 import de.dh.daps.common.repository.AppPreferencesRepository
 import de.dh.daps.core.alerts.getConfigFor
 import de.dh.daps.core.infrastructure.AndroidNotifications
@@ -39,7 +38,6 @@ import de.dh.daps.ui.common.getFormattedDescription
 import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.screens.permissions.canPostNotifications
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.StateFlow
 import de.dh.daps.common.R as CommonR
 import de.dh.daps.ui.R as UiR
 
@@ -53,9 +51,6 @@ class AndroidNotificationsImpl(
     private val scope: CoroutineScope
 ): AndroidNotifications {
     private val manager = context.getSystemService<NotificationManager>()!!
-
-    private val currentTherapySettings: StateFlow<CurrentTherapySettings?> =
-        therapyRepository.currentTherapySettings
 
     override fun createNotificationChannels() {
         val notificationManager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
@@ -97,7 +92,7 @@ class AndroidNotificationsImpl(
     }
 
     private fun getActiveAlertProfile(): AlertProfile {
-        return currentTherapySettings.value?.effectiveAlertProfile
+        return therapyRepository.currentTherapySettings.value?.effectiveAlertProfile
             ?: getDefaultAlertProfiles(context).first { it.isDefault }
     }
 

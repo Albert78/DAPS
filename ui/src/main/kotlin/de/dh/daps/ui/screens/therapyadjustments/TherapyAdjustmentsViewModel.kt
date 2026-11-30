@@ -22,7 +22,7 @@ class TherapyAdjustmentsViewModel(
 
     private val therapyManager = registry.therapyManager
 
-    val uiState: StateFlow<TherapyAdjustmentsUiState> = therapyManager.observeAllTherapyAdjustments()
+    val uiState: StateFlow<TherapyAdjustmentsUiState> = therapyManager.allTherapyAdjustments
         .map { TherapyAdjustmentsUiState(adjustments = it, isLoading = false) }
         .stateIn(
             scope = viewModelScope,

@@ -22,7 +22,7 @@ class BgEditorViewModel(
 ) : ViewModel() {
     private val therapyManager = systemRegistry.therapyManager
 
-    val uiState: StateFlow<BgEditorUiState> = therapyManager.currentTherapySettingsFlow
+    val uiState: StateFlow<BgEditorUiState> = therapyManager.currentTherapySettings
         .map { settings ->
             BgEditorUiState(
                 defaultBgBlocks = settings.defaultBgBlocks,

@@ -81,12 +81,10 @@ class TherapyRepository(
         }
     }
 
-    fun observeAllInsulinProfiles(): Flow<List<InsulinProfile>> {
-        return therapyDao.observeAllInsulinProfiles().map { entities ->
-            val insulinTypes = getAllInsulinTypes()
-            entities.map { entity ->
-                entity.toModel(insulinTypes)
-            }
+    val allInsulinProfiles: Flow<List<InsulinProfile>> = therapyDao.observeAllInsulinProfiles().map { entities ->
+        val insulinTypes = getAllInsulinTypes()
+        entities.map { entity ->
+            entity.toModel(insulinTypes)
         }
     }
 
@@ -114,7 +112,7 @@ class TherapyRepository(
 
     // --- Current Therapy Settings Operations ---
 
-    fun observeCurrentTherapySettings(): Flow<CurrentTherapySettings> =
+    val currentTherapySettingsNotNull: Flow<CurrentTherapySettings> =
         currentTherapySettings.mapNotNull { it }
 
     suspend fun getCurrentTherapySettings(): CurrentTherapySettings {
@@ -190,7 +188,7 @@ class TherapyRepository(
         }
     }
 
-    fun observeAllScheduledTherapyAdjustments(): Flow<List<ScheduledTherapyAdjustment>> = combine(
+    val allScheduledTherapyAdjustments: Flow<List<ScheduledTherapyAdjustment>> = combine(
         therapyDao.observeAllScheduledTherapyAdjustments(),
         alertProfileDao.observeAllAlertProfiles()
     ) { entities, alertProfiles ->
@@ -233,11 +231,10 @@ class TherapyRepository(
         return therapyDao.getAllTherapyAdjustments().map { it.toModel() }
     }
 
-    fun observeAllTherapyAdjustments(): Flow<List<TherapyAdjustment>> {
-        return therapyDao.observeAllTherapyAdjustments().map { entities ->
+    val allTherapyAdjustments: Flow<List<TherapyAdjustment>> =
+        therapyDao.observeAllTherapyAdjustments().map { entities ->
             entities.map { it.toModel() }
         }
-    }
 
     suspend fun getTherapyAdjustmentById(id: Long): TherapyAdjustment? {
         return therapyDao.getTherapyAdjustmentById(id)?.toModel()

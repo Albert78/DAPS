@@ -43,7 +43,7 @@ class AlertProfilesViewModel(
             combine(
                 alertProfileRepository.observeAllAlertProfiles(),
                 alertProfileRepository.observeDefaultAlertProfile(),
-                therapyManager.observeTherapySnapshot()
+                therapyManager.therapySnapshotNotNull
             ) { profiles, defaultProf, snapshot ->
                 val now = Timestamp.now()
                 val activeProf = snapshot.getAlertProfileAt(now)

@@ -60,11 +60,11 @@ class ScheduledTherapyViewModel(
     init {
         val glucoseUnitFlow = appPreferencesRepository.cachedPreferences.map { it.glucoseUnit }
         combine(
-            therapyManager.currentTherapySettingsFlow,
+            therapyManager.currentTherapySettings,
             systemRegistry.alertProfileRepository.observeAllAlertProfiles(),
             glucoseUnitFlow,
             therapyManager.observeScheduledTherapyAdjustment(),
-            therapyManager.observeAllTherapyAdjustments()
+            therapyManager.allTherapyAdjustments
         ) { currentSettings, alertProfiles, unit, existingScheduled, presets ->
             val now = Timestamp.now()
             val baseBg = currentSettings.defaultBgBlocks.getBgForMinute(now.minutesSinceMidnight())

@@ -81,7 +81,7 @@ class AlarmEvaluator(
             combine(
                 glucoseRepository.currentBg,
                 systemOrchestrator.apsIssues,
-                therapyManager.observeTherapySnapshot(),
+                therapyManager.therapySnapshotNotNull,
                 alarmSnoozeManager.snoozedAlarms,
                 systemOrchestrator.apsMode,
                 systemOrchestrator.resumeRequestedAt,

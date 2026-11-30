@@ -459,7 +459,7 @@ class SystemOrchestratorImpl(
                 }
             }
             launch {
-                therapyManager.observeTherapySnapshot().drop(1).collect { _ ->
+                therapyManager.therapySnapshotNotNull.drop(1).collect { _ ->
                     core.onTherapySettingsChanged()
                 }
             }

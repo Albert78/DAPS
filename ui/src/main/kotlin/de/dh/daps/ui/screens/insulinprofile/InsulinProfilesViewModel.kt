@@ -48,8 +48,8 @@ class InsulinProfilesViewModel(
     private fun observeData() {
         viewModelScope.launch {
             combine(
-                therapyRepository.observeAllInsulinProfiles(),
-                therapyManager.observeTherapySnapshot()
+                therapyRepository.allInsulinProfiles,
+                therapyManager.therapySnapshotNotNull
             ) { profiles, snapshot ->
                 val insulinTypes = therapyRepository.getAllInsulinTypes()
                 InsulinProfilesUiState(

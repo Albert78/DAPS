@@ -69,7 +69,7 @@ class SystemViewModel(
                 glucoseRepository.observeBgReadings(),
                 treatmentRepository.observeInsulinApplications(),
                 treatmentRepository.observeMeals(),
-                therapyManager.observeTherapySnapshot(),
+                therapyManager.therapySnapshotNotNull,
                 systemOrchestrator.coreState,
                 systemOrchestrator.apsIssues,
                 systemOrchestrator.isCalculating,

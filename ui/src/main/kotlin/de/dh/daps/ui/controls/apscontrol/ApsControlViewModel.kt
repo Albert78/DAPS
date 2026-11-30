@@ -30,11 +30,11 @@ class ApsControlViewModel(
     }
 
     val uiState: StateFlow<ApsControlUiState> = combine(
-        therapyManager.currentTherapySettingsFlow,
+        therapyManager.currentTherapySettings,
         basalStatusFlow,
         systemOrchestrator.apsMode,
         systemOrchestrator.availableApsModes,
-        therapyManager.observeTherapySnapshot()
+        therapyManager.therapySnapshotNotNull
     ) { settings, basalStatus, mode, availableModes, snapshot ->
         val now = Timestamp.now()
         val effectiveSettings = snapshot.getSettingsAt(now)

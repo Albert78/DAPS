@@ -86,12 +86,12 @@ class CurrentTherapyViewModel(
     init {
         val glucoseUnitFlow = appPreferencesRepository.cachedPreferences.map { it.glucoseUnit }
         combine(
-            therapyManager.currentTherapySettingsFlow,
-            therapyManager.observeAllInsulinProfiles(),
+            therapyManager.currentTherapySettings,
+            therapyManager.allInsulinProfiles,
             systemRegistry.alertProfileRepository.observeAllAlertProfiles(),
             glucoseUnitFlow,
             therapyManager.observeScheduledTherapyAdjustment(),
-            therapyManager.observeAllTherapyAdjustments()
+            therapyManager.allTherapyAdjustments
         ) { flows ->
             @Suppress("UNCHECKED_CAST")
             updateState(

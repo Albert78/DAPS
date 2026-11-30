@@ -97,11 +97,11 @@ class TherapyManager(
 
     private var initScope: CoroutineScope? = null
 
-    val currentTherapySettingsFlow: Flow<CurrentTherapySettings> = therapyRepository.observeCurrentTherapySettings()
+    val currentTherapySettings: Flow<CurrentTherapySettings> = therapyRepository.currentTherapySettingsNotNull
 
-    fun observeTherapySnapshotOrNull(): StateFlow<TherapySnapshot?> = combine(
+    val therapySnapshot: StateFlow<TherapySnapshot?> = combine(
         therapyRepository.currentTherapySettings,
-        therapyRepository.observeAllScheduledTherapyAdjustments()
+        therapyRepository.allScheduledTherapyAdjustments
     ) { currentSettings, scheduledAdjustments ->
         if (currentSettings == null) {
             return@combine null
@@ -125,7 +125,7 @@ class TherapyManager(
         initialValue = null
     )
 
-    fun observeTherapySnapshot(): Flow<TherapySnapshot> = observeTherapySnapshotOrNull().filterNotNull()
+    val therapySnapshotNotNull: Flow<TherapySnapshot> = therapySnapshot.filterNotNull()
 
     /**
      * Wires up the therapy manager with external components, sync history.
@@ -157,7 +157,7 @@ class TherapyManager(
 
         currentScope.launch {
             combine(
-                currentTherapySettingsFlow.map { it.insulinProfile },
+                currentTherapySettings.map { it.insulinProfile },
                 pumpManager.activeInsulinPump
             ) { profile, activePump ->
                 if (activePump != null) profile to activePump else null
@@ -264,7 +264,7 @@ class TherapyManager(
      */
     suspend fun getTherapySnapshot(timeout: Duration = 10_000L.milliseconds): TherapySnapshot {
         return withTimeout(timeout) {
-            observeTherapySnapshot().first()
+            therapySnapshotNotNull.first()
         }
     }
 
@@ -427,9 +427,7 @@ class TherapyManager(
         treatmentRepository.deleteInsulinType(insulinType)
     }
 
-    suspend fun getAllInsulinProfiles() = therapyRepository.getAllInsulinProfiles()
-
-    fun observeAllInsulinProfiles() = therapyRepository.observeAllInsulinProfiles()
+    val allInsulinProfiles: Flow<List<InsulinProfile>> = therapyRepository.allInsulinProfiles
 
     /**
      * Updates the current therapy settings based on a selected profile.
@@ -526,11 +524,11 @@ class TherapyManager(
 
     // --- Scheduled Therapy Adjustments ---
 
-    fun observeScheduledTherapyAdjustment(): Flow<ScheduledTherapyAdjustment?> =
-        therapyRepository.observeAllScheduledTherapyAdjustments().map { it.firstOrNull() }
+    val allScheduledTherapyAdjustments: Flow<List<ScheduledTherapyAdjustment>> =
+        therapyRepository.allScheduledTherapyAdjustments
 
-    fun observeScheduledTherapyAdjustments(): Flow<List<ScheduledTherapyAdjustment>> =
-        therapyRepository.observeAllScheduledTherapyAdjustments()
+    fun observeScheduledTherapyAdjustment(): Flow<ScheduledTherapyAdjustment?> =
+        allScheduledTherapyAdjustments.map { it.firstOrNull() }
 
     suspend fun getScheduledTherapyAdjustment(): ScheduledTherapyAdjustment? =
         therapyRepository.getAllScheduledTherapyAdjustments().firstOrNull()
@@ -551,8 +549,7 @@ class TherapyManager(
 
     // --- Therapy Adjustment Presets ---
 
-    fun observeAllTherapyAdjustments(): Flow<List<TherapyAdjustment>> =
-        therapyRepository.observeAllTherapyAdjustments()
+    val allTherapyAdjustments: Flow<List<TherapyAdjustment>> = therapyRepository.allTherapyAdjustments
 
     suspend fun getAllTherapyAdjustments(): List<TherapyAdjustment> =
         therapyRepository.getAllTherapyAdjustments()
