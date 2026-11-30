@@ -246,7 +246,7 @@ class MealCorrectionBolusViewModel(
                     isf = isf,
                     cr = if (cr == 0.0) DEFAULT_CR_GRAM_PER_UNIT else cr,
                     isMealReminderAllowed = isReminderAllowed,
-                    isMealReminderEnabled = if (!isReminderAllowed) false else it.isMealReminderEnabled
+                    isMealReminderEnabled = isReminderAllowed && it.isMealReminderEnabled
                 )
             }
             checkMealTimeConflict(_uiState.value.input.mealTimestamp)
@@ -322,7 +322,7 @@ class MealCorrectionBolusViewModel(
                     suggestedCarbsGrams = context.suggestedCarbsGrams,
                     suggestedImi = context.suggestedImi,
                     isMealReminderAllowed = isReminderAllowed,
-                    isMealReminderEnabled = if (!isReminderAllowed) false else state.isMealReminderEnabled
+                    isMealReminderEnabled = isReminderAllowed && state.isMealReminderEnabled
                 )
             }
             checkMealTimeConflict(newMealTimestamp)
