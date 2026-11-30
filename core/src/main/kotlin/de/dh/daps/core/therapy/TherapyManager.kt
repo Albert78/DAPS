@@ -97,8 +97,41 @@ class TherapyManager(
 
     private var initScope: CoroutineScope? = null
 
+    /**
+     * Flow of current therapy settings ([CurrentTherapySettings]).
+     *
+     * **Emission Behavior (When does it emit?):**
+     * - Emits a new [CurrentTherapySettings] object whenever therapy settings, insulin profiles,
+     *   or alert profiles are updated in the database.
+     * - Emits the latest value immediately upon subscription (if valid settings exist).
+     *
+     * **Waiting / Suspension Behavior (When does it suspend/wait?):**
+     * - Filters out `null` values (`mapNotNull`). If no valid therapy settings exist in the database
+     *   yet (e.g., during app startup before settings are initialized), the Flow emits nothing and waits.
+     * - After emitting the current state, collectors suspend and wait until a new update to therapy
+     *   settings is persisted.
+     */
     val currentTherapySettings: Flow<CurrentTherapySettings> = therapyRepository.currentTherapySettingsNotNull
 
+    /**
+     * Hot [StateFlow] representing the current self-contained [TherapySnapshot].
+     *
+     * Combines [TherapyRepository.currentTherapySettings] and
+     * [TherapyRepository.allScheduledTherapyAdjustments] into a complete snapshot including
+     * day profiles and active overlays.
+     *
+     * **Emission Behavior (When does it emit?):**
+     * - Emits a new [TherapySnapshot] whenever therapy settings (active profile, ISF, CR, target BG,
+     *   alert profile) or scheduled therapy adjustments (temporary overrides, temp basal rates) change.
+     * - As a [StateFlow], it retains the latest value in `.value` and immediately emits it to any new collector.
+     * - Emits `null` as the initial value if therapy settings are not yet available in the database.
+     * - Only emits distinct values (consecutive duplicate snapshots are deduplicated).
+     *
+     * **Waiting / Suspension Behavior (When does it suspend/wait?):**
+     * - Runs eagerly in [scope] (`SharingStarted.Eagerly`), updating in the background even with no active collectors.
+     * - If therapy settings have not been loaded yet, collectors will receive `null` initially rather than suspending.
+     * - Collectors suspend and wait after receiving a value until a new, distinct snapshot is produced.
+     */
     val therapySnapshot: StateFlow<TherapySnapshot?> = combine(
         therapyRepository.currentTherapySettings,
         therapyRepository.allScheduledTherapyAdjustments
@@ -125,6 +158,19 @@ class TherapyManager(
         initialValue = null
     )
 
+    /**
+     * [Flow] emitting non-null [TherapySnapshot]s, filtering out any initial or transient `null` states.
+     *
+     * **Emission Behavior (When does it emit?):**
+     * - Emits a valid [TherapySnapshot] whenever [therapySnapshot] updates with a non-null value.
+     * - Emits immediately upon collection if [therapySnapshot] currently holds a valid non-null snapshot.
+     *
+     * **Waiting / Suspension Behavior (When does it suspend/wait?):**
+     * - Filters out `null` values (`filterNotNull`).
+     * - If [therapySnapshot] is currently `null` (e.g., during app startup before settings are loaded from the database),
+     *   the Flow emits nothing and collectors suspend until valid therapy settings become available.
+     * - After emitting a snapshot, collectors suspend and wait until the next non-null snapshot update.
+     */
     val therapySnapshotNotNull: Flow<TherapySnapshot> = therapySnapshot.filterNotNull()
 
     /**
