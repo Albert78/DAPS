@@ -122,6 +122,7 @@ import de.dh.daps.ui.screens.preferences.PreferencesScreen
 import de.dh.daps.ui.screens.preferences.PreferencesViewModel
 import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
 import de.dh.daps.ui.screens.driversetup.PumpSetupViewModel
+import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
 import de.dh.daps.ui.screens.reminders.PastRemindersScreen
 import de.dh.daps.ui.screens.reminders.PastRemindersViewModel
 import de.dh.daps.ui.screens.reminders.RemindersScreen
@@ -161,8 +162,8 @@ class MainFeatureNavGraph(
                     viewModel(factory = SystemViewModel.Companion.Factory(registry))
                 val recentHistoryVM: RecentHistoryViewModel =
                     viewModel(factory = RecentHistoryViewModel.Companion.Factory(registry))
-                val currentTherapyVM: CurrentTherapyViewModel =
-                    viewModel(factory = CurrentTherapyViewModel.Companion.Factory(registry))
+                val apsControlVM: ApsControlViewModel =
+                    viewModel(factory = ApsControlViewModel.Companion.Factory(registry))
                 val permissionsViewModel: PermissionsViewModel =
                     viewModel(factory = PermissionsViewModel.Companion.Factory(registry))
 
@@ -175,7 +176,7 @@ class MainFeatureNavGraph(
                     viewModel = vm,
                     systemViewModel = systemVM,
                     recentHistoryViewModel = recentHistoryVM,
-                    currentTherapyViewModel = currentTherapyVM,
+                    apsControlViewModel = apsControlVM,
                     permissionsViewModel = permissionsViewModel,
                     onFixPermissions = { navViewModel.push(PermissionsRoute) },
                     onNavigateToTherapySettings = { navViewModel.push(CurrentTherapySettingsRoute) },

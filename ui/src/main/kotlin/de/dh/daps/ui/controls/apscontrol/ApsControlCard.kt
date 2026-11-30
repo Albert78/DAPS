@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.engine.ApsMode
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
@@ -56,24 +55,21 @@ import de.dh.daps.ui.common.theme.NeutralGrey
 import de.dh.daps.ui.common.theme.SoftBlue
 import de.dh.daps.ui.common.theme.SoftGreen
 import de.dh.daps.ui.common.theme.SoftRed
-import de.dh.daps.ui.screens.therapy.ActiveTherapyStatusUiState
-import de.dh.daps.ui.screens.therapy.InsulinProfileUiState
-import de.dh.daps.ui.screens.therapy.TherapyAdjustmentUiState
 
 @Composable
 fun ApsControlCard(
     modifier: Modifier = Modifier,
-    activeTherapyStatus: ActiveTherapyStatusUiState,
-    selectedMode: ApsMode,
-    availableModes: List<ApsMode>,
+    uiState: ApsControlUiState,
     onModeChange: (ApsMode) -> Unit,
     onAdjustmentClick: () -> Unit,
     onProfileClick: () -> Unit,
     onManualControlClick: () -> Unit = {}
 ) {
-    val insulinAdjustmentPercentage = activeTherapyStatus.adjustment.percentage
-    val adjustmentHint = activeTherapyStatus.adjustment.adjustmentHint
-    val isSuspended = selectedMode == ApsMode.Suspend
+    val insulinAdjustmentPercentage = uiState.adjustmentPercentage
+    val adjustmentHint = uiState.adjustmentHint
+    val selectedMode = uiState.selectedMode
+    val availableModes = uiState.availableModes
+    val isSuspended = uiState.isSuspended
     val displayStrategy = ConfigurableDisplayStrategy(
         positiveColor = SoftRed,
         negativeColor = SoftBlue,
@@ -101,9 +97,9 @@ fun ApsControlCard(
             ) {
                 // 1. Insulinprofile
                 val nameText = if (insulinAdjustmentPercentage != 0) {
-                    "${activeTherapyStatus.profile.name} (${displayStrategy.format(insulinAdjustmentPercentage.toDouble())})"
+                    "${uiState.profileName} (${displayStrategy.format(insulinAdjustmentPercentage.toDouble())})"
                 } else {
-                    activeTherapyStatus.profile.name
+                    uiState.profileName
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -129,12 +125,12 @@ fun ApsControlCard(
                 CompositionLocalProvider(
                     LocalContentColor provides if (isSuspended) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f) else LocalContentColor.current
                 ) {
-                    val basalStatus = activeTherapyStatus.basalStatus
+                    val basalStatus = uiState.basalStatus
                     val isTempBasal = basalStatus?.isTempBasal == true
                     val rateValue = if (isSuspended || basalStatus?.isSuspended == true) {
                         0.0
                     } else {
-                        basalStatus?.activeRate?.iu ?: activeTherapyStatus.currentBasal.iu
+                        basalStatus?.activeRate?.iu ?: uiState.currentBasal.iu
                     }
                     val basalValue = String.format(LocalLocale.current.platformLocale, "%.1f", rateValue)
                     val basalLabelRes = if (isTempBasal) R.string.aps_control_temp_basal_label else R.string.aps_control_basal_label
@@ -166,7 +162,7 @@ fun ApsControlCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = glucoseValue(activeTherapyStatus.target),
+                            text = glucoseValue(uiState.target),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -182,7 +178,7 @@ fun ApsControlCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = glucoseValue(activeTherapyStatus.lowThreshold),
+                            text = glucoseValue(uiState.lowThreshold),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -190,7 +186,7 @@ fun ApsControlCard(
                 }
 
                 // 4. Active alert profile
-                val alertProfileName = activeTherapyStatus.activeAlertProfileName
+                val alertProfileName = uiState.activeAlertProfileName
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -321,28 +317,16 @@ private fun ApsMode.toDisplayStringShort(): String = stringResource(id = when (t
     ApsMode.AutoCorrection -> R.string.aps_mode_auto_correction_short
 })
 
-private fun createSampleTherapyStatus() = ActiveTherapyStatusUiState(
-    profile = InsulinProfileUiState(
-        name = "Normal",
-        activeProfileId = null,
-        isfRange = "50",
-        crRange = "12.0",
-        basalRange = "0.80"
-    ),
-    adjustment = TherapyAdjustmentUiState(
-        percentage = 0,
-        targetBgOverride = null,
-        lowThresholdOverride = null,
-        adjustmentHint = null
-    ),
-    currentIsf = BgDelta.fromMgDl(50),
-    currentCr = 12.0,
+private fun createSampleUiState(mode: ApsMode) = ApsControlUiState(
+    profileName = "Normal",
+    adjustmentPercentage = 0,
+    adjustmentHint = null,
     currentBasal = InsulinAmount(0.8),
     activeAlertProfileName = "Kino / Diskret",
     target = BgValue.fromMgDl(100),
     lowThreshold = BgValue.fromMgDl(70),
-    baseTarget = BgValue.fromMgDl(110),
-    baseLow = BgValue.fromMgDl(70)
+    selectedMode = mode,
+    availableModes = ApsMode.entries
 )
 
 @Preview(name = "AutoCorrection - Light", showBackground = true)
@@ -352,9 +336,7 @@ private fun PreviewApsControlCardAutoCorrection() {
     AppPreview {
         ApsControlCard(
             modifier = Modifier.padding(16.dp),
-            activeTherapyStatus = createSampleTherapyStatus(),
-            selectedMode = ApsMode.AutoCorrection,
-            availableModes = ApsMode.entries,
+            uiState = createSampleUiState(ApsMode.AutoCorrection),
             onModeChange = {},
             onAdjustmentClick = {},
             onProfileClick = {}
@@ -369,9 +351,7 @@ private fun PreviewApsControlCardManual() {
     AppPreview {
         ApsControlCard(
             modifier = Modifier.padding(16.dp),
-            activeTherapyStatus = createSampleTherapyStatus(),
-            selectedMode = ApsMode.Manual,
-            availableModes = ApsMode.entries,
+            uiState = createSampleUiState(ApsMode.Manual),
             onModeChange = {},
             onAdjustmentClick = {},
             onProfileClick = {}
@@ -386,9 +366,7 @@ private fun PreviewApsControlCardSuspend() {
     AppPreview {
         ApsControlCard(
             modifier = Modifier.padding(16.dp),
-            activeTherapyStatus = createSampleTherapyStatus(),
-            selectedMode = ApsMode.Suspend,
-            availableModes = ApsMode.entries,
+            uiState = createSampleUiState(ApsMode.Suspend),
             onModeChange = {},
             onAdjustmentClick = {},
             onProfileClick = {}

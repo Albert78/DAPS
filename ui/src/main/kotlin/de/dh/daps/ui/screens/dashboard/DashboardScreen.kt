@@ -47,7 +47,6 @@ import de.dh.daps.common.domain.model.alarm.ActiveAlarmGroup
 import de.dh.daps.ui.common.titleResId
 import de.dh.daps.common.domain.model.alarm.AlarmSeverity
 import de.dh.daps.common.domain.model.alarm.AlarmType
-import de.dh.daps.common.domain.model.data.BgDelta
 import de.dh.daps.common.domain.model.data.BgReading
 import de.dh.daps.common.domain.model.data.BgSampleKind
 import de.dh.daps.common.domain.model.data.BgValue
@@ -92,11 +91,8 @@ import de.dh.daps.ui.screens.fullscreenalerts.getAlarmTypeTitle
 import de.dh.daps.ui.screens.permissions.PermissionStatus
 import de.dh.daps.ui.screens.permissions.PermissionsUiModel
 import de.dh.daps.ui.screens.permissions.PermissionsViewModel
-import de.dh.daps.ui.screens.therapy.ActiveTherapyStatusUiState
-import de.dh.daps.ui.screens.therapy.CurrentTherapyUiState
-import de.dh.daps.ui.screens.therapy.CurrentTherapyViewModel
-import de.dh.daps.ui.screens.therapy.InsulinProfileUiState
-import de.dh.daps.ui.screens.therapy.TherapyAdjustmentUiState
+import de.dh.daps.ui.controls.apscontrol.ApsControlUiState
+import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -106,7 +102,7 @@ fun DashboardScreen(
     viewModel: DashboardViewModel,
     systemViewModel: SystemViewModel,
     recentHistoryViewModel: RecentHistoryViewModel,
-    currentTherapyViewModel: CurrentTherapyViewModel,
+    apsControlViewModel: ApsControlViewModel,
     permissionsViewModel: PermissionsViewModel,
     onFixPermissions: () -> Unit,
     onNavigateToTherapySettings: () -> Unit,
@@ -124,7 +120,7 @@ fun DashboardScreen(
     val recentHistoryUiState by recentHistoryViewModel.recentHistoryUiState.collectAsState()
     val iob by systemViewModel.iob.collectAsState()
     val cob by systemViewModel.cob.collectAsState()
-    val currentTherapyUiState by currentTherapyViewModel.uiState.collectAsState()
+    val apsControlUiState by apsControlViewModel.uiState.collectAsState()
     val permissionsUiState by permissionsViewModel.uiState.collectAsState()
 
     DashboardContent(
@@ -133,7 +129,7 @@ fun DashboardScreen(
         recentHistoryUiState = recentHistoryUiState,
         iob = iob,
         cob = cob,
-        currentTherapyUiState = currentTherapyUiState,
+        apsControlUiState = apsControlUiState,
         permissionsUiState = permissionsUiState,
         onFixPermissionsClick = onFixPermissions,
         onNavigateToTherapySettings = onNavigateToTherapySettings,
@@ -160,7 +156,7 @@ fun DashboardContent(
     recentHistoryUiState: RecentHistoryUiState,
     iob: InsulinAmount,
     cob: Double,
-    currentTherapyUiState: CurrentTherapyUiState,
+    apsControlUiState: ApsControlUiState,
     permissionsUiState: PermissionsUiModel,
     onFixPermissionsClick: () -> Unit,
     onNavigateToTherapySettings: () -> Unit,
@@ -284,7 +280,7 @@ fun DashboardContent(
                 val chartState = rememberBgHistoryChartState()
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
-                if (recentHistoryUiState.isLoading || currentTherapyUiState.isLoading) {
+                if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -295,8 +291,7 @@ fun DashboardContent(
                             glucoseUnit = glucoseUnit,
                             carbsUnit = carbsUnit,
                             insulinApplications = recentHistoryUiState.insulinApplications,
-                            meals = recentHistoryUiState.meals,
-                            profile = currentTherapyUiState.activeTherapyStatus.profile.profile
+                            meals = recentHistoryUiState.meals
                         ),
                         state = chartState,
                         onChartClick = onHistoryChartClick,
@@ -310,9 +305,7 @@ fun DashboardContent(
 
             ApsControlCard(
                 modifier = Modifier.fillMaxWidth(),
-                activeTherapyStatus = currentTherapyUiState.activeTherapyStatus,
-                selectedMode = dashboardUiState.apsMode,
-                availableModes = dashboardUiState.availableApsModes,
+                uiState = apsControlUiState,
                 onModeChange = onApsModeSelect,
                 onAdjustmentClick = onAdjustmentClick,
                 onProfileClick = onNavigateToTherapySettings,
@@ -656,6 +649,17 @@ fun createSampleRecentHistoryUiState(
     )
 }
 
+private fun createSampleApsControlUiState() = ApsControlUiState(
+    profileName = "Normal",
+    adjustmentPercentage = 0,
+    currentBasal = InsulinAmount(0.5),
+    activeAlertProfileName = "Draußen",
+    target = BgValue.fromMgDl(110),
+    lowThreshold = BgValue.fromMgDl(70),
+    selectedMode = ApsMode.AutoCorrection,
+    availableModes = ApsMode.entries
+)
+
 @Preview(showBackground = true, name = "Light Mode")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
 @Composable
@@ -671,32 +675,7 @@ fun DashboardPreview() {
             recentHistoryUiState = createSampleRecentHistoryUiState(),
             iob = InsulinAmount(1.57),
             cob = 12.0,
-            currentTherapyUiState = CurrentTherapyUiState(
-                isLoading = false,
-                activeTherapyStatus = ActiveTherapyStatusUiState(
-                    profile = InsulinProfileUiState(
-                        name = "Normal",
-                        activeProfileId = null,
-                        isfRange = "50",
-                        crRange = "10.0",
-                        basalRange = "0.50"
-                    ),
-                    adjustment = TherapyAdjustmentUiState(
-                        percentage = 0,
-                        targetBgOverride = null,
-                        lowThresholdOverride = null,
-                        adjustmentHint = null
-                    ),
-                    currentIsf = BgDelta.fromMgDl(50),
-                    currentCr = 10.0,
-                    currentBasal = InsulinAmount(0.5),
-                    activeAlertProfileName = "Draußen",
-                    target = BgValue.fromMgDl(110),
-                    lowThreshold = BgValue.fromMgDl(70),
-                    baseTarget = BgValue.fromMgDl(110),
-                    baseLow = BgValue.fromMgDl(70)
-                )
-            ),
+            apsControlUiState = createSampleApsControlUiState(),
             permissionsUiState = PermissionsUiModel(
                 isLoading = false,
                 alarmPermissionStatus = PermissionStatus.Granted,
@@ -734,32 +713,7 @@ fun DashboardPermissionsWarningPreview() {
                 recentHistoryUiState = createSampleRecentHistoryUiState(),
                 iob = InsulinAmount(1.57),
                 cob = 12.0,
-                currentTherapyUiState = CurrentTherapyUiState(
-                    isLoading = false,
-                    activeTherapyStatus = ActiveTherapyStatusUiState(
-                        profile = InsulinProfileUiState(
-                            name = "Normal",
-                            activeProfileId = null,
-                            isfRange = "50",
-                            crRange = "10.0",
-                            basalRange = "0.50"
-                        ),
-                        adjustment = TherapyAdjustmentUiState(
-                            percentage = 0,
-                            targetBgOverride = null,
-                            lowThresholdOverride = null,
-                            adjustmentHint = null
-                        ),
-                        currentIsf = BgDelta.fromMgDl(50),
-                        currentCr = 10.0,
-                        currentBasal = InsulinAmount(0.5),
-                        activeAlertProfileName = "Draußen",
-                        target = BgValue.fromMgDl(110),
-                        lowThreshold = BgValue.fromMgDl(70),
-                        baseTarget = BgValue.fromMgDl(110),
-                        baseLow = BgValue.fromMgDl(70)
-                    )
-                ),
+                apsControlUiState = createSampleApsControlUiState(),
                 permissionsUiState = PermissionsUiModel(
                     isLoading = false,
                     alarmPermissionStatus = PermissionStatus.Granted,
