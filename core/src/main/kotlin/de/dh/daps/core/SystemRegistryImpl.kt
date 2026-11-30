@@ -242,7 +242,7 @@ class SystemRegistryImpl(
             application: Application,
             scope: CoroutineScope,
             pluginManager: PluginManager,
-            androidNotificationsFactory: (TherapyRepository, AppPreferencesRepository) -> AndroidNotifications,
+            androidNotificationsFactory: (TherapyManager, AppPreferencesRepository) -> AndroidNotifications,
             onPermissionsChanged: () -> Unit,
         ): SystemRegistry {
             // Phase 1: Create all repositories and managers
@@ -252,8 +252,6 @@ class SystemRegistryImpl(
             // Repositories
             val glucoseRepository = GlucoseRepository(appDatabase)
             val therapyRepository = TherapyRepository(appDatabase, repositoryScope = scope)
-
-            val androidNotifications = androidNotificationsFactory(therapyRepository, appPreferencesRepository)
 
             val alertProfileRepository = AlertProfileRepositoryImpl(appDatabase.alertProfileDao())
             val alarmPlayerManager = AlarmPlayerManagerImpl(application)
@@ -330,6 +328,8 @@ class SystemRegistryImpl(
                 scope = scope,
                 wakeService = wakeService
             )
+
+            val androidNotifications = androidNotificationsFactory(therapyManager, appPreferencesRepository)
             val carbsInsulinCalculator = CarbsInsulinCalculator(timeService.tickInterval)
 
             val systemOrchestrator = SystemOrchestratorImpl(

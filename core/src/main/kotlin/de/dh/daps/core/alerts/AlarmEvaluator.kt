@@ -130,7 +130,7 @@ class AlarmEvaluator(
         }
     }
 
-    private fun evaluate(input: EvaluationInput) {
+    private suspend fun evaluate(input: EvaluationInput) {
         lastInput = input
         gracePeriodJob?.cancel()
         gracePeriodJob = null

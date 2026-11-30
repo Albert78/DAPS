@@ -22,12 +22,16 @@ import de.dh.daps.common.domain.model.data.CarbsUnit
 import de.dh.daps.common.domain.model.data.GlucoseUnit
 import de.dh.daps.common.domain.model.reminder.Reminder
 import de.dh.daps.common.repository.AppPreferencesRepository
+import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.core.alerts.getConfigFor
 import de.dh.daps.core.infrastructure.AndroidNotifications
 import de.dh.daps.core.orchestration.ActiveRecommendations
 import de.dh.daps.core.orchestration.ApsRecommendation
 import de.dh.daps.core.repository.GlucoseRepository
-import de.dh.daps.core.repository.TherapyRepository
+import de.dh.daps.core.therapy.TherapyManager
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import de.dh.daps.ui.activities.AlarmActivity
 import de.dh.daps.ui.activities.MainActivity
 import de.dh.daps.ui.activities.RecommendationActivity
@@ -37,7 +41,6 @@ import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.getFormattedDescription
 import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.screens.permissions.canPostNotifications
-import kotlinx.coroutines.CoroutineScope
 import de.dh.daps.common.R as CommonR
 import de.dh.daps.ui.R as UiR
 
@@ -46,9 +49,8 @@ import de.dh.daps.ui.R as UiR
  */
 class AndroidNotificationsImpl(
     val context: Context,
-    private val therapyRepository: TherapyRepository,
-    private val appPreferencesRepository: AppPreferencesRepository,
-    private val scope: CoroutineScope
+    private val therapyManager: TherapyManager,
+    private val appPreferencesRepository: AppPreferencesRepository
 ): AndroidNotifications {
     private val manager = context.getSystemService<NotificationManager>()!!
 
@@ -91,8 +93,12 @@ class AndroidNotificationsImpl(
         notificationManager.createNotificationChannel(alarmChannel)
     }
 
-    private fun getActiveAlertProfile(): AlertProfile {
-        return therapyRepository.currentTherapySettings.value?.effectiveAlertProfile
+    private suspend fun getActiveAlertProfile(): AlertProfile {
+        val now = Timestamp.now()
+        val snapshot = withTimeoutOrNull(5.seconds) {
+            therapyManager.therapySnapshotNotNull.first()
+        }
+        return snapshot?.getAlertProfileAt(now)
             ?: getDefaultAlertProfiles(context).first { it.isDefault }
     }
 
@@ -160,7 +166,7 @@ class AndroidNotificationsImpl(
         notify(AndroidNotifications.FOREGROUND_NOTIFICATION_ID, notification)
     }
 
-    override fun updateRecommendationNotifications(recommendations: ActiveRecommendations) {
+    override suspend fun updateRecommendationNotifications(recommendations: ActiveRecommendations) {
         val activeProfile = getActiveAlertProfile()
 
         val carbs = recommendations.carbs
@@ -324,7 +330,7 @@ class AndroidNotificationsImpl(
         notify(RECOMMENDATION_TEMP_BASAL_NOTIFICATION_ID, builder.build())
     }
 
-    override fun showReminderNotification(reminder: Reminder) {
+    override suspend fun showReminderNotification(reminder: Reminder) {
         val activeProfile = getActiveAlertProfile()
         val config = activeProfile.getConfigFor(reminder)
         if (!config.enabled) return
@@ -379,7 +385,7 @@ class AndroidNotificationsImpl(
         notify(notificationId, builder.build())
     }
 
-    override fun showAlarmNotification(
+    override suspend fun showAlarmNotification(
         alarmGroup: ActiveAlarmGroup,
         isFullScreen: Boolean
     ) {

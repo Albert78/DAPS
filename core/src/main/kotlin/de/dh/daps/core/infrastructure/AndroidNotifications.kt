@@ -8,11 +8,11 @@ import de.dh.daps.core.repository.GlucoseRepository
 
 interface AndroidNotifications {
     fun createNotificationChannels()
-    fun updateRecommendationNotifications(recommendations: ActiveRecommendations)
+    suspend fun updateRecommendationNotifications(recommendations: ActiveRecommendations)
 
-    fun showReminderNotification(reminder: Reminder)
+    suspend fun showReminderNotification(reminder: Reminder)
 
-    fun showAlarmNotification(alarmGroup: ActiveAlarmGroup, isFullScreen: Boolean = true)
+    suspend fun showAlarmNotification(alarmGroup: ActiveAlarmGroup, isFullScreen: Boolean = true)
     fun cancelAlarmNotification()
 
     fun createMainAppNotification(glucoseRepository: GlucoseRepository): Notification

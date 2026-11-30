@@ -62,12 +62,11 @@ class MainApplication : Application(), RegistryProvider {
             application = this,
             scope = applicationScope,
             pluginManager = pluginManager,
-            androidNotificationsFactory = { therapyRepo, prefsRepo ->
+            androidNotificationsFactory = { therapyMgr, prefsRepo ->
                 AndroidNotificationsImpl(
                     context = this,
-                    therapyRepository = therapyRepo,
-                    appPreferencesRepository = prefsRepo,
-                    scope = applicationScope
+                    therapyManager = therapyMgr,
+                    appPreferencesRepository = prefsRepo
                 ).also { androidNotifications = it }
             },
             onPermissionsChanged = { startApsService() }
