@@ -16,7 +16,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.abs
 import de.dh.daps.common.R as CommonR
 
@@ -95,12 +94,7 @@ fun rememberAppFormatters(): AppFormatters {
  *
  * @example time(Timestamp(1700000000000)) -> "14:30"
  */
-fun time(timestamp: Timestamp): String {
-    val localTime = Instant.ofEpochMilli(timestamp.ms)
-        .atZone(ZoneId.systemDefault())
-        .toLocalTime()
-    return time(localTime)
-}
+fun time(timestamp: Timestamp): String = de.dh.daps.common.ui.time(timestamp)
 
 /**
  * Non-Composable / Backend function.
@@ -108,9 +102,7 @@ fun time(timestamp: Timestamp): String {
  *
  * @example time(LocalTime.of(14, 30)) -> "14:30"
  */
-fun time(time: LocalTime): String {
-    return String.format(Locale.getDefault(), "%02d:%02d", time.hour, time.minute)
-}
+fun time(time: LocalTime): String = de.dh.daps.common.ui.time(time)
 
 /**
  * Composable UI function.
@@ -283,10 +275,8 @@ fun shortDateTime(timestamp: Timestamp?, default: String = "-"): String {
  *
  * @example formatShortDateTime(dateTime, context) -> "14.11.26, 14:30"
  */
-fun formatShortDateTime(dateTime: LocalDateTime, context: Context): String {
-    val pattern = context.getString(CommonR.string.short_date_time_format)
-    return dateTime.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-}
+fun formatShortDateTime(dateTime: LocalDateTime, context: Context): String =
+    de.dh.daps.common.ui.formatShortDateTime(dateTime, context)
 
 /**
  * Non-Composable / Backend function.
@@ -295,14 +285,8 @@ fun formatShortDateTime(dateTime: LocalDateTime, context: Context): String {
  * @example formatShortDateTime(timestamp, context) -> "14.11.26, 14:30"
  * @example formatShortDateTime(null, context) -> "-"
  */
-fun formatShortDateTime(timestamp: Timestamp?, context: Context, default: String = "-"): String {
-    return if (timestamp != null && timestamp.isValid()) {
-        val ldt = Instant.ofEpochMilli(timestamp.ms)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDateTime()
-        formatShortDateTime(ldt, context)
-    } else default
-}
+fun formatShortDateTime(timestamp: Timestamp?, context: Context, default: String = "-"): String =
+    de.dh.daps.common.ui.formatShortDateTime(timestamp, context, default)
 
 /////////////////////////////////////////////// Long date //////////////////////////////////////
 
@@ -376,10 +360,8 @@ fun shortDate(date: LocalDate?, default: String = "-"): String {
  *
  * @example formatShortDate(date, context) -> "14.11.26"
  */
-fun formatShortDate(date: LocalDate, context: Context): String {
-    val pattern = context.getString(CommonR.string.short_date_format)
-    return date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-}
+fun formatShortDate(date: LocalDate, context: Context): String =
+    de.dh.daps.common.ui.formatShortDate(date, context)
 
 /**
  * Non-Composable / Backend function.
@@ -388,9 +370,8 @@ fun formatShortDate(date: LocalDate, context: Context): String {
  * @example formatShortDate(date, context) -> "14.11.26"
  * @example formatShortDate(null, context) -> "-"
  */
-fun formatShortDate(date: LocalDate?, context: Context, default: String = "-"): String {
-    return date?.let { formatShortDate(it, context) } ?: default
-}
+fun formatShortDate(date: LocalDate?, context: Context, default: String = "-"): String =
+    de.dh.daps.common.ui.formatShortDate(date, context, default)
 
 /////////////////////////////////////////////// Time ago //////////////////////////////////////
 
@@ -802,14 +783,5 @@ fun formatDuration(minutes: Minutes): String {
  * Non-composable UI function taking a [Context].
  * Formats a duration in [Minutes] for display (e.g. in notifications).
  */
-fun formatDuration(minutes: Minutes, context: Context): String {
-    val m = minutes.value.toInt()
-    if (m <= 0) return context.getString(CommonR.string.duration_minutes_zero_format)
-    val hours = m / 60
-    val mins = m % 60
-    return when {
-        hours == 0 -> context.getString(CommonR.string.duration_minutes_format, mins)
-        mins == 0 -> context.getString(CommonR.string.duration_hours_format, hours)
-        else -> context.getString(CommonR.string.duration_hours_and_minutes_format, hours, mins)
-    }
-}
+fun formatDuration(minutes: Minutes, context: Context): String =
+    de.dh.daps.common.ui.formatDuration(minutes, context)
