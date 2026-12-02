@@ -2,6 +2,7 @@ package de.dh.daps.core.storage
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -18,6 +19,23 @@ class FoodImageManager(private val context: Context) {
                 mkdirs()
             }
         }
+
+    /**
+     * Creates a temporary file and content Uri for capturing a photo with the camera.
+     * Returns a Pair of (Uri, absoluteFilePath).
+     */
+    fun createTempCameraPhotoUri(): Pair<Uri, String>? {
+        return try {
+            val fileName = "food_${UUID.randomUUID()}.jpg"
+            val targetFile = File(imagesDir, fileName)
+            val authority = "${context.packageName}.fileprovider"
+            val uri = FileProvider.getUriForFile(context, authority, targetFile)
+            Pair(uri, targetFile.absolutePath)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
 
     /**
      * Copies an image from the given Uri into local app storage and returns its absolute path.

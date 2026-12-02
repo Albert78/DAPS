@@ -2,6 +2,7 @@ package de.dh.daps.ui.screens.foodeditor
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
@@ -97,6 +99,8 @@ fun FoodEditorScreen(
         onNotesChanged = viewModel::onNotesChanged,
         onFavoriteToggled = viewModel::onFavoriteToggled,
         onPhotosAdded = viewModel::onPhotosAdded,
+        onRequestCameraPhoto = viewModel::prepareCameraPhotoUri,
+        onCameraPhotoCaptured = viewModel::onCameraPhotoCaptured,
         onPhotoRemoved = viewModel::onPhotoRemoved,
         onSave = { viewModel.saveFoodItem(onSuccess = onNavigateUp) },
         onDelete = { viewModel.deleteFoodItem(onSuccess = onNavigateUp) }
@@ -116,13 +120,17 @@ fun FoodEditorContent(
     onCategoryChanged: (String) -> Unit,
     onNotesChanged: (String) -> Unit,
     onFavoriteToggled: () -> Unit,
-    onPhotosAdded: (List<android.net.Uri>) -> Unit,
+    onPhotosAdded: (List<Uri>) -> Unit,
+    onRequestCameraPhoto: () -> Pair<Uri, String>? = { null },
+    onCameraPhotoCaptured: (String, Boolean) -> Unit = { _, _ -> },
     onPhotoRemoved: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showAddPhotoOptionsDialog by remember { mutableStateOf(false) }
     var previewImagePath by remember { mutableStateOf<String?>(null) }
+    var pendingCameraPath by remember { mutableStateOf<String?>(null) }
     var mealTypeDropdownExpanded by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -130,6 +138,15 @@ fun FoodEditorContent(
     ) { uris ->
         if (uris.isNotEmpty()) {
             onPhotosAdded(uris)
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        pendingCameraPath?.let { path ->
+            onCameraPhotoCaptured(path, success)
+            pendingCameraPath = null
         }
     }
 
@@ -290,7 +307,7 @@ fun FoodEditorContent(
                         }
 
                         OutlinedButton(
-                            onClick = { photoPickerLauncher.launch("image/*") }
+                            onClick = { showAddPhotoOptionsDialog = true }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AddAPhoto,
@@ -325,7 +342,7 @@ fun FoodEditorContent(
                     onValueChange = onCarbsGramsChanged,
                     label = { Text(stringResource(id = R.string.food_editor_carbs_grams_label)) },
                     isError = uiState.carbsError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -411,7 +428,7 @@ fun FoodEditorContent(
                             tint = if (uiState.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = stringResource(id = R.string.food_library_filter_favorites),
+                            text = stringResource(id = R.string.food_editor_favorite_label),
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
@@ -462,6 +479,69 @@ fun FoodEditorContent(
                 }
             }
         }
+    }
+
+    // Photo Add Options Dialog (Camera vs Gallery)
+    if (showAddPhotoOptionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddPhotoOptionsDialog = false },
+            title = { Text(stringResource(id = R.string.food_editor_photo_add)) },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            showAddPhotoOptionsDialog = false
+                            val cameraTarget = onRequestCameraPhoto()
+                            if (cameraTarget != null) {
+                                pendingCameraPath = cameraTarget.second
+                                cameraLauncher.launch(cameraTarget.first)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoCamera,
+                                contentDescription = null
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(stringResource(id = R.string.food_editor_photo_take))
+                        }
+                    }
+
+                    TextButton(
+                        onClick = {
+                            showAddPhotoOptionsDialog = false
+                            photoPickerLauncher.launch("image/*")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhotoLibrary,
+                                contentDescription = null
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(stringResource(id = R.string.food_editor_photo_gallery))
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showAddPhotoOptionsDialog = false }) {
+                    Text(stringResource(id = CommonR.string.cd_cancel))
+                }
+            }
+        )
     }
 
     // Photo Preview Dialog

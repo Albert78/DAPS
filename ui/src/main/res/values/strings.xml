@@ -470,7 +470,10 @@
     <string name="food_editor_category_label">Kategorie</string>
     <string name="food_editor_category_placeholder">z. B. Obst, Brot, Getränke</string>
     <string name="food_editor_notes_label">Notizen</string>
+    <string name="food_editor_favorite_label">Favorit</string>
     <string name="food_editor_photo_add">Foto hinzufügen</string>
+    <string name="food_editor_photo_take">Kamera (Foto aufnehmen)</string>
+    <string name="food_editor_photo_gallery">Aus Galerie wählen</string>
     <string name="food_editor_photo_change">Foto ändern</string>
     <string name="food_editor_photo_remove">Foto entfernen</string>
     <string name="food_editor_discard_title">Änderungen verwerfen?</string>

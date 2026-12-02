@@ -56,7 +56,7 @@ class FoodEditorViewModel(
                     name = existingItem.name,
                     description = existingItem.description,
                     portionSize = existingItem.portionSize,
-                    carbsGrams = if (existingItem.carbsGrams == 0.0) "" else existingItem.carbsGrams.toString(),
+                    carbsGrams = if (existingItem.carbsGrams == 0.0) "" else existingItem.carbsGrams.toLong().toString(),
                     selectedMealTypeId = existingItem.mealTypeId,
                     category = existingItem.category,
                     notes = existingItem.notes,
@@ -87,7 +87,8 @@ class FoodEditorViewModel(
     }
 
     fun onCarbsGramsChanged(carbs: String) {
-        _uiState.value = _uiState.value.copy(carbsGrams = carbs, carbsError = false)
+        val digitsOnly = carbs.filter { it.isDigit() }
+        _uiState.value = _uiState.value.copy(carbsGrams = digitsOnly, carbsError = false)
     }
 
     fun onMealTypeSelected(mealTypeId: String?) {
@@ -117,6 +118,19 @@ class FoodEditorViewModel(
         }
     }
 
+    fun prepareCameraPhotoUri(): Pair<Uri, String>? {
+        return foodRepository.createTempCameraPhotoUri()
+    }
+
+    fun onCameraPhotoCaptured(photoPath: String, success: Boolean) {
+        if (success) {
+            val currentList = _uiState.value.imagePaths
+            _uiState.value = _uiState.value.copy(imagePaths = currentList + photoPath)
+        } else {
+            foodRepository.deleteImage(photoPath)
+        }
+    }
+
     fun onPhotoRemoved(imagePath: String) {
         viewModelScope.launch {
             foodRepository.deleteImage(imagePath)
@@ -128,7 +142,7 @@ class FoodEditorViewModel(
     fun saveFoodItem(onSuccess: () -> Unit) {
         val currentState = _uiState.value
         val trimmedName = currentState.name.trim()
-        val parsedCarbs = currentState.carbsGrams.replace(',', '.').toDoubleOrNull()
+        val parsedCarbs = currentState.carbsGrams.trim().toLongOrNull()?.toDouble()
 
         var hasError = false
         if (trimmedName.isEmpty()) {

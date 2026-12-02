@@ -75,6 +75,10 @@ class FoodRepository(
         return foodImageManager.saveImage(sourceUri)
     }
 
+    fun createTempCameraPhotoUri(): Pair<Uri, String>? {
+        return foodImageManager.createTempCameraPhotoUri()
+    }
+
     fun deleteImage(imagePath: String?) {
         foodImageManager.deleteImage(imagePath)
     }
