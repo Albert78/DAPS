@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import de.dh.daps.ui.common.composables.contentScrollIndicator
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,6 +64,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
+import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.ID_UNDEFINED
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.screenTitle
@@ -167,11 +172,14 @@ fun FoodEditorContent(
                 CircularProgressIndicator()
             }
         } else {
+            val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .contentScrollIndicator(scrollState)
+                    .verticalScroll(scrollState)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -440,6 +448,66 @@ fun FoodEditorContent(
                     Text(stringResource(id = CommonR.string.cd_cancel))
                 }
             }
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "New Food Item - Light")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "New Food Item - Dark")
+@Composable
+fun FoodEditorNewPreview() {
+    AppPreview {
+        FoodEditorContent(
+            uiState = FoodEditorUiState(
+                isLoading = false
+            ),
+            onNavigateUp = {},
+            onNameChanged = {},
+            onDescriptionChanged = {},
+            onPortionSizeChanged = {},
+            onCarbsGramsChanged = {},
+            onMealTypeSelected = {},
+            onCategoryChanged = {},
+            onNotesChanged = {},
+            onFavoriteToggled = {},
+            onPhotoSelected = {},
+            onPhotoRemoved = {},
+            onSave = {},
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Edit Food Item - Light")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Edit Food Item - Dark")
+@Composable
+fun FoodEditorEditPreview() {
+    AppPreview {
+        FoodEditorContent(
+            uiState = FoodEditorUiState(
+                id = 1L,
+                name = "Apfel",
+                description = "Frischer Apfel aus der Region",
+                portionSize = "1 Stück (120g)",
+                carbsGrams = "15",
+                category = "Obst",
+                notes = "Sehr bekömmlich",
+                isFavorite = true,
+                isLoading = false
+            ),
+            onNavigateUp = {},
+            onNameChanged = {},
+            onDescriptionChanged = {},
+            onPortionSizeChanged = {},
+            onCarbsGramsChanged = {},
+            onMealTypeSelected = {},
+            onCategoryChanged = {},
+            onNotesChanged = {},
+            onFavoriteToggled = {},
+            onPhotoSelected = {},
+            onPhotoRemoved = {},
+            onSave = {},
+            onDelete = {}
         )
     }
 }

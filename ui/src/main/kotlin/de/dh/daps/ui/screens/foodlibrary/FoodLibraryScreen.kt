@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import de.dh.daps.ui.common.composables.contentScrollIndicator
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -65,6 +67,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.common.domain.model.food.FoodItem
 import de.dh.daps.common.domain.model.food.FoodSortOrder
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
+import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.common.R as CommonR
@@ -300,7 +305,10 @@ fun FoodLibraryContent(
                     )
                 }
             } else {
+                val listState = rememberLazyListState()
                 LazyColumn(
+                    state = listState,
+                    modifier = Modifier.contentScrollIndicator(listState),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -493,5 +501,86 @@ fun FoodImageThumbnail(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Preview(showBackground = true, name = "Empty - Light")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Empty - Dark")
+@Composable
+fun FoodLibraryEmptyPreview() {
+    AppPreview {
+        FoodLibraryContent(
+            uiState = FoodLibraryUiState(
+                isLoading = false,
+                items = emptyList(),
+                filteredItems = emptyList()
+            ),
+            onNavigateUp = {},
+            onNavigateToEditor = {},
+            onSearchQueryChanged = {},
+            onCategorySelected = {},
+            onToggleFavoritesOnly = {},
+            onSortOrderChanged = {},
+            onToggleFavorite = {},
+            onDeleteFoodItem = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "With Items - Light")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With Items - Dark")
+@Composable
+fun FoodLibraryWithDataPreview() {
+    val sampleItems = listOf(
+        FoodItem(
+            id = 1,
+            name = "Apfel",
+            description = "Frischer Apfel",
+            portionSize = "1 Stück (120g)",
+            carbsGrams = 15.0,
+            category = "Obst",
+            isFavorite = true
+        ),
+        FoodItem(
+            id = 2,
+            name = "Vollkornbrot",
+            description = "Roggenvollkornbrot",
+            portionSize = "1 Scheibe (50g)",
+            carbsGrams = 20.0,
+            category = "Brot",
+            isFavorite = false
+        ),
+        FoodItem(
+            id = 3,
+            name = "Spaghetti gekocht",
+            description = "Hartweizengrieß",
+            portionSize = "1 Teller (150g)",
+            carbsGrams = 30.0,
+            category = "Teigwaren",
+            isFavorite = false
+        )
+    )
+
+    AppPreview {
+        FoodLibraryContent(
+            uiState = FoodLibraryUiState(
+                isLoading = false,
+                items = sampleItems,
+                filteredItems = sampleItems,
+                categories = listOf("Brot", "Obst", "Teigwaren"),
+                searchQuery = "",
+                selectedCategory = null,
+                onlyFavorites = false,
+                sortOrder = FoodSortOrder.NAME_ASC
+            ),
+            onNavigateUp = {},
+            onNavigateToEditor = {},
+            onSearchQueryChanged = {},
+            onCategorySelected = {},
+            onToggleFavoritesOnly = {},
+            onSortOrderChanged = {},
+            onToggleFavorite = {},
+            onDeleteFoodItem = {}
+        )
     }
 }
