@@ -74,6 +74,10 @@ fun FoodTypeSelector(
         }
     }
 
+    val hasMoreTypes = remember(mealTypes, expandedChips) {
+        mealTypes.size > expandedChips.size
+    }
+
     FramedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -218,15 +222,17 @@ fun FoodTypeSelector(
                         }
                     }
 
-                    IconButton(
-                        onClick = { showAllTypesDialog = true },
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = stringResource(CommonR.string.cd_more_options),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    if (hasMoreTypes) {
+                        IconButton(
+                            onClick = { showAllTypesDialog = true },
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreHoriz,
+                                contentDescription = stringResource(CommonR.string.cd_more_options),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
