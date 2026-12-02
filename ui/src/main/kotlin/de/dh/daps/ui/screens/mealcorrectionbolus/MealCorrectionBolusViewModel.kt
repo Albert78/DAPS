@@ -26,7 +26,7 @@ import de.dh.daps.core.aps.BolusCalculationMath
 import de.dh.daps.core.aps.BolusProjections
 import de.dh.daps.core.aps.MealBolusContext
 import de.dh.daps.core.therapy.TreatmentLock
-import de.dh.daps.ui.common.formatters.time
+import de.dh.daps.ui.common.formatters.formatTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -279,7 +279,7 @@ class MealCorrectionBolusViewModel(
 
         return conflictingMeal?.let {
             ConflictingMealInfo(
-                time = time(it.timestamp),
+                time = formatTime(it.timestamp, registry.appContext),
                 carbGrams = it.carbGrams
             )
         }

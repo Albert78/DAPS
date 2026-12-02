@@ -243,7 +243,7 @@ class ReminderManagerImpl(
         val title = context.getString(CommonR.string.notification_patch_change_title)
         val description = if (activeUntilZoneDateTime != null) {
             val formattedDate = formatShortDate(activeUntilZoneDateTime.toLocalDate(), context)
-            val formattedTime = formatTime(activeUntilZoneDateTime.toLocalTime())
+            val formattedTime = formatTime(activeUntilZoneDateTime.toLocalTime(), context)
             context.getString(
                 CommonR.string.notification_patch_change_description,
                 formattedDate,

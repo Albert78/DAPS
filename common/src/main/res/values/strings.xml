@@ -1,6 +1,7 @@
 <resources>
     <string name="short_date_time_format">dd.MM.yy, HH:mm</string>
     <string name="short_date_format">dd.MM.yy</string>
+    <string name="short_time_format">HH:mm</string>
     <string name="long_date_format">EE, dd. MMMM yyyy</string>
     <string name="long_date_time_format">EE, dd. MMMM yyyy, HH:mm</string>
 

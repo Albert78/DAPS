@@ -22,11 +22,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.ui.common.icons.Icon_Minus
 import de.dh.daps.ui.common.icons.Icon_Plus
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.common.formatters.formatTime
 import de.dh.daps.ui.common.formatters.time
 
 @Composable
@@ -40,6 +42,7 @@ fun AbsoluteTimeStepper(
     style: StepperStyle = StepperDefaults.defaultStyle()
 ) {
     var showPickerDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val now = remember { Timestamp.now() }
     val effectiveMinTime = minTime ?: (now - Minutes(120))
@@ -61,7 +64,7 @@ fun AbsoluteTimeStepper(
             options = allowedTimestamps,
             onValueSelected = { onTimeChange(it) },
             onDismiss = { showPickerDialog = false },
-            labelProvider = { time(it) },
+            labelProvider = { formatTime(it, context) },
             width = 150.dp
         )
     }

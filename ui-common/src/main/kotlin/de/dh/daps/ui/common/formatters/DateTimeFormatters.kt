@@ -24,6 +24,7 @@ internal const val NBSP = "\u00A0"
 data class AppFormatters(
     val shortDateTime: DateTimeFormatter,
     val shortDate: DateTimeFormatter,
+    val shortTime: DateTimeFormatter,
     val longDateTime: DateTimeFormatter,
     val longDate: DateTimeFormatter,
 )
@@ -39,13 +40,15 @@ fun rememberAppFormatters(): AppFormatters {
 
     val shortDateTimePattern = stringResource(CommonR.string.short_date_time_format)
     val shortDatePattern = stringResource(CommonR.string.short_date_format)
+    val shortTimePattern = stringResource(CommonR.string.short_time_format)
     val longDateTimePattern = stringResource(CommonR.string.long_date_time_format)
     val longDatePattern = stringResource(CommonR.string.long_date_format)
 
-    return remember(locale, shortDateTimePattern, shortDatePattern, longDateTimePattern, longDatePattern) {
+    return remember(locale, shortDateTimePattern, shortDatePattern, shortTimePattern, longDateTimePattern, longDatePattern) {
         AppFormatters(
             shortDateTime = DateTimeFormatter.ofPattern(shortDateTimePattern, locale),
             shortDate = DateTimeFormatter.ofPattern(shortDatePattern, locale),
+            shortTime = DateTimeFormatter.ofPattern(shortTimePattern, locale),
             longDateTime = DateTimeFormatter.ofPattern(longDateTimePattern, locale),
             longDate = DateTimeFormatter.ofPattern(longDatePattern, locale)
         )
@@ -54,7 +57,7 @@ fun rememberAppFormatters(): AppFormatters {
 
 /////////////////////////////////////////////// Time ///////////////////////////////////////////////
 
-/**
+/*
  * # Naming & Architecture Conventions for Time Formatters
  *
  * All time and date formatting functions in this file follow a strict systematic naming scheme:
@@ -89,20 +92,47 @@ fun rememberAppFormatters(): AppFormatters {
  */
 
 /**
- * Non-Composable / Backend function.
+ * Composable UI function.
  * Formats a [Timestamp] as a time string ("HH:mm").
  *
  * @example time(Timestamp(1700000000000)) -> "14:30"
  */
-fun time(timestamp: Timestamp): String = de.dh.daps.common.ui.time(timestamp)
+@Composable
+fun time(timestamp: Timestamp): String {
+    val localTime = Instant.ofEpochMilli(timestamp.ms)
+        .atZone(ZoneId.systemDefault())
+        .toLocalTime()
+    return time(localTime)
+}
 
 /**
- * Non-Composable / Backend function.
+ * Composable UI function.
  * Formats a [LocalTime] as a time string ("HH:mm").
  *
  * @example time(LocalTime.of(14, 30)) -> "14:30"
  */
-fun time(time: LocalTime): String = de.dh.daps.common.ui.time(time)
+@Composable
+fun time(time: LocalTime): String {
+    return time.format(LocalAppFormatters.current.shortTime)
+}
+
+/**
+ * Non-Composable / Backend function.
+ * Formats a [LocalTime] as a short time string.
+ *
+ * @example formatTime(time, context) -> "14:30"
+ */
+fun formatTime(time: LocalTime, context: Context): String =
+    de.dh.daps.common.ui.formatTime(time, context)
+
+/**
+ * Non-Composable / Backend function.
+ * Formats a [Timestamp] as a short time string.
+ *
+ * @example formatTime(timestamp, context) -> "14:30"
+ */
+fun formatTime(timestamp: Timestamp, context: Context): String =
+    de.dh.daps.common.ui.formatTime(timestamp, context)
 
 /**
  * Composable UI function.
@@ -271,7 +301,7 @@ fun shortDateTime(timestamp: Timestamp?, default: String = "-"): String {
 
 /**
  * Non-Composable / Backend function.
- * Formats a [LocalDateTime] as a short date-time string using the localized pattern from string resources.
+ * Formats a [LocalDateTime] as a short date-time string.
  *
  * @example formatShortDateTime(dateTime, context) -> "14.11.26, 14:30"
  */
@@ -280,7 +310,7 @@ fun formatShortDateTime(dateTime: LocalDateTime, context: Context): String =
 
 /**
  * Non-Composable / Backend function.
- * Formats a nullable [Timestamp] as a short date-time string using the localized pattern from string resources.
+ * Formats a nullable [Timestamp] as a short date-time string.
  *
  * @example formatShortDateTime(timestamp, context) -> "14.11.26, 14:30"
  * @example formatShortDateTime(null, context) -> "-"
@@ -356,7 +386,7 @@ fun shortDate(date: LocalDate?, default: String = "-"): String {
 
 /**
  * Non-Composable / Backend function.
- * Formats a [LocalDate] as a short date string using the localized pattern from string resources.
+ * Formats a [LocalDate] as a short date string.
  *
  * @example formatShortDate(date, context) -> "14.11.26"
  */
@@ -365,7 +395,7 @@ fun formatShortDate(date: LocalDate, context: Context): String =
 
 /**
  * Non-Composable / Backend function.
- * Formats a nullable [LocalDate] as a short date string using the localized pattern from string resources.
+ * Formats a nullable [LocalDate] as a short date string.
  *
  * @example formatShortDate(date, context) -> "14.11.26"
  * @example formatShortDate(null, context) -> "-"
