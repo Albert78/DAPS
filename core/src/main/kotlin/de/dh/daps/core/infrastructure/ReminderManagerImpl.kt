@@ -3,7 +3,6 @@ package de.dh.daps.core.infrastructure
 import android.content.Context
 import android.content.Intent
 import de.dh.daps.common.ID_UNDEFINED
-import de.dh.daps.common.R as CommonR
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.reminder.Reminder
@@ -18,11 +17,6 @@ import de.dh.daps.common.infrastructure.WakeupHandler
 import de.dh.daps.common.navigation.AppDeepLinks
 import de.dh.daps.core.repository.db.dao.ReminderDao
 import de.dh.daps.core.repository.db.mappers.toEntity
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.ZoneId
 import de.dh.daps.core.repository.db.mappers.toModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,8 +27,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import de.dh.daps.common.ui.formatShortDate
+import de.dh.daps.common.ui.formatTime
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import de.dh.daps.common.R as CommonR
 
 /**
  * Concrete implementation of [ReminderManager] handling database persistence,
@@ -207,49 +209,145 @@ class ReminderManagerImpl(
         expirationDate: LocalDate?,
         warningTime: LocalTime
     ): Reminder? {
-        cancelRemindersForSource(REMINDER_SOURCE_CATHETER_CHANGE)
-        cancelRemindersForSource(REMINDER_SOURCE_PATCH_CHANGE)
-        if (expirationDate != null) {
-            val zoneId = ZoneId.systemDefault()
-            val triggerDateTime = expirationDate.minusDays(1).atTime(warningTime)
-            val triggerMs = triggerDateTime.atZone(zoneId).toInstant().toEpochMilli()
-            if (triggerMs > System.currentTimeMillis()) {
-                val reminder = Reminder(
-                    type = ReminderType.PUMP,
-                    sourceId = REMINDER_SOURCE_CATHETER_CHANGE,
-                    title = context.getString(CommonR.string.notification_catheter_change_title),
-                    description = context.getString(CommonR.string.notification_catheter_change_description),
-                    reminderTimestamp = Timestamp(triggerMs),
-                    expirationTimestamp = Timestamp(triggerMs) + Minutes(180),
-                    targetRoute = AppDeepLinks.SYSTEM_CONTROL_PUMP
-                )
-                return scheduleReminder(reminder)
-            }
+        val title = context.getString(CommonR.string.notification_catheter_change_title)
+        val description = if (expirationDate != null) {
+            val formattedDate = formatShortDate(expirationDate, context)
+            context.getString(
+                CommonR.string.notification_catheter_change_description,
+                formattedDate
+            )
+        } else {
+            context.getString(CommonR.string.notification_catheter_change_description_fallback)
         }
-        return null
+        return syncConsumableReminderInternal(
+            sourceId = REMINDER_SOURCE_CATHETER_CHANGE,
+            otherSourceId = REMINDER_SOURCE_PATCH_CHANGE,
+            expirationDate = expirationDate,
+            warningTime = warningTime,
+            title = title,
+            description = description
+        )
     }
 
     override suspend fun syncPatchChangeReminder(
         activeUntil: Timestamp?,
         warningTime: LocalTime
     ): Reminder? {
-        cancelRemindersForSource(REMINDER_SOURCE_PATCH_CHANGE)
-        cancelRemindersForSource(REMINDER_SOURCE_CATHETER_CHANGE)
-        if (activeUntil != null && activeUntil.isValid() && activeUntil.ms > 0) {
-            val zoneId = ZoneId.systemDefault()
-            val activeUntilZoneDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(activeUntil.ms), zoneId)
-            val activeUntilDate = activeUntilZoneDateTime.toLocalDate()
-            val triggerDateTime = activeUntilDate.minusDays(1).atTime(warningTime)
-            val triggerMs = triggerDateTime.atZone(zoneId).toInstant().toEpochMilli()
-            if (triggerMs > System.currentTimeMillis()) {
+        val zoneId = ZoneId.systemDefault()
+        val activeUntilZoneDateTime = if (activeUntil != null && activeUntil.isValid() && activeUntil.ms > 0) {
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(activeUntil.ms), zoneId)
+        } else {
+            null
+        }
+        val activeUntilDate = activeUntilZoneDateTime?.toLocalDate()
+        val title = context.getString(CommonR.string.notification_patch_change_title)
+        val description = if (activeUntilZoneDateTime != null) {
+            val formattedDate = formatShortDate(activeUntilZoneDateTime.toLocalDate(), context)
+            val formattedTime = formatTime(activeUntilZoneDateTime.toLocalTime())
+            context.getString(
+                CommonR.string.notification_patch_change_description,
+                formattedDate,
+                formattedTime
+            )
+        } else {
+            context.getString(CommonR.string.notification_patch_change_description_fallback)
+        }
+        return syncConsumableReminderInternal(
+            sourceId = REMINDER_SOURCE_PATCH_CHANGE,
+            otherSourceId = REMINDER_SOURCE_CATHETER_CHANGE,
+            expirationDate = activeUntilDate,
+            warningTime = warningTime,
+            title = title,
+            description = description
+        )
+    }
+
+    private suspend fun syncConsumableReminderInternal(
+        sourceId: String,
+        otherSourceId: String,
+        expirationDate: LocalDate?,
+        warningTime: LocalTime,
+        title: String,
+        description: String
+    ): Reminder? {
+        reminderDao.deleteRemindersBySource(otherSourceId)
+        if (expirationDate == null) {
+            reminderDao.deleteRemindersBySource(sourceId)
+            checkAndProcessReminders()
+            return null
+        }
+
+        val zoneId = ZoneId.systemDefault()
+        val triggerDateTime = expirationDate.minusDays(1).atTime(warningTime)
+        val triggerMs = triggerDateTime.atZone(zoneId).toInstant().toEpochMilli()
+        val targetReminderTimestamp = Timestamp(triggerMs)
+        val targetExpirationTimestamp = targetReminderTimestamp + Minutes.ofHours(12)
+
+        val existingList = reminderDao.getAllReminders()
+            .map { it.toModel() }
+            .filter { it.sourceId == sourceId }
+
+        if (existingList.isNotEmpty()) {
+            val primary = existingList.first()
+            for (i in 1 until existingList.size) {
+                reminderDao.deleteReminder(existingList[i].id)
+            }
+
+            if (primary.expirationTimestamp == targetExpirationTimestamp) {
+                val updated = when (primary.status) {
+                    ReminderStatus.SNOOZED,
+                    ReminderStatus.DISMISSED,
+                    ReminderStatus.TRIGGERED,
+                    ReminderStatus.EXPIRED -> {
+                        primary.copy(
+                            title = title,
+                            description = description,
+                            targetRoute = AppDeepLinks.SYSTEM_CONTROL_PUMP
+                        )
+                    }
+                    ReminderStatus.ACTIVE -> {
+                        primary.copy(
+                            title = title,
+                            description = description,
+                            reminderTimestamp = targetReminderTimestamp,
+                            expirationTimestamp = targetExpirationTimestamp,
+                            targetRoute = AppDeepLinks.SYSTEM_CONTROL_PUMP
+                        )
+                    }
+                }
+                reminderDao.updateReminder(updated.toEntity())
+                checkAndProcessReminders()
+                return updated
+            } else {
+                if (targetExpirationTimestamp.ms > timeService.currentTime.ms) {
+                    val updated = primary.copy(
+                        title = title,
+                        description = description,
+                        reminderTimestamp = targetReminderTimestamp,
+                        expirationTimestamp = targetExpirationTimestamp,
+                        targetRoute = AppDeepLinks.SYSTEM_CONTROL_PUMP,
+                        status = ReminderStatus.ACTIVE
+                    )
+                    reminderDao.updateReminder(updated.toEntity())
+                    checkAndProcessReminders()
+                    return updated
+                } else {
+                    reminderDao.deleteReminder(primary.id)
+                    checkAndProcessReminders()
+                    return null
+                }
+            }
+        } else {
+            if (targetExpirationTimestamp.ms > timeService.currentTime.ms) {
                 val reminder = Reminder(
                     type = ReminderType.PUMP,
-                    sourceId = REMINDER_SOURCE_PATCH_CHANGE,
-                    title = context.getString(CommonR.string.notification_patch_change_title),
-                    description = context.getString(CommonR.string.notification_patch_change_description),
-                    reminderTimestamp = Timestamp(triggerMs),
-                    expirationTimestamp = Timestamp(triggerMs) + Minutes(180),
-                    targetRoute = AppDeepLinks.SYSTEM_CONTROL_PUMP
+                    sourceId = sourceId,
+                    title = title,
+                    description = description,
+                    reminderTimestamp = targetReminderTimestamp,
+                    expirationTimestamp = targetExpirationTimestamp,
+                    targetRoute = AppDeepLinks.SYSTEM_CONTROL_PUMP,
+                    status = ReminderStatus.ACTIVE
                 )
                 return scheduleReminder(reminder)
             }

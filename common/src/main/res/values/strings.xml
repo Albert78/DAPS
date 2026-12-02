@@ -137,7 +137,9 @@
     <string name="notification_meal_reminder_text_default">Zeit für deine geplante Mahlzeit.</string>
 
     <string name="notification_catheter_change_title">Katheterwechsel bevorstehend</string>
-    <string name="notification_catheter_change_description">Katheterwechsel steht morgen bevor.</string>
+    <string name="notification_catheter_change_description">Planmäßiger Katheterwechsel am %1$s.</string>
+    <string name="notification_catheter_change_description_fallback">Katheterwechsel steht bald an.</string>
     <string name="notification_patch_change_title">Patch-Wechsel bevorstehend</string>
-    <string name="notification_patch_change_description">Patch-Wechsel steht morgen bevor.</string>
+    <string name="notification_patch_change_description">Planmäßiger Patch-Wechsel am %1$s um %2$s.</string>
+    <string name="notification_patch_change_description_fallback">Patch-Wechsel steht bald an.</string>
 </resources>

@@ -43,7 +43,7 @@ import de.dh.daps.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecommendationScreen(
+fun RecommendationsScreen(
     recommendations: ActiveRecommendations,
     carbsUnit: CarbsUnit,
     onApplyRecommendation: (ApsRecommendation) -> Unit,
@@ -203,7 +203,7 @@ private fun RecommendationCard(
 @Preview(showBackground = true, name = "Recommendations - All - Light")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Recommendations - All - Dark")
 @Composable
-fun RecommendationScreenAllPreview() {
+fun RecommendationsScreenAllPreview() {
     val sampleRecommendations = ActiveRecommendations(
         carbs = ApsRecommendation.Carbs(amountInGram = 20),
         bolus = ApsRecommendation.Bolus(amount = InsulinAmount(1.5)),
@@ -211,7 +211,7 @@ fun RecommendationScreenAllPreview() {
     )
 
     AppPreview {
-        RecommendationScreen(
+        RecommendationsScreen(
             recommendations = sampleRecommendations,
             carbsUnit = CarbsUnit.GRAMS,
             onApplyRecommendation = {},
@@ -224,13 +224,13 @@ fun RecommendationScreenAllPreview() {
 @Preview(showBackground = true, name = "Recommendations - Bolus Only - Light")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Recommendations - Bolus Only - Dark")
 @Composable
-fun RecommendationScreenBolusPreview() {
+fun RecommendationsScreenBolusPreview() {
     val sampleRecommendations = ActiveRecommendations(
         bolus = ApsRecommendation.Bolus(amount = InsulinAmount(2.0))
     )
 
     AppPreview {
-        RecommendationScreen(
+        RecommendationsScreen(
             recommendations = sampleRecommendations,
             carbsUnit = CarbsUnit.GRAMS,
             onApplyRecommendation = {},

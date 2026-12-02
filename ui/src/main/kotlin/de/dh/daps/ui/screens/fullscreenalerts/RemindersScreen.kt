@@ -42,7 +42,7 @@ import de.dh.daps.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReminderScreen(
+fun RemindersScreen(
     reminders: List<Reminder>,
     onSnoozeReminder: (Reminder) -> Unit,
     onDismissReminder: (Reminder) -> Unit,
@@ -194,7 +194,7 @@ private fun ReminderCard(
 @Preview(showBackground = true, name = "Reminder Screen - Light")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Reminder Screen - Dark")
 @Composable
-fun ReminderScreenPreview() {
+fun RemindersScreenPreview() {
     val sampleReminders = listOf(
         Reminder(
             id = 1L,
@@ -214,7 +214,7 @@ fun ReminderScreenPreview() {
     )
 
     AppPreview {
-        ReminderScreen(
+        RemindersScreen(
             reminders = sampleReminders,
             onSnoozeReminder = {},
             onDismissReminder = {},
