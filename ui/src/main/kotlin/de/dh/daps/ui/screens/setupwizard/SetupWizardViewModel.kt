@@ -311,10 +311,10 @@ class SetupWizardViewModel(
                 }
 
                 selectedTypes.forEach {
-                    registry.treatmentRepository.insertInsulinType(it)
+                    registry.treatmentRepository.insertOrUpdateInsulinType(it)
                 }
                 getDefaultMealTypes(context).forEach {
-                    registry.treatmentRepository.insertMealType(it)
+                    registry.treatmentRepository.insertOrUpdateMealType(it)
                 }
 
                 // Insert Insulin Profile

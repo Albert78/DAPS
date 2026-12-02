@@ -39,7 +39,7 @@ fun MealType.toEntity() = MealTypeEntity(
     symbol = this.symbol,
     curve_components = carbCurveComponentListToString(this.components),
     cat = this.cat,
-    sortOrder = this.sortOrder
+    favoriteSortOrder = this.favoriteSortOrder
 )
 
 fun MealTypeEntity.toModel() = MealType(
@@ -48,7 +48,7 @@ fun MealTypeEntity.toModel() = MealType(
     symbol = this.symbol,
     components = stringToCarbCurveComponentList(this.curve_components),
     cat = this.cat,
-    sortOrder = this.sortOrder
+    favoriteSortOrder = this.favoriteSortOrder
 )
 
 fun MealEntry.toEntity() = MealEntity(

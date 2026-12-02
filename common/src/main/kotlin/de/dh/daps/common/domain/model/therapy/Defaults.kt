@@ -68,7 +68,7 @@ fun getDefaultFastMealType(context: Context): MealType = MealType(
         CarbCurveComponentData(weight = 100, peakMinutes = FAST_KE_DEFAULT_PEAK)
     ),
     cat = Minutes(90),
-    sortOrder = 0
+    favoriteSortOrder = 0
 )
 
 fun getDefaultStandardMealType(context: Context): MealType = MealType(
@@ -79,7 +79,7 @@ fun getDefaultStandardMealType(context: Context): MealType = MealType(
         CarbCurveComponentData(weight = 30, peakMinutes = Minutes(150))
     ),
     cat = Minutes.ofHours(4),
-    sortOrder = 1
+    favoriteSortOrder = 1
 )
 
 fun getDefaultHighFatMealType(context: Context): MealType = MealType(
@@ -90,7 +90,7 @@ fun getDefaultHighFatMealType(context: Context): MealType = MealType(
         CarbCurveComponentData(weight = 65, peakMinutes = Minutes(240))
     ),
     cat = Minutes.ofHours(6),
-    sortOrder = 2
+    favoriteSortOrder = 2
 )
 
 fun getDefaultSlowMealType(context: Context): MealType = MealType(
@@ -101,7 +101,7 @@ fun getDefaultSlowMealType(context: Context): MealType = MealType(
         CarbCurveComponentData(weight = 60, peakMinutes = Minutes(300))
     ),
     cat = Minutes.ofHours(8),
-    sortOrder = 3
+    favoriteSortOrder = 3
 )
 
 fun getDefaultMealTypes(context: Context): List<MealType> = listOf(

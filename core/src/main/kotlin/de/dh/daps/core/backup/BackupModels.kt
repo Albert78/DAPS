@@ -132,7 +132,7 @@ data class MealTypeDto(
     val symbol: String? = null,
     val curveComponents: String,
     val catMinutes: Short,
-    val sortOrder: Int = 0
+    val favoriteSortOrder: Int? = null
 )
 
 @Serializable
@@ -405,7 +405,7 @@ fun MealTypeEntity.toDto() = MealTypeDto(
     symbol = symbol,
     curveComponents = curve_components,
     catMinutes = cat.value,
-    sortOrder = sortOrder
+    favoriteSortOrder = favoriteSortOrder
 )
 
 fun MealTypeDto.toEntity() = MealTypeEntity(
@@ -414,7 +414,7 @@ fun MealTypeDto.toEntity() = MealTypeEntity(
     symbol = symbol,
     curve_components = curveComponents,
     cat = Minutes(catMinutes),
-    sortOrder = sortOrder
+    favoriteSortOrder = favoriteSortOrder
 )
 
 fun InsulinTypeEntity.toDto() = InsulinTypeDto(

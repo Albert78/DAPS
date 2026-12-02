@@ -42,10 +42,11 @@ data class MealType(
     val cat: Minutes,
 
     /**
-     * Display sort order for UI lists and selectors.
+     * Display sort order for favorites in UI lists and selectors (null if not a favorite).
      */
-    val sortOrder: Int = 0
+    val favoriteSortOrder: Int? = null
 ) {
+    val isFavorite: Boolean get() = favoriteSortOrder != null
     init {
         require(components.isNotEmpty()) {
             "MealType must contain at least one component"

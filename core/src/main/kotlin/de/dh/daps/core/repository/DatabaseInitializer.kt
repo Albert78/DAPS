@@ -64,7 +64,7 @@ object DatabaseInitializer {
             return
         }
         getDefaultInsulinTypes(context).forEach {
-            repository.insertInsulinType(it)
+            repository.insertOrUpdateInsulinType(it)
         }
     }
 
@@ -73,7 +73,7 @@ object DatabaseInitializer {
             return
         }
         getDefaultMealTypes(context).forEach {
-            repository.insertMealType(it)
+            repository.insertOrUpdateMealType(it)
         }
     }
 

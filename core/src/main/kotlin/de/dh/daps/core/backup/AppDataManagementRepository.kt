@@ -278,10 +278,10 @@ class AppDataManagementRepositoryImpl(
 
                 // Insert Therapy Config in parent-first order
                 if (therapyConfig.insulinTypes.isNotEmpty()) {
-                    metabolicDao.insertInsulinTypes(therapyConfig.insulinTypes.map { it.toEntity() })
+                    metabolicDao.insertOrUpdateInsulinTypes(therapyConfig.insulinTypes.map { it.toEntity() })
                 }
                 if (therapyConfig.mealTypes.isNotEmpty()) {
-                    metabolicDao.insertMealTypes(therapyConfig.mealTypes.map { it.toEntity() })
+                    metabolicDao.insertOrUpdateMealTypes(therapyConfig.mealTypes.map { it.toEntity() })
                 }
                 if (therapyConfig.sensorTypes.isNotEmpty()) {
                     providerDao.insertSensorTypes(therapyConfig.sensorTypes.map { it.toEntity() })

@@ -23,8 +23,8 @@ data class MealTypeEntity(
     val symbol: String? = null,
     val curve_components: String,
     val cat: Minutes,
-    @ColumnInfo(name = "sort_order")
-    val sortOrder: Int = 0
+    @ColumnInfo(name = "favorite_sort_order")
+    val favoriteSortOrder: Int? = null
 )
 
 @Entity(

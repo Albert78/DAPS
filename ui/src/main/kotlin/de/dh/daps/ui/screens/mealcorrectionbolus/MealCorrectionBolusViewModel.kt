@@ -524,7 +524,7 @@ class MealCorrectionBolusViewModel(
                     if (mealType == null) {
                         mealType = treatmentRepository.getAllMealTypes().find { it.id == ID_MEAL_STANDARD }
                             ?: getDefaultStandardMealType(registry.appContext).also {
-                                treatmentRepository.insertMealType(it)
+                                treatmentRepository.insertOrUpdateMealType(it)
                             }
                     }
                     mealEntry = MealEntry(

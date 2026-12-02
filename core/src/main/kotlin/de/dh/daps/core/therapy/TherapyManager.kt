@@ -415,7 +415,7 @@ class TherapyManager(
      * Adds or updates an insulin type.
      */
     suspend fun addInsulinType(insulinType: InsulinType) {
-        treatmentRepository.insertInsulinType(insulinType)
+        treatmentRepository.insertOrUpdateInsulinType(insulinType)
     }
 
     /**

@@ -100,7 +100,7 @@ class InsulinTypeEditorViewModel(
                 peak = Minutes((state.peak.toIntOrNull() ?: DEFAULT_PEAK_MINUTES).toShort()),
                 dia = Minutes((state.dia.toIntOrNull() ?: DEFAULT_DIA_MINUTES).toShort())
             )
-            treatmentRepository.insertInsulinType(insulinType)
+            treatmentRepository.insertOrUpdateInsulinType(insulinType)
             onSuccess()
         }
     }

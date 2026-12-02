@@ -48,6 +48,14 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `meal_type` ADD COLUMN `favorite_sort_order` INTEGER DEFAULT NULL")
+        db.execSQL("UPDATE `meal_type` SET `favorite_sort_order` = `sort_order` WHERE `sort_order` < 4")
+        db.execSQL("ALTER TABLE `meal_type` DROP COLUMN `sort_order`")
+    }
+}
+
 @Database(entities = [
     // Providers
     SensorTypeEntity::class,
@@ -73,7 +81,7 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     WakeupMetricEntity::class,
     TickMetricEntity::class,
     RetentionSettingsEntity::class
-], version = 3)
+], version = 4)
 @TypeConverters(
     DbTypeConverters::class
 )
@@ -88,7 +96,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun retentionSettingsDao(): RetentionSettingsDao
 
     companion object {
-        const val CURRENT_DATABASE_VERSION = "3.0"
+        const val CURRENT_DATABASE_VERSION = "4.0"
         private const val DATABASE_NAME = "ApsDatabase.db"
         private const val LOG_DB_STATEMENTS = false
 
@@ -104,7 +112,7 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                         .fallbackToDestructiveMigration(true)
 
                     if (LOG_DB_STATEMENTS) {

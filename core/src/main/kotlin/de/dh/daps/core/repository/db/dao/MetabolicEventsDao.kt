@@ -18,17 +18,17 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MetabolicEventsDao {
     // Meal Types
-    @Query("SELECT * FROM meal_type ORDER BY sort_order ASC, name ASC")
+    @Query("SELECT * FROM meal_type ORDER BY CASE WHEN favorite_sort_order IS NULL THEN 1 ELSE 0 END, favorite_sort_order ASC, name ASC")
     suspend fun getAllMealTypes(): List<MealTypeEntity>
 
-    @Query("SELECT * FROM meal_type ORDER BY sort_order ASC, name ASC")
+    @Query("SELECT * FROM meal_type ORDER BY CASE WHEN favorite_sort_order IS NULL THEN 1 ELSE 0 END, favorite_sort_order ASC, name ASC")
     fun observeAllMealTypes(): Flow<List<MealTypeEntity>>
 
     @Query("SELECT * FROM meal_type WHERE id = :id")
     suspend fun getMealTypeById(id: String): MealTypeEntity?
 
     @Upsert
-    suspend fun insertMealType(mealType: MealTypeEntity)
+    suspend fun insertOrUpdateMealType(mealType: MealTypeEntity)
 
     @Update
     suspend fun updateMealType(mealType: MealTypeEntity)
@@ -39,8 +39,8 @@ interface MetabolicEventsDao {
     @Query("DELETE FROM meal_type")
     suspend fun deleteAllMealTypes()
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMealTypes(items: List<MealTypeEntity>)
+    @Upsert
+    suspend fun insertOrUpdateMealTypes(items: List<MealTypeEntity>)
 
     // Meals
     @Query("SELECT * FROM meal ORDER BY timestamp ASC")
@@ -93,7 +93,7 @@ interface MetabolicEventsDao {
     suspend fun getInsulinTypeByName(name: String): InsulinTypeEntity?
 
     @Upsert
-    suspend fun insertInsulinType(insulinType: InsulinTypeEntity)
+    suspend fun insertOrUpdateInsulinType(insulinType: InsulinTypeEntity)
 
     @Update
     suspend fun updateInsulinType(insulinType: InsulinTypeEntity)
@@ -104,8 +104,8 @@ interface MetabolicEventsDao {
     @Query("DELETE FROM insulin_type")
     suspend fun deleteAllInsulinTypes()
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertInsulinTypes(items: List<InsulinTypeEntity>)
+    @Upsert
+    suspend fun insertOrUpdateInsulinTypes(items: List<InsulinTypeEntity>)
 
     @Query("SELECT DISTINCT insulin_type_id FROM insulin")
     fun observeUsedInsulinTypeIdsInHistory(): Flow<List<String>>

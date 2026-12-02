@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -45,7 +47,6 @@ import de.dh.daps.common.domain.model.therapy.getDefaultMealTypes
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.MealTypeIcon
-import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.isStandardMealType
 import de.dh.daps.ui.common.composables.screenTitle
@@ -64,6 +65,7 @@ fun MealTypesScreen(
 
     MealTypesContent(
         uiState = uiState,
+        onToggleFavorite = { viewModel.toggleFavorite(it) },
         onDeleteMealType = { viewModel.deleteMealType(it) },
         onMoveMealTypeUp = { viewModel.moveMealTypeUp(it) },
         onMoveMealTypeDown = { viewModel.moveMealTypeDown(it) },
@@ -77,6 +79,7 @@ fun MealTypesScreen(
 @Composable
 fun MealTypesContent(
     uiState: MealTypesUiState,
+    onToggleFavorite: (MealType) -> Unit,
     onDeleteMealType: (MealType) -> Unit,
     onMoveMealTypeUp: (MealType) -> Unit,
     onMoveMealTypeDown: (MealType) -> Unit,
@@ -130,6 +133,9 @@ fun MealTypesContent(
                 previousSize = uiState.mealTypes.size
             }
 
+            val favorites = remember(uiState.mealTypes) { uiState.mealTypes.filter { it.isFavorite } }
+            val otherMealTypes = remember(uiState.mealTypes) { uiState.mealTypes.filter { !it.isFavorite } }
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -137,20 +143,60 @@ fun MealTypesContent(
                     .padding(innerPadding)
                     .contentScrollIndicator(listState)
             ) {
-                itemsIndexed(
-                    items = uiState.mealTypes,
-                    key = { _, mealType -> mealType.id }
-                ) { index, mealType ->
-                    MealTypeItem(
-                        mealType = mealType,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < uiState.mealTypes.size - 1,
-                        onMoveUp = { onMoveMealTypeUp(mealType) },
-                        onMoveDown = { onMoveMealTypeDown(mealType) },
-                        onDelete = { mealTypeToDelete = mealType },
-                        onClick = { onEditMealType(mealType) }
-                    )
-                    HorizontalDivider()
+                if (favorites.isNotEmpty()) {
+                    item(key = "header_favorites") {
+                        Text(
+                            text = stringResource(id = R.string.meal_types_section_favorites),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
+                        )
+                    }
+                    itemsIndexed(
+                        items = favorites,
+                        key = { _, mealType -> mealType.id }
+                    ) { index, mealType ->
+                        MealTypeItem(
+                            mealType = mealType,
+                            isFavorite = true,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < favorites.size - 1,
+                            onToggleFavorite = { onToggleFavorite(mealType) },
+                            onMoveUp = { onMoveMealTypeUp(mealType) },
+                            onMoveDown = { onMoveMealTypeDown(mealType) },
+                            onDelete = { mealTypeToDelete = mealType },
+                            onClick = { onEditMealType(mealType) }
+                        )
+                        HorizontalDivider()
+                    }
+                }
+
+                if (otherMealTypes.isNotEmpty()) {
+                    item(key = "header_other") {
+                        Text(
+                            text = stringResource(id = R.string.meal_types_section_other),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)
+                        )
+                    }
+                    itemsIndexed(
+                        items = otherMealTypes,
+                        key = { _, mealType -> mealType.id }
+                    ) { _, mealType ->
+                        MealTypeItem(
+                            mealType = mealType,
+                            isFavorite = false,
+                            canMoveUp = false,
+                            canMoveDown = false,
+                            onToggleFavorite = { onToggleFavorite(mealType) },
+                            onMoveUp = {},
+                            onMoveDown = {},
+                            onDelete = { mealTypeToDelete = mealType },
+                            onClick = { onEditMealType(mealType) }
+                        )
+                        HorizontalDivider()
+                    }
                 }
             }
         }
@@ -176,8 +222,10 @@ fun MealTypesContent(
 @Composable
 fun MealTypeItem(
     mealType: MealType,
+    isFavorite: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    onToggleFavorite: () -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
@@ -197,17 +245,26 @@ fun MealTypeItem(
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                IconButton(onClick = onToggleFavorite) {
                     Icon(
-                        imageVector = Icons.Default.KeyboardArrowUp,
-                        contentDescription = stringResource(id = CommonR.string.cd_move_up)
+                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                        contentDescription = stringResource(id = R.string.cd_favorite_toggle),
+                        tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = stringResource(id = CommonR.string.cd_move_down)
-                    )
+                if (isFavorite) {
+                    IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowUp,
+                            contentDescription = stringResource(id = CommonR.string.cd_move_up)
+                        )
+                    }
+                    IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = stringResource(id = CommonR.string.cd_move_down)
+                        )
+                    }
                 }
                 IconButton(onClick = onDelete, enabled = !mealType.isStandardMealType()) {
                     Icon(
@@ -228,6 +285,7 @@ fun MealTypesEmptyPreview() {
     AppPreview {
         MealTypesContent(
             uiState = MealTypesUiState(),
+            onToggleFavorite = {},
             onDeleteMealType = {},
             onMoveMealTypeUp = {},
             onMoveMealTypeDown = {},
@@ -248,6 +306,7 @@ fun MealTypesWithItemsPreview() {
     AppPreview {
         MealTypesContent(
             uiState = MealTypesUiState(mealTypes = getPreviewMealTypes()),
+            onToggleFavorite = {},
             onDeleteMealType = {},
             onMoveMealTypeUp = {},
             onMoveMealTypeDown = {},

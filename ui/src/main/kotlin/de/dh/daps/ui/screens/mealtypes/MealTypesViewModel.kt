@@ -38,26 +38,32 @@ class MealTypesViewModel(
         }
     }
 
+    fun toggleFavorite(mealType: MealType) {
+        viewModelScope.launch {
+            treatmentRepository.toggleFavorite(mealType)
+        }
+    }
+
     fun moveMealTypeUp(mealType: MealType) {
-        val currentList = uiState.value.mealTypes.toMutableList()
-        val index = currentList.indexOfFirst { it.id == mealType.id }
+        val favorites = uiState.value.mealTypes.filter { it.isFavorite }.toMutableList()
+        val index = favorites.indexOfFirst { it.id == mealType.id }
         if (index > 0) {
-            val item = currentList.removeAt(index)
-            currentList.add(index - 1, item)
+            val item = favorites.removeAt(index)
+            favorites.add(index - 1, item)
             viewModelScope.launch {
-                treatmentRepository.updateMealTypeOrders(currentList)
+                treatmentRepository.updateMealTypeOrders(favorites)
             }
         }
     }
 
     fun moveMealTypeDown(mealType: MealType) {
-        val currentList = uiState.value.mealTypes.toMutableList()
-        val index = currentList.indexOfFirst { it.id == mealType.id }
-        if (index >= 0 && index < currentList.size - 1) {
-            val item = currentList.removeAt(index)
-            currentList.add(index + 1, item)
+        val favorites = uiState.value.mealTypes.filter { it.isFavorite }.toMutableList()
+        val index = favorites.indexOfFirst { it.id == mealType.id }
+        if (index >= 0 && index < favorites.size - 1) {
+            val item = favorites.removeAt(index)
+            favorites.add(index + 1, item)
             viewModelScope.launch {
-                treatmentRepository.updateMealTypeOrders(currentList)
+                treatmentRepository.updateMealTypeOrders(favorites)
             }
         }
     }

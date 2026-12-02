@@ -46,7 +46,7 @@ class TreatmentRepository(
     val mealTypesMapState: StateFlow<Map<String, MealType>> = metabolicEventsDao.observeAllMealTypes()
         .map { entities ->
             entities.map { it.toModel() }
-                .sortedWith(compareBy({ it.sortOrder }, { it.name }))
+                .sortedWith(mealTypeComparator)
                 .associateBy { it.id }
         }
         .stateIn(
@@ -511,6 +511,12 @@ class TreatmentRepository(
 
     // --- Meal Types ---
 
+    private val mealTypeComparator = compareBy<MealType>(
+        { if (it.favoriteSortOrder == null) 1 else 0 },
+        { it.favoriteSortOrder },
+        { it.name }
+    )
+
     /**
      * Observes all available meal types as a reactive stream.
      */
@@ -523,25 +529,45 @@ class TreatmentRepository(
         return mealTypesMapState.value.values.toList().ifEmpty {
             metabolicEventsDao.getAllMealTypes()
                 .map { it.toModel() }
-                .sortedWith(compareBy({ it.sortOrder }, { it.name }))
+                .sortedWith(mealTypeComparator)
         }
     }
 
     /**
      * Inserts or updates a meal type in the database.
      */
-    suspend fun insertMealType(mealType: MealType) {
-        metabolicEventsDao.insertMealType(mealType.toEntity())
+    suspend fun insertOrUpdateMealType(mealType: MealType) {
+        metabolicEventsDao.insertOrUpdateMealType(mealType.toEntity())
     }
 
     /**
-     * Updates the sort order of the provided meal types list and persists them to the database.
+     * Toggles the favorite status of a meal type.
      */
-    suspend fun updateMealTypeOrders(orderedMealTypes: List<MealType>) {
-        val updatedTypes = orderedMealTypes.mapIndexed { index, mealType ->
-            mealType.copy(sortOrder = index).toEntity()
+    suspend fun toggleFavorite(mealType: MealType) {
+        val currentTypes = getAllMealTypes()
+        val favorites = currentTypes.filter { it.isFavorite && it.id != mealType.id }
+
+        val updatedEntities = if (mealType.isFavorite) {
+            val list = favorites.mapIndexed { index, item ->
+                item.copy(favoriteSortOrder = index).toEntity()
+            }.toMutableList()
+            list.add(mealType.copy(favoriteSortOrder = null).toEntity())
+            list
+        } else {
+            val newFavoriteOrder = favorites.size
+            listOf(mealType.copy(favoriteSortOrder = newFavoriteOrder).toEntity())
         }
-        metabolicEventsDao.insertMealTypes(updatedTypes)
+        metabolicEventsDao.insertOrUpdateMealTypes(updatedEntities)
+    }
+
+    /**
+     * Updates the sort order of the provided favorite meal types list and persists them to the database.
+     */
+    suspend fun updateMealTypeOrders(orderedFavorites: List<MealType>) {
+        val updatedTypes = orderedFavorites.mapIndexed { index, mealType ->
+            mealType.copy(favoriteSortOrder = index).toEntity()
+        }
+        metabolicEventsDao.insertOrUpdateMealTypes(updatedTypes)
     }
 
     /**
@@ -586,8 +612,8 @@ class TreatmentRepository(
     /**
      * Inserts or updates an insulin type in the database.
      */
-    suspend fun insertInsulinType(insulinType: InsulinType) {
-        metabolicEventsDao.insertInsulinType(insulinType.toEntity())
+    suspend fun insertOrUpdateInsulinType(insulinType: InsulinType) {
+        metabolicEventsDao.insertOrUpdateInsulinType(insulinType.toEntity())
     }
 
     /**
