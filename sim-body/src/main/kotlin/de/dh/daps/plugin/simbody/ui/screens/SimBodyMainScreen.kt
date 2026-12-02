@@ -1,5 +1,6 @@
 package de.dh.daps.plugin.simbody.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,11 +34,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dh.daps.plugin.simbody.BodyModel
+import de.dh.daps.plugin.simbody.DEFAULT_SIM_BODY_PROFILE
 import de.dh.daps.plugin.simbody.R
 import de.dh.daps.plugin.simbody.ui.components.EditDoubleDialog
 import de.dh.daps.plugin.simbody.ui.components.SimBodyEatMealDialog
@@ -46,6 +50,7 @@ import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.glucoseUnitLabel
 import de.dh.daps.ui.common.formatters.insulinValue
+import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.R as CommonR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -231,5 +236,21 @@ private fun StatusItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text = label, style = MaterialTheme.typography.labelLarge)
         Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Preview(name = "SimBody Main Screen - Light", showBackground = true)
+@Preview(name = "SimBody Main Screen - Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SimBodyMainScreenPreview() {
+    val context = LocalContext.current
+    val bodyModel = remember(context) {
+        BodyModel(DEFAULT_SIM_BODY_PROFILE, context = context).apply {
+            loadState()
+            bloodGlucose = 120.0
+        }
+    }
+    AppPreview {
+        SimBodyMainScreen(bodyModel = bodyModel)
     }
 }
