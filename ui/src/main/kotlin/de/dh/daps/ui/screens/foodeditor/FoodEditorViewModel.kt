@@ -23,7 +23,7 @@ data class FoodEditorUiState(
     val selectedMealTypeId: String? = null,
     val category: String = "",
     val notes: String = "",
-    val imagePath: String? = null,
+    val imagePaths: List<String> = emptyList(),
     val isFavorite: Boolean = false,
     val availableMealTypes: List<MealType> = emptyList(),
     val isLoading: Boolean = true,
@@ -60,7 +60,7 @@ class FoodEditorViewModel(
                     selectedMealTypeId = existingItem.mealTypeId,
                     category = existingItem.category,
                     notes = existingItem.notes,
-                    imagePath = existingItem.imagePath,
+                    imagePaths = existingItem.imagePaths,
                     isFavorite = existingItem.isFavorite,
                     availableMealTypes = mealTypes,
                     isLoading = false
@@ -106,23 +106,22 @@ class FoodEditorViewModel(
         _uiState.value = _uiState.value.copy(isFavorite = !_uiState.value.isFavorite)
     }
 
-    fun onPhotoSelected(sourceUri: Uri) {
+    fun onPhotosAdded(uris: List<Uri>) {
+        if (uris.isEmpty()) return
         viewModelScope.launch {
-            val oldImagePath = _uiState.value.imagePath
-            val newPath = foodRepository.saveImage(sourceUri)
-            if (newPath != null) {
-                oldImagePath?.let { foodRepository.deleteImage(it) }
-                _uiState.value = _uiState.value.copy(imagePath = newPath)
+            val newPaths = uris.mapNotNull { foodRepository.saveImage(it) }
+            if (newPaths.isNotEmpty()) {
+                val currentList = _uiState.value.imagePaths
+                _uiState.value = _uiState.value.copy(imagePaths = currentList + newPaths)
             }
         }
     }
 
-    fun onPhotoRemoved() {
+    fun onPhotoRemoved(imagePath: String) {
         viewModelScope.launch {
-            _uiState.value.imagePath?.let { path ->
-                foodRepository.deleteImage(path)
-            }
-            _uiState.value = _uiState.value.copy(imagePath = null)
+            foodRepository.deleteImage(imagePath)
+            val updatedList = _uiState.value.imagePaths.filterNot { it == imagePath }
+            _uiState.value = _uiState.value.copy(imagePaths = updatedList)
         }
     }
 
@@ -155,7 +154,7 @@ class FoodEditorViewModel(
                 mealTypeId = currentState.selectedMealTypeId,
                 category = currentState.category.trim(),
                 notes = currentState.notes.trim(),
-                imagePath = currentState.imagePath,
+                imagePaths = currentState.imagePaths,
                 isFavorite = currentState.isFavorite
             )
 

@@ -161,7 +161,7 @@ data class FoodItemDto(
     val mealTypeId: String? = null,
     val category: String = "",
     val notes: String = "",
-    val imagePath: String? = null,
+    val imagePaths: List<String> = emptyList(),
     val isFavorite: Boolean = false,
     val createdAtMs: Long,
     val updatedAtMs: Long
@@ -604,7 +604,7 @@ fun FoodItemEntity.toDto() = FoodItemDto(
     mealTypeId = meal_type_id,
     category = category,
     notes = notes,
-    imagePath = image_path,
+    imagePaths = image_paths,
     isFavorite = is_favorite,
     createdAtMs = created_at.ms,
     updatedAtMs = updated_at.ms
@@ -619,7 +619,7 @@ fun FoodItemDto.toEntity() = FoodItemEntity(
     meal_type_id = mealTypeId,
     category = category,
     notes = notes,
-    image_path = imagePath,
+    image_paths = imagePaths,
     is_favorite = isFavorite,
     created_at = Timestamp(createdAtMs),
     updated_at = Timestamp(updatedAtMs)

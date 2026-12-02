@@ -202,4 +202,23 @@ class DbTypeConverters {
         }
         return list
     }
+
+    @TypeConverter
+    fun fromStringList(list: List<String>?): String? {
+        if (list == null) return null
+        val jsonArray = JSONArray()
+        list.forEach { jsonArray.put(it) }
+        return jsonArray.toString()
+    }
+
+    @TypeConverter
+    fun toStringList(jsonString: String?): List<String>? {
+        if (jsonString.isNullOrBlank()) return emptyList()
+        val jsonArray = JSONArray(jsonString)
+        val list = mutableListOf<String>()
+        for (i in 0 until jsonArray.length()) {
+            list.add(jsonArray.getString(i))
+        }
+        return list
+    }
 }

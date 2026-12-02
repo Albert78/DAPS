@@ -1,13 +1,16 @@
 package de.dh.daps.ui.screens.foodeditor
 
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +20,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import de.dh.daps.ui.common.composables.contentScrollIndicator
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Star
@@ -62,14 +68,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.content.res.Configuration
-import androidx.compose.ui.tooling.preview.Preview
-import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.ID_UNDEFINED
 import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.R as CommonR
 
 @Composable
@@ -90,7 +96,7 @@ fun FoodEditorScreen(
         onCategoryChanged = viewModel::onCategoryChanged,
         onNotesChanged = viewModel::onNotesChanged,
         onFavoriteToggled = viewModel::onFavoriteToggled,
-        onPhotoSelected = viewModel::onPhotoSelected,
+        onPhotosAdded = viewModel::onPhotosAdded,
         onPhotoRemoved = viewModel::onPhotoRemoved,
         onSave = { viewModel.saveFoodItem(onSuccess = onNavigateUp) },
         onDelete = { viewModel.deleteFoodItem(onSuccess = onNavigateUp) }
@@ -110,18 +116,21 @@ fun FoodEditorContent(
     onCategoryChanged: (String) -> Unit,
     onNotesChanged: (String) -> Unit,
     onFavoriteToggled: () -> Unit,
-    onPhotoSelected: (android.net.Uri) -> Unit,
-    onPhotoRemoved: () -> Unit,
+    onPhotosAdded: (List<android.net.Uri>) -> Unit,
+    onPhotoRemoved: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var previewImagePath by remember { mutableStateOf<String?>(null) }
     var mealTypeDropdownExpanded by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let { onPhotoSelected(it) }
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            onPhotosAdded(uris)
+        }
     }
 
     val isEditing = uiState.id != ID_UNDEFINED
@@ -183,7 +192,7 @@ fun FoodEditorContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Photo Picker Section
+                // Multi-Photo Picker Section
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
@@ -197,29 +206,76 @@ fun FoodEditorContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        val bitmap = remember(uiState.imagePath) {
-                            if (!uiState.imagePath.isNullOrEmpty()) {
-                                try {
-                                    BitmapFactory.decodeFile(uiState.imagePath)?.asImageBitmap()
-                                } catch (_: Exception) {
-                                    null
-                                }
-                            } else null
-                        }
+                        if (uiState.imagePaths.isNotEmpty()) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                items(uiState.imagePaths, key = { it }) { path ->
+                                    val bitmap = remember(path) {
+                                        try {
+                                            BitmapFactory.decodeFile(path)?.asImageBitmap()
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                    }
 
-                        if (bitmap != null) {
-                            Image(
-                                bitmap = bitmap,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(160.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(120.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { previewImagePath = path }
+                                    ) {
+                                        if (bitmap != null) {
+                                            Image(
+                                                bitmap = bitmap,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PhotoCamera,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+
+                                        // Delete Overlay Button
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(4.dp)
+                                                .size(28.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                                                    shape = CircleShape
+                                                )
+                                                .clickable { onPhotoRemoved(path) },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = stringResource(id = R.string.food_editor_photo_remove),
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         } else {
                             Box(
                                 modifier = Modifier
-                                    .size(160.dp)
+                                    .size(140.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
@@ -233,37 +289,18 @@ fun FoodEditorContent(
                             }
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        OutlinedButton(
+                            onClick = { photoPickerLauncher.launch("image/*") }
                         ) {
-                            OutlinedButton(
-                                onClick = { photoPickerLauncher.launch("image/*") }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AddAPhoto,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (uiState.imagePath != null) {
-                                        stringResource(id = R.string.food_editor_photo_change)
-                                    } else {
-                                        stringResource(id = R.string.food_editor_photo_add)
-                                    }
-                                )
-                            }
-
-                            if (uiState.imagePath != null) {
-                                TextButton(
-                                    onClick = onPhotoRemoved
-                                ) {
-                                    Text(
-                                        text = stringResource(id = R.string.food_editor_photo_remove),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
+                            Icon(
+                                imageVector = Icons.Default.AddAPhoto,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(id = R.string.food_editor_photo_add)
+                            )
                         }
                     }
                 }
@@ -427,6 +464,38 @@ fun FoodEditorContent(
         }
     }
 
+    // Photo Preview Dialog
+    previewImagePath?.let { path ->
+        val bitmap = remember(path) {
+            try {
+                BitmapFactory.decodeFile(path)?.asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { previewImagePath = null },
+            confirmButton = {
+                TextButton(onClick = { previewImagePath = null }) {
+                    Text(stringResource(id = CommonR.string.cd_close))
+                }
+            },
+            text = {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                    )
+                }
+            }
+        )
+    }
+
     // Delete Confirmation Dialog
     if (showDeleteDialog) {
         AlertDialog(
@@ -470,7 +539,7 @@ fun FoodEditorNewPreview() {
             onCategoryChanged = {},
             onNotesChanged = {},
             onFavoriteToggled = {},
-            onPhotoSelected = {},
+            onPhotosAdded = {},
             onPhotoRemoved = {},
             onSave = {},
             onDelete = {}
@@ -504,7 +573,7 @@ fun FoodEditorEditPreview() {
             onCategoryChanged = {},
             onNotesChanged = {},
             onFavoriteToggled = {},
-            onPhotoSelected = {},
+            onPhotosAdded = {},
             onPhotoRemoved = {},
             onSave = {},
             onDelete = {}

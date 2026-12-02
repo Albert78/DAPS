@@ -55,6 +55,13 @@ class FoodImageManager(private val context: Context) {
     }
 
     /**
+     * Deletes multiple image files given their absolute paths.
+     */
+    fun deleteImages(imagePaths: List<String>) {
+        imagePaths.forEach { deleteImage(it) }
+    }
+
+    /**
      * Deletes all saved food images (e.g. on database wipe/reset).
      */
     fun deleteAllImages() {

@@ -15,7 +15,7 @@ data class FoodItem(
     val mealTypeId: String? = null,
     val category: String = "",
     val notes: String = "",
-    val imagePath: String? = null,
+    val imagePaths: List<String> = emptyList(),
     val isFavorite: Boolean = false,
     val createdAt: Timestamp = Timestamp.now(),
     val updatedAt: Timestamp = Timestamp.now()

@@ -373,12 +373,27 @@ fun FoodItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Food Thumbnail
-            FoodImageThumbnail(
-                imagePath = item.imagePath,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(8.dp))
-            )
+            Box {
+                FoodImageThumbnail(
+                    imagePath = item.imagePaths.firstOrNull(),
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                if (item.imagePaths.size > 1) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                        shape = RoundedCornerShape(topStart = 4.dp, bottomEnd = 8.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    ) {
+                        Text(
+                            text = "📷 ${item.imagePaths.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 

@@ -19,7 +19,7 @@ data class FoodItemEntity(
     val meal_type_id: String? = null,
     val category: String = "",
     val notes: String = "",
-    val image_path: String? = null,
+    val image_paths: List<String> = emptyList(),
     val is_favorite: Boolean = false,
     val created_at: Timestamp = Timestamp.now(),
     val updated_at: Timestamp = Timestamp.now()

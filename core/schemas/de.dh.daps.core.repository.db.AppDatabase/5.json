@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "b9c136e78e3b6eaea2f04cda822850bf",
+    "identityHash": "0b0bec8f605849bf349d01cd280bcf00",
     "entities": [
       {
         "tableName": "sensor_type",
@@ -574,7 +574,7 @@
       },
       {
         "tableName": "food_items",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `portion_size` TEXT NOT NULL, `carbs_grams` REAL NOT NULL, `meal_type_id` TEXT, `category` TEXT NOT NULL, `notes` TEXT NOT NULL, `image_path` TEXT, `is_favorite` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `portion_size` TEXT NOT NULL, `carbs_grams` REAL NOT NULL, `meal_type_id` TEXT, `category` TEXT NOT NULL, `notes` TEXT NOT NULL, `image_paths` TEXT NOT NULL, `is_favorite` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -624,9 +624,10 @@
             "notNull": true
           },
           {
-            "fieldPath": "image_path",
-            "columnName": "image_path",
-            "affinity": "TEXT"
+            "fieldPath": "image_paths",
+            "columnName": "image_paths",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
             "fieldPath": "is_favorite",
@@ -1168,7 +1169,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b9c136e78e3b6eaea2f04cda822850bf')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0b0bec8f605849bf349d01cd280bcf00')"
     ]
   }
 }

@@ -70,7 +70,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
                 `meal_type_id` TEXT,
                 `category` TEXT NOT NULL,
                 `notes` TEXT NOT NULL,
-                `image_path` TEXT,
+                `image_paths` TEXT NOT NULL,
                 `is_favorite` INTEGER NOT NULL,
                 `created_at` INTEGER NOT NULL,
                 `updated_at` INTEGER NOT NULL

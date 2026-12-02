@@ -61,7 +61,7 @@ class FoodRepository(
     suspend fun deleteFoodItem(foodId: Long) {
         val item = foodDao.getFoodItemById(foodId)
         if (item != null) {
-            foodImageManager.deleteImage(item.image_path)
+            foodImageManager.deleteImages(item.image_paths)
             foodDao.deleteFoodItem(foodId)
         }
     }
@@ -77,6 +77,10 @@ class FoodRepository(
 
     fun deleteImage(imagePath: String?) {
         foodImageManager.deleteImage(imagePath)
+    }
+
+    fun deleteImages(imagePaths: List<String>) {
+        foodImageManager.deleteImages(imagePaths)
     }
 
     fun exportImagesToDirectory(targetDir: File) {
