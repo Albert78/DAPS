@@ -94,6 +94,7 @@ import de.dh.daps.ui.common.composables.StepperDefaults
 import de.dh.daps.ui.common.composables.TimeHourSelector
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfUnitLabel
 import de.dh.daps.ui.common.theme.AppPreview
 import kotlinx.coroutines.delay
@@ -376,16 +377,22 @@ fun InsulinProfileEditorFormContent(
                     insulinSettings = insulinSettings,
                     onInsulinSettingsChanged = onInsulinSettingsChanged
                 )
-                1 -> TherapyBlockListEditor(
-                    title = stringResource(id = R.string.insulin_profile_editor_basal_title),
-                    description = stringResource(id = R.string.insulin_profile_editor_basal_desc) + " " + stringResource(R.string.insulin_profile_editor_unit_info_format, stringResource(CommonR.string.unit_u_per_h)),
-                    blocks = basalBlocks,
-                    onBlocksChanged = onBasalBlocksChanged,
-                    step = 0.05,
-                    format = "%.2f",
-                    minValue = BASAL_MIN,
-                    maxValue = BASAL_MAX
-                )
+                1 -> {
+                    val dailyTotal = remember(basalBlocks) {
+                        basalBlocks.sumOf { it.amount * (it.duration.value.toDouble() / 60.0) }
+                    }
+                    TherapyBlockListEditor(
+                        title = stringResource(id = R.string.insulin_profile_editor_basal_title),
+                        titleExtra = stringResource(id = R.string.insulin_profile_editor_basal_total_format, insulinValue(dailyTotal)),
+                        description = stringResource(id = R.string.insulin_profile_editor_basal_desc) + " " + stringResource(R.string.insulin_profile_editor_unit_info_format, stringResource(CommonR.string.unit_u_per_h)),
+                        blocks = basalBlocks,
+                        onBlocksChanged = onBasalBlocksChanged,
+                        step = 0.05,
+                        format = "%.2f",
+                        minValue = BASAL_MIN,
+                        maxValue = BASAL_MAX
+                    )
+                }
                 2 -> {
                     val glucoseUnit = LocalGlucoseUnit.current
                     val isfStep = if (glucoseUnit == GlucoseUnit.MG_DL) 1.0 else 0.1
@@ -635,7 +642,8 @@ fun TherapyBlockListEditor(
     step: Double,
     format: String,
     minValue: Double,
-    maxValue: Double
+    maxValue: Double,
+    titleExtra: String? = null
 ) {
     var showHelpDialog by remember { mutableStateOf(false) }
 
@@ -708,7 +716,20 @@ fun TherapyBlockListEditor(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        if (!titleExtra.isNullOrEmpty()) {
+                            Text(
+                                text = titleExtra,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     IconButton(onClick = { showHelpDialog = true }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.HelpOutline,
