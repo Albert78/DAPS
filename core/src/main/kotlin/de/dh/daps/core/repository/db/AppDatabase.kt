@@ -8,6 +8,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import de.dh.daps.core.repository.db.dao.AlertProfileDao
+import de.dh.daps.core.repository.db.dao.FoodDao
 import de.dh.daps.core.repository.db.dao.MetabolicEventsDao
 import de.dh.daps.core.repository.db.dao.ProviderDao
 import de.dh.daps.core.repository.db.dao.ReminderDao
@@ -21,6 +22,7 @@ import de.dh.daps.core.repository.db.entities.CurrentSettingsEntity
 import de.dh.daps.core.repository.db.entities.CurrentTherapySettingsEntity
 import de.dh.daps.core.repository.db.entities.DataProviderEntity
 import de.dh.daps.core.repository.db.entities.DeferredBolusEntity
+import de.dh.daps.core.repository.db.entities.FoodItemEntity
 import de.dh.daps.core.repository.db.entities.GlucoseReadingEntity
 import de.dh.daps.core.repository.db.entities.InsulinEntity
 import de.dh.daps.core.repository.db.entities.InsulinProfileEntity
@@ -56,6 +58,27 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `food_items` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `description` TEXT NOT NULL,
+                `portion_size` TEXT NOT NULL,
+                `carbs_grams` REAL NOT NULL,
+                `meal_type_id` TEXT,
+                `category` TEXT NOT NULL,
+                `notes` TEXT NOT NULL,
+                `image_path` TEXT,
+                `is_favorite` INTEGER NOT NULL,
+                `created_at` INTEGER NOT NULL,
+                `updated_at` INTEGER NOT NULL
+            )
+        """.trimIndent())
+    }
+}
+
 @Database(entities = [
     // Providers
     SensorTypeEntity::class,
@@ -73,6 +96,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     // Metabolic events
     MealTypeEntity::class,
     MealEntity::class,
+    FoodItemEntity::class,
     ReminderEntity::class,
     InsulinTypeEntity::class,
     InsulinEntity::class,
@@ -81,7 +105,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     WakeupMetricEntity::class,
     TickMetricEntity::class,
     RetentionSettingsEntity::class
-], version = 4)
+], version = 5)
 @TypeConverters(
     DbTypeConverters::class
 )
@@ -94,9 +118,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun alertProfileDao(): AlertProfileDao
     abstract fun reminderDao(): ReminderDao
     abstract fun retentionSettingsDao(): RetentionSettingsDao
+    abstract fun foodDao(): FoodDao
 
     companion object {
-        const val CURRENT_DATABASE_VERSION = "4.0"
+        const val CURRENT_DATABASE_VERSION = "5.0"
         private const val DATABASE_NAME = "ApsDatabase.db"
         private const val LOG_DB_STATEMENTS = false
 
@@ -112,7 +137,8 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                        .fallbackToDestructiveMigration(true)
                         .fallbackToDestructiveMigration(true)
 
                     if (LOG_DB_STATEMENTS) {

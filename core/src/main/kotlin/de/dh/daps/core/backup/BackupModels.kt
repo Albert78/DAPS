@@ -21,6 +21,7 @@ import de.dh.daps.core.repository.db.entities.DBBlock
 import de.dh.daps.core.repository.db.entities.DBInsulinSetting
 import de.dh.daps.core.repository.db.entities.DataProviderEntity
 import de.dh.daps.core.repository.db.entities.DeferredBolusEntity
+import de.dh.daps.core.repository.db.entities.FoodItemEntity
 import de.dh.daps.core.repository.db.entities.GlucoseReadingEntity
 import de.dh.daps.core.repository.db.entities.InsulinEntity
 import de.dh.daps.core.repository.db.entities.InsulinProfileEntity
@@ -151,6 +152,22 @@ data class SensorTypeDto(val id: Long, val name: String)
 data class DataProviderDto(val id: Long, val name: String)
 
 @Serializable
+data class FoodItemDto(
+    val id: Long,
+    val name: String,
+    val description: String = "",
+    val portionSize: String = "",
+    val carbsGrams: Double,
+    val mealTypeId: String? = null,
+    val category: String = "",
+    val notes: String = "",
+    val imagePath: String? = null,
+    val isFavorite: Boolean = false,
+    val createdAtMs: Long,
+    val updatedAtMs: Long
+)
+
+@Serializable
 data class TherapyConfigDto(
     val insulinProfiles: List<InsulinProfileDto> = emptyList(),
     val currentTherapySettings: CurrentTherapySettingsDto? = null,
@@ -158,6 +175,7 @@ data class TherapyConfigDto(
     val currentSettings: CurrentSettingsDto? = null,
     val alertProfiles: List<AlertProfileDto> = emptyList(),
     val mealTypes: List<MealTypeDto> = emptyList(),
+    val foodItems: List<FoodItemDto> = emptyList(),
     val insulinTypes: List<InsulinTypeDto> = emptyList(),
     val sensorTypes: List<SensorTypeDto> = emptyList(),
     val dataProviders: List<DataProviderDto> = emptyList()
@@ -575,4 +593,34 @@ fun CoreInsightDto.toEntity() = CoreInsightEntity(
     actionTempBasalPercent = actionTempBasalPercent,
     actionTempBasalDuration = actionTempBasalDurationMinutes?.let { Minutes(it) },
     reasoning = runCatching { CoreReasoning.valueOf(reasoning) }.getOrDefault(CoreReasoning.INTERNAL_ERROR)
+)
+
+fun FoodItemEntity.toDto() = FoodItemDto(
+    id = id,
+    name = name,
+    description = description,
+    portionSize = portion_size,
+    carbsGrams = carbs_grams,
+    mealTypeId = meal_type_id,
+    category = category,
+    notes = notes,
+    imagePath = image_path,
+    isFavorite = is_favorite,
+    createdAtMs = created_at.ms,
+    updatedAtMs = updated_at.ms
+)
+
+fun FoodItemDto.toEntity() = FoodItemEntity(
+    id = id,
+    name = name,
+    description = description,
+    portion_size = portionSize,
+    carbs_grams = carbsGrams,
+    meal_type_id = mealTypeId,
+    category = category,
+    notes = notes,
+    image_path = imagePath,
+    is_favorite = isFavorite,
+    created_at = Timestamp(createdAtMs),
+    updated_at = Timestamp(updatedAtMs)
 )

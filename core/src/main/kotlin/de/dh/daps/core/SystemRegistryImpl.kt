@@ -44,6 +44,7 @@ import de.dh.daps.core.repository.AlertProfileRepositoryImpl
 import de.dh.daps.core.repository.DatabaseInitializer
 import de.dh.daps.core.repository.DeviceStatusRepository
 import de.dh.daps.core.repository.FoodRepository
+import de.dh.daps.core.storage.FoodImageManager
 import de.dh.daps.core.repository.GlucoseRepository
 import de.dh.daps.core.repository.PermissionRepository
 import de.dh.daps.core.repository.SettingsRepository
@@ -132,7 +133,8 @@ class SystemRegistryImpl(
                             treatmentRepository,
                             therapyRepository,
                             settingsRepository,
-                            alertProfileRepository
+                            alertProfileRepository,
+                            foodRepository
                         )
                         pluginManager.getPlugins().forEach { plugin ->
                             runCatching { plugin.onSeedDefaultData() }
@@ -260,7 +262,8 @@ class SystemRegistryImpl(
                 appDatabase = appDatabase,
                 scope = scope
             )
-            val foodRepository = FoodRepository(appDatabase)
+            val foodImageManager = FoodImageManager(application)
+            val foodRepository = FoodRepository(appDatabase, foodImageManager)
             val settingsRepository = SettingsRepository(appDatabase)
             val systemMetricsRepository = SystemMetricsRepository(appDatabase)
             val deviceStatusRepository = DeviceStatusRepository(application)

@@ -398,7 +398,8 @@
     <string name="drawer_header_title">DAPS</string>
     <string name="drawer_header_subtitle">Daniels Automated Pancreas System</string>
     <string name="menu_meals_label">Mahlzeiten-Historie</string>
-    <string name="menu_food_database_label">Essensdatenbank</string>
+    <string name="menu_food_library_label">Essensbibliothek</string>
+    <string name="menu_food_database_label">Essensbibliothek</string>
     <string name="menu_system_control_label">Systemsteuerung</string>
     <string name="cd_open_navigation_drawer">Hauptmenü öffnen</string>
 
@@ -450,7 +451,42 @@
     <string name="bolus_plan_editor_at_meal">zur Mahlzeit</string>
     <string name="action_edit">Bearbeiten</string>
 
-    <string name="food_database_screen_title">Essensdatenbank</string>
+    <string name="food_library_screen_title">Essensbibliothek</string>
+    <string name="food_database_screen_title">Essensbibliothek</string>
+    <string name="food_library_search_placeholder">Speisen suchen…</string>
+    <string name="food_library_filter_all">Alle</string>
+    <string name="food_library_filter_favorites">Favoriten</string>
+    <string name="food_library_empty_title">Keine Speisen gefunden</string>
+    <string name="food_library_empty_desc">Erstelle deinen ersten Eintrag in der Essensbibliothek mit dem Plus-Button.</string>
+    <string name="food_editor_title_new">Neue Speise</string>
+    <string name="food_editor_title_edit">Speise bearbeiten</string>
+    <string name="food_editor_name_label">Name</string>
+    <string name="food_editor_name_required">Name ist erforderlich</string>
+    <string name="food_editor_description_label">Beschreibung (optional)</string>
+    <string name="food_editor_portion_size_label">Portionsgröße</string>
+    <string name="food_editor_portion_size_placeholder">z. B. 1 Scheibe (50g) oder 1 Stück</string>
+    <string name="food_editor_carbs_grams_label">Kohlenhydrate (g)</string>
+    <string name="food_editor_food_type_label">Nahrungstyp (Resorption)</string>
+    <string name="food_editor_category_label">Kategorie</string>
+    <string name="food_editor_category_placeholder">z. B. Obst, Brot, Getränke</string>
+    <string name="food_editor_notes_label">Notizen</string>
+    <string name="food_editor_photo_add">Foto hinzufügen</string>
+    <string name="food_editor_photo_change">Foto ändern</string>
+    <string name="food_editor_photo_remove">Foto entfernen</string>
+    <string name="food_editor_discard_title">Änderungen verwerfen?</string>
+    <string name="food_editor_discard_message">Du hast ungespeicherte Änderungen. Möchtest du sie verwerfen?</string>
+    <string name="food_editor_delete_title">Speise löschen</string>
+    <string name="food_editor_delete_message">Möchtest du „%1$s“ wirklich aus der Essensbibliothek löschen?</string>
+    <string name="cd_add_food_item">Speise hinzufügen</string>
+    <string name="cd_food_item_favorite">Favorit umschalten</string>
+    <string name="food_library_sort_by">Sortieren nach</string>
+    <string name="food_library_sort_name_asc">Name (A–Z)</string>
+    <string name="food_library_sort_name_desc">Name (Z–A)</string>
+    <string name="food_library_sort_carbs_asc">Kohlenhydrate (aufsteigend)</string>
+    <string name="food_library_sort_carbs_desc">Kohlenhydrate (absteigend)</string>
+    <string name="food_library_sort_category_asc">Kategorie</string>
+    <string name="food_library_sort_favorites_first">Favoriten zuerst</string>
+    <string name="food_library_carbs_format">%1$s g KH</string>
 
     <string name="insulin_history_screen_title">Insulin-Historie</string>
     <string name="menu_insulin_history_label">Insulin-Historie</string>

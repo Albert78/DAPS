@@ -66,7 +66,7 @@ import de.dh.daps.common.navigation.AppDataRoute
 import de.dh.daps.common.navigation.AppDeepLinks
 import de.dh.daps.common.navigation.DashboardRoute
 import de.dh.daps.common.navigation.FeatureNavGraph
-import de.dh.daps.common.navigation.FoodDatabaseRoute
+import de.dh.daps.common.navigation.FoodLibraryRoute
 import de.dh.daps.common.navigation.HistoricalMealRoute
 import de.dh.daps.common.navigation.InsulinHistoryRoute
 import de.dh.daps.common.navigation.ManualControlInitialDialog
@@ -94,7 +94,7 @@ import de.dh.daps.ui.common.composables.LoadingScreen
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.icons.Icon_App_Data
 import de.dh.daps.ui.common.icons.Icon_Bolus
-import de.dh.daps.ui.common.icons.Icon_Food_Database
+import de.dh.daps.ui.common.icons.Icon_Food_Library
 import de.dh.daps.ui.common.icons.Icon_ManualControlMode
 import de.dh.daps.ui.common.icons.Icon_Master_Data
 import de.dh.daps.ui.common.icons.Icon_Meal
@@ -504,10 +504,10 @@ fun DrawerContent(
                         onClick = { onRouteSelected(SystemControlRoute()) }
                     )
                     DrawerItem(
-                        label = stringResource(id = R.string.menu_food_database_label),
-                        icon = Icon_Food_Database,
-                        selected = currentRoute == FoodDatabaseRoute,
-                        onClick = { onRouteSelected(FoodDatabaseRoute) }
+                        label = stringResource(id = R.string.menu_food_library_label),
+                        icon = Icon_Food_Library,
+                        selected = currentRoute == FoodLibraryRoute,
+                        onClick = { onRouteSelected(FoodLibraryRoute) }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     DrawerItem(

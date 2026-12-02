@@ -21,7 +21,8 @@ import kotlinx.serialization.Serializable
 @Serializable object RemindersRoute : NavKey
 @Serializable object PastRemindersRoute : NavKey
 @Serializable data class ReminderEditorRoute(val reminderId: Long? = null) : NavKey
-@Serializable object FoodDatabaseRoute : NavKey
+@Serializable object FoodLibraryRoute : NavKey
+@Serializable data class FoodEditorRoute(val foodId: Long? = null) : NavKey
 @Serializable object BgEditorRoute : NavKey
 @Serializable object TherapyAdjustmentRoute : NavKey
 @Serializable object ScheduledTherapyAdjustmentRoute : NavKey

@@ -17,11 +17,14 @@ import de.dh.daps.core.repository.SettingsRepository
 import de.dh.daps.core.repository.TherapyRepository
 import de.dh.daps.core.repository.TreatmentRepository
 import de.dh.daps.core.repository.db.AppDatabase
+import de.dh.daps.core.storage.FoodImageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -52,6 +55,7 @@ class AppDataManagementRepositoryImpl(
     private val alertProfileRepository: AlertProfileRepository,
     private val glucoseRepository: GlucoseRepository? = null,
     private val pluginManager: PluginManager? = null,
+    private val foodImageManager: FoodImageManager = FoodImageManager(context)
 ) : AppDataManagementRepository {
     private val json = Json {
         prettyPrint = true
@@ -77,6 +81,7 @@ class AppDataManagementRepositoryImpl(
             val settingsDao = appDatabase.settingsDao()
             val alertDao = appDatabase.alertProfileDao()
             val metabolicDao = appDatabase.metabolicEventsDao()
+            val foodDao = appDatabase.foodDao()
 
             val therapyConfigDto = TherapyConfigDto(
                 insulinProfiles = therapyDao.getAllInsulinProfiles().map { it.toDto() },
@@ -85,6 +90,7 @@ class AppDataManagementRepositoryImpl(
                 currentSettings = settingsDao.getCurrentSettings()?.toDto(),
                 alertProfiles = alertDao.getAllAlertProfiles().map { it.toDto() },
                 mealTypes = metabolicDao.getAllMealTypes().map { it.toDto() },
+                foodItems = foodDao.getAllFoodItems().map { it.toDto() },
                 insulinTypes = metabolicDao.getAllInsulinTypes().map { it.toDto() },
                 sensorTypes = providerDao.getAllSensorTypes().map { it.toDto() },
                 dataProviders = providerDao.getAllDataProviders().map { it.toDto() }
@@ -174,7 +180,19 @@ class AppDataManagementRepositoryImpl(
                     zipOut.closeEntry()
                 }
 
-                // 7. Write Plugin Backup Data
+                // 7. Write Food Images
+                val foodImagesDir = File(context.filesDir, "food_images")
+                if (foodImagesDir.exists()) {
+                    foodImagesDir.listFiles()?.forEach { file ->
+                        if (file.isFile) {
+                            zipOut.putNextEntry(ZipEntry("food_images/${file.name}"))
+                            zipOut.write(file.readBytes())
+                            zipOut.closeEntry()
+                        }
+                    }
+                }
+
+                // 8. Write Plugin Backup Data
                 pluginManager?.getPlugins()?.forEach { plugin ->
                     val pluginData = plugin.exportBackupData(options.includeHistory, options.includeDiagnostics)
                     pluginData?.forEach { (key, content) ->
@@ -204,16 +222,30 @@ class AppDataManagementRepositoryImpl(
             var diagnosticsDto: DiagnosticsDto? = null
             val pluginDataMap = mutableMapOf<String, String>()
 
+            val importedImagesDir = File(context.cacheDir, "imported_food_images").apply {
+                deleteRecursively()
+                mkdirs()
+            }
+
             // 1. Unzip and deserialize JSON files
             ZipInputStream(BufferedInputStream(inputStream)).use { zipIn ->
                 var entry = zipIn.nextEntry
                 while (entry != null) {
-                    val content = zipIn.readBytes().toString(Charsets.UTF_8)
                     val fullPath = entry.name
-                    if (fullPath.startsWith("plugins/")) {
+                    if (fullPath.startsWith("food_images/")) {
+                        val fileName = fullPath.removePrefix("food_images/")
+                        if (fileName.isNotEmpty()) {
+                            val targetFile = File(importedImagesDir, fileName)
+                            FileOutputStream(targetFile).use { out ->
+                                zipIn.copyTo(out)
+                            }
+                        }
+                    } else if (fullPath.startsWith("plugins/")) {
+                        val content = zipIn.readBytes().toString(Charsets.UTF_8)
                         val relativeKey = fullPath.removePrefix("plugins/")
                         pluginDataMap[relativeKey] = content
                     } else {
+                        val content = zipIn.readBytes().toString(Charsets.UTF_8)
                         val entryName = fullPath.substringAfterLast('/')
                         when (entryName) {
                             "manifest.json" -> manifestDto = json.decodeFromString(content)
@@ -250,9 +282,19 @@ class AppDataManagementRepositoryImpl(
                 val alertDao = appDatabase.alertProfileDao()
                 val metabolicDao = appDatabase.metabolicEventsDao()
                 val reminderDao = appDatabase.reminderDao()
+                val foodDao = appDatabase.foodDao()
 
                 // Core metrics
                 metricsDao.deleteAllCoreInsights()
+
+                // Delete food items & photos
+                foodDao.deleteAllFoodItems()
+                foodImageManager.deleteAllImages()
+
+                if (importedImagesDir.exists()) {
+                    foodImageManager.importImagesFromDirectory(context.cacheDir)
+                    importedImagesDir.deleteRecursively()
+                }
 
                 // Delete history data, regardless of whether history is imported or not
                 metabolicDao.deleteAllDeferredBoluses()
@@ -282,6 +324,9 @@ class AppDataManagementRepositoryImpl(
                 }
                 if (therapyConfig.mealTypes.isNotEmpty()) {
                     metabolicDao.insertOrUpdateMealTypes(therapyConfig.mealTypes.map { it.toEntity() })
+                }
+                if (therapyConfig.foodItems.isNotEmpty()) {
+                    foodDao.insertFoodItems(therapyConfig.foodItems.map { it.toEntity() })
                 }
                 if (therapyConfig.sensorTypes.isNotEmpty()) {
                     providerDao.insertSensorTypes(therapyConfig.sensorTypes.map { it.toEntity() })
@@ -383,6 +428,7 @@ class AppDataManagementRepositoryImpl(
         pluginManager?.getPlugins()?.forEach { plugin ->
             runCatching { plugin.onResetToFactorySettings() }
         }
+        foodImageManager.deleteAllImages()
         appDatabase.withTransaction {
             val metricsDao = appDatabase.systemMetricsDao()
             val therapyDao = appDatabase.therapyDao()
@@ -391,8 +437,10 @@ class AppDataManagementRepositoryImpl(
             val alertDao = appDatabase.alertProfileDao()
             val metabolicDao = appDatabase.metabolicEventsDao()
             val reminderDao = appDatabase.reminderDao()
+            val foodDao = appDatabase.foodDao()
 
             metricsDao.deleteAllCoreInsights()
+            foodDao.deleteAllFoodItems()
             metabolicDao.deleteAllDeferredBoluses()
             reminderDao.deleteAllReminders()
             metabolicDao.deleteAllMeals()

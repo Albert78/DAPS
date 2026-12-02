@@ -1,0 +1,186 @@
+package de.dh.daps.ui.screens.foodeditor
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import de.dh.daps.common.ID_UNDEFINED
+import de.dh.daps.common.domain.model.food.FoodItem
+import de.dh.daps.common.domain.model.therapy.MealType
+import de.dh.daps.core.SystemRegistry
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+data class FoodEditorUiState(
+    val id: Long = ID_UNDEFINED,
+    val name: String = "",
+    val description: String = "",
+    val portionSize: String = "",
+    val carbsGrams: String = "",
+    val selectedMealTypeId: String? = null,
+    val category: String = "",
+    val notes: String = "",
+    val imagePath: String? = null,
+    val isFavorite: Boolean = false,
+    val availableMealTypes: List<MealType> = emptyList(),
+    val isLoading: Boolean = true,
+    val isSaving: Boolean = false,
+    val nameError: Boolean = false,
+    val carbsError: Boolean = false
+)
+
+class FoodEditorViewModel(
+    private val registry: SystemRegistry,
+    private val foodId: Long?
+) : ViewModel() {
+
+    private val foodRepository = registry.foodRepository
+    private val treatmentRepository = registry.treatmentRepository
+
+    private val _uiState = MutableStateFlow(FoodEditorUiState())
+    val uiState: StateFlow<FoodEditorUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val mealTypes = treatmentRepository.getAllMealTypes()
+            val existingItem = foodId?.takeIf { it != ID_UNDEFINED }?.let {
+                foodRepository.getFoodItemById(it)
+            }
+
+            if (existingItem != null) {
+                _uiState.value = FoodEditorUiState(
+                    id = existingItem.id,
+                    name = existingItem.name,
+                    description = existingItem.description,
+                    portionSize = existingItem.portionSize,
+                    carbsGrams = if (existingItem.carbsGrams == 0.0) "" else existingItem.carbsGrams.toString(),
+                    selectedMealTypeId = existingItem.mealTypeId,
+                    category = existingItem.category,
+                    notes = existingItem.notes,
+                    imagePath = existingItem.imagePath,
+                    isFavorite = existingItem.isFavorite,
+                    availableMealTypes = mealTypes,
+                    isLoading = false
+                )
+            } else {
+                _uiState.value = FoodEditorUiState(
+                    availableMealTypes = mealTypes,
+                    isLoading = false
+                )
+            }
+        }
+    }
+
+    fun onNameChanged(name: String) {
+        _uiState.value = _uiState.value.copy(name = name, nameError = false)
+    }
+
+    fun onDescriptionChanged(description: String) {
+        _uiState.value = _uiState.value.copy(description = description)
+    }
+
+    fun onPortionSizeChanged(portionSize: String) {
+        _uiState.value = _uiState.value.copy(portionSize = portionSize)
+    }
+
+    fun onCarbsGramsChanged(carbs: String) {
+        _uiState.value = _uiState.value.copy(carbsGrams = carbs, carbsError = false)
+    }
+
+    fun onMealTypeSelected(mealTypeId: String?) {
+        _uiState.value = _uiState.value.copy(selectedMealTypeId = mealTypeId)
+    }
+
+    fun onCategoryChanged(category: String) {
+        _uiState.value = _uiState.value.copy(category = category)
+    }
+
+    fun onNotesChanged(notes: String) {
+        _uiState.value = _uiState.value.copy(notes = notes)
+    }
+
+    fun onFavoriteToggled() {
+        _uiState.value = _uiState.value.copy(isFavorite = !_uiState.value.isFavorite)
+    }
+
+    fun onPhotoSelected(sourceUri: Uri) {
+        viewModelScope.launch {
+            val oldImagePath = _uiState.value.imagePath
+            val newPath = foodRepository.saveImage(sourceUri)
+            if (newPath != null) {
+                oldImagePath?.let { foodRepository.deleteImage(it) }
+                _uiState.value = _uiState.value.copy(imagePath = newPath)
+            }
+        }
+    }
+
+    fun onPhotoRemoved() {
+        viewModelScope.launch {
+            _uiState.value.imagePath?.let { path ->
+                foodRepository.deleteImage(path)
+            }
+            _uiState.value = _uiState.value.copy(imagePath = null)
+        }
+    }
+
+    fun saveFoodItem(onSuccess: () -> Unit) {
+        val currentState = _uiState.value
+        val trimmedName = currentState.name.trim()
+        val parsedCarbs = currentState.carbsGrams.replace(',', '.').toDoubleOrNull()
+
+        var hasError = false
+        if (trimmedName.isEmpty()) {
+            _uiState.value = _uiState.value.copy(nameError = true)
+            hasError = true
+        }
+        if (parsedCarbs == null || parsedCarbs < 0.0) {
+            _uiState.value = _uiState.value.copy(carbsError = true)
+            hasError = true
+        }
+
+        if (hasError) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSaving = true)
+
+            val item = FoodItem(
+                id = currentState.id,
+                name = trimmedName,
+                description = currentState.description.trim(),
+                portionSize = currentState.portionSize.trim(),
+                carbsGrams = parsedCarbs!!,
+                mealTypeId = currentState.selectedMealTypeId,
+                category = currentState.category.trim(),
+                notes = currentState.notes.trim(),
+                imagePath = currentState.imagePath,
+                isFavorite = currentState.isFavorite
+            )
+
+            foodRepository.saveFoodItem(item)
+            _uiState.value = _uiState.value.copy(isSaving = false)
+            onSuccess()
+        }
+    }
+
+    fun deleteFoodItem(onSuccess: () -> Unit) {
+        val id = _uiState.value.id
+        if (id == ID_UNDEFINED) return
+
+        viewModelScope.launch {
+            foodRepository.deleteFoodItem(id)
+            onSuccess()
+        }
+    }
+
+    companion object {
+        class Factory(private val registry: SystemRegistry, private val foodId: Long?) : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return FoodEditorViewModel(registry, foodId) as T
+            }
+        }
+    }
+}

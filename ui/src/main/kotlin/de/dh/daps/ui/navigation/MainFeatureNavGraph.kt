@@ -31,7 +31,8 @@ import de.dh.daps.common.navigation.CoreDecisionsRoute
 import de.dh.daps.common.navigation.CurrentTherapySettingsRoute
 import de.dh.daps.common.navigation.DashboardRoute
 import de.dh.daps.common.navigation.FeatureNavGraph
-import de.dh.daps.common.navigation.FoodDatabaseRoute
+import de.dh.daps.common.navigation.FoodLibraryRoute
+import de.dh.daps.common.navigation.FoodEditorRoute
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -87,7 +88,6 @@ import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
 import de.dh.daps.ui.screens.dashboard.DashboardScreen
 import de.dh.daps.ui.screens.dashboard.DashboardViewModel
-import de.dh.daps.ui.screens.fooddatabase.FoodDatabaseScreen
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupScreen
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupViewModel
 import de.dh.daps.ui.screens.history.HistoryScreen
@@ -123,6 +123,10 @@ import de.dh.daps.ui.screens.preferences.PreferencesViewModel
 import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
 import de.dh.daps.ui.screens.driversetup.PumpSetupViewModel
 import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
+import de.dh.daps.ui.screens.foodeditor.FoodEditorScreen
+import de.dh.daps.ui.screens.foodeditor.FoodEditorViewModel
 import de.dh.daps.ui.screens.reminders.PastRemindersScreen
 import de.dh.daps.ui.screens.reminders.PastRemindersViewModel
 import de.dh.daps.ui.screens.reminders.RemindersScreen
@@ -501,8 +505,27 @@ class MainFeatureNavGraph(
                 )
             }
 
-            is FoodDatabaseRoute -> NavEntry(key) {
-                FoodDatabaseScreen(onNavigateUp = { navViewModel.pop() })
+            is FoodLibraryRoute -> NavEntry(key) {
+                val vm: FoodLibraryViewModel = viewModel(
+                    factory = FoodLibraryViewModel.Companion.Factory(registry)
+                )
+                FoodLibraryScreen(
+                    viewModel = vm,
+                    onNavigateUp = { navViewModel.pop() },
+                    onNavigateToEditor = { foodId ->
+                        navViewModel.push(FoodEditorRoute(foodId = foodId))
+                    }
+                )
+            }
+
+            is FoodEditorRoute -> NavEntry(key) {
+                val vm: FoodEditorViewModel = viewModel(
+                    factory = FoodEditorViewModel.Companion.Factory(registry, key.foodId)
+                )
+                FoodEditorScreen(
+                    viewModel = vm,
+                    onNavigateUp = { navViewModel.pop() }
+                )
             }
 
             is SystemControlRoute -> NavEntry(key) {

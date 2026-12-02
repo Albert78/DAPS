@@ -1,0 +1,445 @@
+package de.dh.daps.ui.screens.foodeditor
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.dh.daps.common.ID_UNDEFINED
+import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.common.R as CommonR
+
+@Composable
+fun FoodEditorScreen(
+    viewModel: FoodEditorViewModel,
+    onNavigateUp: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    FoodEditorContent(
+        uiState = uiState,
+        onNavigateUp = onNavigateUp,
+        onNameChanged = viewModel::onNameChanged,
+        onDescriptionChanged = viewModel::onDescriptionChanged,
+        onPortionSizeChanged = viewModel::onPortionSizeChanged,
+        onCarbsGramsChanged = viewModel::onCarbsGramsChanged,
+        onMealTypeSelected = viewModel::onMealTypeSelected,
+        onCategoryChanged = viewModel::onCategoryChanged,
+        onNotesChanged = viewModel::onNotesChanged,
+        onFavoriteToggled = viewModel::onFavoriteToggled,
+        onPhotoSelected = viewModel::onPhotoSelected,
+        onPhotoRemoved = viewModel::onPhotoRemoved,
+        onSave = { viewModel.saveFoodItem(onSuccess = onNavigateUp) },
+        onDelete = { viewModel.deleteFoodItem(onSuccess = onNavigateUp) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FoodEditorContent(
+    uiState: FoodEditorUiState,
+    onNavigateUp: () -> Unit,
+    onNameChanged: (String) -> Unit,
+    onDescriptionChanged: (String) -> Unit,
+    onPortionSizeChanged: (String) -> Unit,
+    onCarbsGramsChanged: (String) -> Unit,
+    onMealTypeSelected: (String?) -> Unit,
+    onCategoryChanged: (String) -> Unit,
+    onNotesChanged: (String) -> Unit,
+    onFavoriteToggled: () -> Unit,
+    onPhotoSelected: (android.net.Uri) -> Unit,
+    onPhotoRemoved: () -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var mealTypeDropdownExpanded by remember { mutableStateOf(false) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { onPhotoSelected(it) }
+    }
+
+    val isEditing = uiState.id != ID_UNDEFINED
+    val titleRes = if (isEditing) R.string.food_editor_title_edit else R.string.food_editor_title_new
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = screenTitle(stringResource(id = titleRes)),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
+                        )
+                    }
+                },
+                actions = {
+                    if (isEditing) {
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(id = CommonR.string.action_delete),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onSave,
+                        enabled = !uiState.isSaving
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = stringResource(id = CommonR.string.action_save)
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Photo Picker Section
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        val bitmap = remember(uiState.imagePath) {
+                            if (!uiState.imagePath.isNullOrEmpty()) {
+                                try {
+                                    BitmapFactory.decodeFile(uiState.imagePath)?.asImageBitmap()
+                                } catch (_: Exception) {
+                                    null
+                                }
+                            } else null
+                        }
+
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(160.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(160.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PhotoCamera,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { photoPickerLauncher.launch("image/*") }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AddAPhoto,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (uiState.imagePath != null) {
+                                        stringResource(id = R.string.food_editor_photo_change)
+                                    } else {
+                                        stringResource(id = R.string.food_editor_photo_add)
+                                    }
+                                )
+                            }
+
+                            if (uiState.imagePath != null) {
+                                TextButton(
+                                    onClick = onPhotoRemoved
+                                ) {
+                                    Text(
+                                        text = stringResource(id = R.string.food_editor_photo_remove),
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Name Field
+                OutlinedTextField(
+                    value = uiState.name,
+                    onValueChange = onNameChanged,
+                    label = { Text(stringResource(id = R.string.food_editor_name_label)) },
+                    isError = uiState.nameError,
+                    supportingText = if (uiState.nameError) {
+                        { Text(stringResource(id = R.string.food_editor_name_required)) }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Carbs Grams Field
+                OutlinedTextField(
+                    value = uiState.carbsGrams,
+                    onValueChange = onCarbsGramsChanged,
+                    label = { Text(stringResource(id = R.string.food_editor_carbs_grams_label)) },
+                    isError = uiState.carbsError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Portion Size Field
+                OutlinedTextField(
+                    value = uiState.portionSize,
+                    onValueChange = onPortionSizeChanged,
+                    label = { Text(stringResource(id = R.string.food_editor_portion_size_label)) },
+                    placeholder = { Text(stringResource(id = R.string.food_editor_portion_size_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Category Field
+                OutlinedTextField(
+                    value = uiState.category,
+                    onValueChange = onCategoryChanged,
+                    label = { Text(stringResource(id = R.string.food_editor_category_label)) },
+                    placeholder = { Text(stringResource(id = R.string.food_editor_category_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Meal Type Dropdown
+                if (uiState.availableMealTypes.isNotEmpty()) {
+                    val selectedMealType = uiState.availableMealTypes.find { it.id == uiState.selectedMealTypeId }
+                    ExposedDropdownMenuBox(
+                        expanded = mealTypeDropdownExpanded,
+                        onExpandedChange = { mealTypeDropdownExpanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedMealType?.name ?: "",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(stringResource(id = R.string.food_editor_food_type_label)) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = mealTypeDropdownExpanded) },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
+                                .fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = mealTypeDropdownExpanded,
+                            onDismissRequest = { mealTypeDropdownExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("-") },
+                                onClick = {
+                                    onMealTypeSelected(null)
+                                    mealTypeDropdownExpanded = false
+                                }
+                            )
+                            uiState.availableMealTypes.forEach { mealType ->
+                                DropdownMenuItem(
+                                    text = { Text(mealType.name) },
+                                    onClick = {
+                                        onMealTypeSelected(mealType.id)
+                                        mealTypeDropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Favorite Switch Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.isFavorite) Icons.Default.Star else Icons.Outlined.StarOutline,
+                            contentDescription = null,
+                            tint = if (uiState.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(id = R.string.food_library_filter_favorites),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                    Switch(
+                        checked = uiState.isFavorite,
+                        onCheckedChange = { onFavoriteToggled() }
+                    )
+                }
+
+                // Description Field
+                OutlinedTextField(
+                    value = uiState.description,
+                    onValueChange = onDescriptionChanged,
+                    label = { Text(stringResource(id = R.string.food_editor_description_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Notes Field
+                OutlinedTextField(
+                    value = uiState.notes,
+                    onValueChange = onNotesChanged,
+                    label = { Text(stringResource(id = R.string.food_editor_notes_label)) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Save Button
+                Button(
+                    onClick = onSave,
+                    enabled = !uiState.isSaving,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (uiState.isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text(stringResource(id = CommonR.string.action_save))
+                    }
+                }
+            }
+        }
+    }
+
+    // Delete Confirmation Dialog
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(id = R.string.food_editor_delete_title)) },
+            text = { Text(stringResource(id = R.string.food_editor_delete_message, uiState.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDelete()
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text(stringResource(id = CommonR.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(id = CommonR.string.cd_cancel))
+                }
+            }
+        )
+    }
+}
