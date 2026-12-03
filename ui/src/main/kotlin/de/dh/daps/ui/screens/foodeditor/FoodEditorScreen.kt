@@ -396,7 +396,7 @@ fun FoodEditorContent(
                             onDismissRequest = { mealTypeDropdownExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("-") },
+                                text = { Text(stringResource(id = R.string.food_editor_meal_type_none)) },
                                 onClick = {
                                     onMealTypeSelected(null)
                                     mealTypeDropdownExpanded = false

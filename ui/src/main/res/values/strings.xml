@@ -452,6 +452,11 @@
     <string name="action_edit">Bearbeiten</string>
 
     <string name="food_library_screen_title">Essensbibliothek</string>
+    <string name="food_selection_dialog_title">Speise auswählen</string>
+    <string name="food_selection_apply_to_bolus">In Bolus-Rechner übernehmen</string>
+    <string name="food_detail_carbs_label">Kohlenhydrate</string>
+    <string name="food_detail_food_type_label">Nahrungstyp</string>
+    <string name="food_detail_description_label">Beschreibung</string>
     <string name="food_database_screen_title">Essensbibliothek</string>
     <string name="food_library_search_placeholder">Speisen suchen…</string>
     <string name="food_library_filter_all">Alle</string>
@@ -467,6 +472,7 @@
     <string name="food_editor_portion_size_placeholder">z. B. 1 volle Schale oder 1 Riegel</string>
     <string name="food_editor_carbs_grams_label">Kohlenhydrate (g)</string>
     <string name="food_editor_food_type_label">Nahrungstyp (Resorption)</string>
+    <string name="food_editor_meal_type_none">Keine Auswahl</string>
     <string name="food_editor_category_label">Kategorie</string>
     <string name="food_editor_category_placeholder">z. B. Obst, Brot, Getränke</string>
     <string name="food_editor_notes_label">Notizen</string>
@@ -489,7 +495,7 @@
     <string name="food_library_sort_carbs_desc">Kohlenhydrate (absteigend)</string>
     <string name="food_library_sort_category_asc">Kategorie</string>
     <string name="food_library_sort_favorites_first">Favoriten zuerst</string>
-    <string name="food_library_carbs_format">%1$s g KH</string>
+    <string name="food_library_carbs_format">%1$s KH</string>
 
     <string name="insulin_history_screen_title">Insulin-Historie</string>
     <string name="menu_insulin_history_label">Insulin-Historie</string>

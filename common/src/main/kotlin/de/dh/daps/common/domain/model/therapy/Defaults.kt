@@ -152,6 +152,7 @@ fun getDefaultTherapyAdjustments(context: Context): List<TherapyAdjustment> = li
 
 fun getDefaultFoodItems(): List<FoodItem> = listOf(
     FoodItem(
+        id = 1,
         name = "Müsli",
         description = "Selbstgemachtes Müsli mit Früchten und Zucker",
         portionSize = "1 volle Schale",
@@ -161,6 +162,7 @@ fun getDefaultFoodItems(): List<FoodItem> = listOf(
         isFavorite = true
     ),
     FoodItem(
+        id = 2,
         name = "Vollkornbrot",
         description = "Vollkornbrot mit Käse/Wurst und Marmelade",
         portionSize = "2 Scheiben",
@@ -170,6 +172,7 @@ fun getDefaultFoodItems(): List<FoodItem> = listOf(
         isFavorite = true
     ),
     FoodItem(
+        id = 3,
         name = "Backofen-Pizza",
         description = "",
         portionSize = "1 ganze Pizza (250 g)",

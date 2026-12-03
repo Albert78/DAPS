@@ -66,7 +66,6 @@ import de.dh.daps.core.aps.BolusProjections
 import de.dh.daps.core.aps.ProjectedBg
 import de.dh.daps.core.therapy.TreatmentLock
 import de.dh.daps.ui.R
-import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.CarbsValueStepper
 import de.dh.daps.ui.common.composables.FoodTypeSelector
@@ -79,27 +78,33 @@ import de.dh.daps.ui.common.composables.StepperDefaults
 import de.dh.daps.ui.common.composables.TimeStepper
 import de.dh.daps.ui.common.composables.TimeStepperDefaults
 import de.dh.daps.ui.common.composables.contentScrollIndicator
+import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.crValue
 import de.dh.daps.ui.common.formatters.glucoseUnitLabel
 import de.dh.daps.ui.common.formatters.glucoseValue
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfValue
-import de.dh.daps.ui.common.theme.AppPreview
-import de.dh.daps.ui.common.theme.ExtendedTheme
 import de.dh.daps.ui.common.formatters.time
 import de.dh.daps.ui.common.formatters.timeDuration
+import de.dh.daps.ui.common.icons.Icon_Food_Library
+import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.common.theme.ExtendedTheme
 import de.dh.daps.ui.controls.meal.BolusPlanEditorDialog
 import de.dh.daps.ui.controls.meal.PlannedBolusUiModel
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
+import de.dh.daps.ui.screens.foodlibrary.FoodSelectionDialog
 import kotlin.math.abs
 import de.dh.daps.common.R as CommonR
 
 @Composable
 fun MealCorrectionBolusScreen(
     viewModel: MealCorrectionBolusViewModel,
+    foodLibraryViewModel: FoodLibraryViewModel,
     treatmentLock: TreatmentLock,
     onNavigateUp: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var isFoodSelectionDialogOpen by remember { mutableStateOf(false) }
 
     MealCorrectionBolusContent(
         uiState = uiState,
@@ -111,6 +116,7 @@ fun MealCorrectionBolusScreen(
         onManualBolusChange = { viewModel.onManualBolusChange(it) },
         onOpenBolusPlanDialog = { viewModel.onOpenBolusPlanDialog() },
         onCloseBolusPlanDialog = { viewModel.onCloseBolusPlanDialog() },
+        onOpenFoodSelectionDialog = { isFoodSelectionDialogOpen = true },
         onUpdateBolusTime = { index, time -> viewModel.onUpdateBolusTime(index, time) },
         onUpdateBolusAmount = { index, amount -> viewModel.onUpdateBolusAmount(index, amount) },
         onAddDeferredBolus = { viewModel.onAddDeferredBolus() },
@@ -120,6 +126,21 @@ fun MealCorrectionBolusScreen(
         onClose = onNavigateUp,
         onSubmit = { viewModel.submit(treatmentLock, onNavigateUp) }
     )
+
+    if (isFoodSelectionDialogOpen) {
+        val foodLibraryUiState by foodLibraryViewModel.uiState.collectAsState()
+        FoodSelectionDialog(
+            uiState = foodLibraryUiState,
+            onSearchQueryChanged = foodLibraryViewModel::onSearchQueryChanged,
+            onCategorySelected = foodLibraryViewModel::onCategorySelected,
+            onToggleFavoritesOnly = foodLibraryViewModel::onToggleFavoritesOnly,
+            onFoodSelected = { foodItem ->
+                viewModel.onCarbsChange(foodItem.carbsGrams)
+                isFoodSelectionDialogOpen = false
+            },
+            onDismissRequest = { isFoodSelectionDialogOpen = false }
+        )
+    }
 }
 
 @Composable
@@ -133,6 +154,7 @@ fun MealCorrectionBolusContent(
     onManualBolusChange: (Double) -> Unit,
     onOpenBolusPlanDialog: () -> Unit,
     onCloseBolusPlanDialog: () -> Unit,
+    onOpenFoodSelectionDialog: () -> Unit = {},
     onUpdateBolusTime: (Int, Timestamp) -> Unit,
     onUpdateBolusAmount: (Int, InsulinAmount) -> Unit,
     onAddDeferredBolus: () -> Unit,
@@ -169,13 +191,37 @@ fun MealCorrectionBolusContent(
                 FramedCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            onClick = onOpenFoodSelectionDialog,
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(12.dp)
+                                .size(28.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icon_Food_Library,
+                                    contentDescription = stringResource(id = R.string.food_library_screen_title),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = stringResource(R.string.meal_correction_bolus_carbs_label),
@@ -265,6 +311,7 @@ fun MealCorrectionBolusContent(
                             )
                         }
                     }
+                }
                 }
 
                 // Insulin Card (Final Insulin Stepper)
@@ -867,57 +914,39 @@ fun ConflictingMealBadge(
     }
 }
 
-
-@Preview(showBackground = true, name = "Loading State")
+@Preview(showBackground = true, name = "Default Mode", heightDp = 1050)
+@Preview(showBackground = true, name = "Default Mode - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, heightDp = 1050)
 @Composable
-fun MealCorrectionBolusLoadingPreview() {
-    AppPreview {
-        MealCorrectionBolusContent(
-            uiState = MealCorrectionBolusUiState(
-                isLoading = true,
-            ),
-            onCarbsChange = {},
-            onMealTimeChange = {},
-            onApplySuggestedCarbs = {},
-            onApplySuggestedImi = {},
-            onMealTypeChange = {},
-            onManualBolusChange = {},
-            onOpenBolusPlanDialog = {},
-            onCloseBolusPlanDialog = {},
-            onUpdateBolusTime = { _, _ -> },
-            onUpdateBolusAmount = { _, _ -> },
-            onAddDeferredBolus = {},
-            onRemoveDeferredBolus = {},
-            onToggleMealReminder = {},
-            onRefreshProjections = {},
-            onClose = {},
-            onSubmit = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, name = "0 KE Mode")
-@Composable
-fun MealCorrectionBolusZeroKePreview() {
+fun MealCorrectionBolusDefaultPreview() {
+    val sampleMealTypes = getDefaultMealTypes(LocalContext.current)
     AppPreview {
         MealCorrectionBolusContent(
             uiState = MealCorrectionBolusUiState(
                 isLoading = false,
-                suggestedImi = Minutes(10),
-                suggestedCarbsGrams = 45.0,
+                suggestedImi = Minutes(15),
+                suggestedCarbsGrams = 30.0,
                 input = MealInput(
-                    carbsGrams = 0.0,
-                    manualBolus = InsulinAmount(0.8),
+                    carbsGrams = 45.0,
+                    selectedMealType = sampleMealTypes[0],
+                    manualBolus = InsulinAmount(5.3),
+                    mealTimestamp = Timestamp.now().plusMinutes(15),
                 ),
-                mealTypes = emptyList(),
+                mealTypes = sampleMealTypes,
                 projections = BolusProjections(
-                    bg = BgValue.fromMgDl(140),
+                    timestamp = Timestamp.now().plusMinutes(15),
+                    bg = BgValue.fromMgDl(145),
+                    isProjected = true,
+                    netIob = InsulinAmount(1.2),
+                    cob = 25.0,
+                    futureCarbs = 10.0
                 ),
                 targetBg = BgValue.fromMgDl(100),
                 isf = BgDelta.fromMgDl(50),
                 cr = 10.0,
                 calculation = BolusCalculationDetails(
-                    proposedTotal = InsulinAmount(0.8)
+                    mealPart = InsulinAmount(4.5),
+                    bgCorrectionPart = InsulinAmount(0.8),
+                    proposedTotal = InsulinAmount(5.3),
                 ),
                 submissionStatus = SubmissionStatus.NotSubmitted,
                 isMealReminderAllowed = true,
@@ -1098,39 +1127,56 @@ fun MealCorrectionBolusScreenshotHighPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "Default Mode", heightDp = 1050)
-@Preview(showBackground = true, name = "Default Mode - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, heightDp = 1050)
+@Preview(showBackground = true, name = "Loading State")
 @Composable
-fun MealCorrectionBolusDefaultPreview() {
-    val sampleMealTypes = getDefaultMealTypes(LocalContext.current)
+fun MealCorrectionBolusLoadingPreview() {
+    AppPreview {
+        MealCorrectionBolusContent(
+            uiState = MealCorrectionBolusUiState(
+                isLoading = true,
+            ),
+            onCarbsChange = {},
+            onMealTimeChange = {},
+            onApplySuggestedCarbs = {},
+            onApplySuggestedImi = {},
+            onMealTypeChange = {},
+            onManualBolusChange = {},
+            onOpenBolusPlanDialog = {},
+            onCloseBolusPlanDialog = {},
+            onUpdateBolusTime = { _, _ -> },
+            onUpdateBolusAmount = { _, _ -> },
+            onAddDeferredBolus = {},
+            onRemoveDeferredBolus = {},
+            onToggleMealReminder = {},
+            onRefreshProjections = {},
+            onClose = {},
+            onSubmit = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "0 KE Mode")
+@Composable
+fun MealCorrectionBolusZeroKePreview() {
     AppPreview {
         MealCorrectionBolusContent(
             uiState = MealCorrectionBolusUiState(
                 isLoading = false,
-                suggestedImi = Minutes(15),
-                suggestedCarbsGrams = 30.0,
+                suggestedImi = Minutes(10),
+                suggestedCarbsGrams = 45.0,
                 input = MealInput(
-                    carbsGrams = 45.0,
-                    selectedMealType = sampleMealTypes[0],
-                    manualBolus = InsulinAmount(5.3),
-                    mealTimestamp = Timestamp.now().plusMinutes(15),
+                    carbsGrams = 0.0,
+                    manualBolus = InsulinAmount(0.8),
                 ),
-                mealTypes = sampleMealTypes,
+                mealTypes = emptyList(),
                 projections = BolusProjections(
-                    timestamp = Timestamp.now().plusMinutes(15),
-                    bg = BgValue.fromMgDl(145),
-                    isProjected = true,
-                    netIob = InsulinAmount(1.2),
-                    cob = 25.0,
-                    futureCarbs = 10.0
+                    bg = BgValue.fromMgDl(140),
                 ),
                 targetBg = BgValue.fromMgDl(100),
                 isf = BgDelta.fromMgDl(50),
                 cr = 10.0,
                 calculation = BolusCalculationDetails(
-                    mealPart = InsulinAmount(4.5),
-                    bgCorrectionPart = InsulinAmount(0.8),
-                    proposedTotal = InsulinAmount(5.3),
+                    proposedTotal = InsulinAmount(0.8)
                 ),
                 submissionStatus = SubmissionStatus.NotSubmitted,
                 isMealReminderAllowed = true,

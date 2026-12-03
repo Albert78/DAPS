@@ -311,8 +311,12 @@ class MainFeatureNavGraph(
                     title = stringResource(id = R.string.meal_add_screen_title),
                     onNavigateUp = { navViewModel.pop() }
                 ) { treatmentLock ->
+                    val foodLibraryVm: FoodLibraryViewModel = viewModel(
+                        factory = FoodLibraryViewModel.Companion.Factory(registry)
+                    )
                     MealCorrectionBolusScreen(
                         viewModel = vm,
+                        foodLibraryViewModel = foodLibraryVm,
                         treatmentLock = treatmentLock,
                         onNavigateUp = { navViewModel.pop() }
                     )
