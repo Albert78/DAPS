@@ -47,9 +47,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -67,7 +71,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.common.domain.model.food.FoodItem
+import de.dh.daps.common.domain.model.food.FoodSearchManager
 import de.dh.daps.common.domain.model.food.FoodSortOrder
+import de.dh.daps.common.domain.model.therapy.getDefaultFoodItems
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
@@ -316,13 +322,50 @@ fun FoodLibraryContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(uiState.filteredItems, key = { it.id }) { item ->
-                        FoodItemCard(
-                            item = item,
-                            onClick = { onNavigateToEditor(item.id) },
-                            onPhotoClick = { path -> onNavigateToPhotoDetail(item.name, item.portionSize, path) },
-                            onToggleFavorite = { onToggleFavorite(item.id) },
-                            onDelete = { itemToDelete = item }
-                        )
+                        val dismissState = rememberSwipeToDismissBoxState()
+
+                        androidx.compose.runtime.LaunchedEffect(dismissState.targetValue) {
+                            if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                                itemToDelete = item
+                                dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                            }
+                        }
+
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = false,
+                            enableDismissFromEndToStart = true,
+                            backgroundContent = {
+                                val color = if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else {
+                                    Color.Transparent
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CardDefaults.shape)
+                                        .background(color)
+                                        .padding(horizontal = 20.dp),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = stringResource(id = CommonR.string.action_delete),
+                                            tint = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    }
+                                }
+                            }
+                        ) {
+                            FoodItemCard(
+                                item = item,
+                                onClick = { onNavigateToEditor(item.id) },
+                                onPhotoClick = { path -> onNavigateToPhotoDetail(item.name, item.portionSize, path) },
+                                onToggleFavorite = { onToggleFavorite(item.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -360,7 +403,6 @@ fun FoodItemCard(
     onClick: () -> Unit,
     onPhotoClick: (String) -> Unit,
     onToggleFavorite: () -> Unit,
-    onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -463,6 +505,8 @@ fun FoodItemCard(
                                 text = item.category,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -476,15 +520,6 @@ fun FoodItemCard(
                     imageVector = if (item.isFavorite) Icons.Default.Star else Icons.Outlined.StarOutline,
                     contentDescription = stringResource(id = R.string.cd_food_item_favorite),
                     tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            // Delete Icon Button
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(id = CommonR.string.action_delete),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -529,16 +564,25 @@ fun FoodImageThumbnail(
     }
 }
 
-@Preview(showBackground = true, name = "Empty - Light")
-@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Empty - Dark")
+@Preview(showBackground = true, name = "With Items - Light")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With Items - Dark")
 @Composable
-fun FoodLibraryEmptyPreview() {
+fun FoodLibraryWithDataPreview() {
+    val sampleItems = getDefaultFoodItems().mapIndexed { index, item ->
+        item.copy(id = (index + 1).toLong())
+    }
+
     AppPreview {
         FoodLibraryContent(
             uiState = FoodLibraryUiState(
                 isLoading = false,
-                items = emptyList(),
-                filteredItems = emptyList()
+                items = sampleItems,
+                filteredItems = sampleItems,
+                categories = FoodSearchManager.extractCategories(sampleItems),
+                searchQuery = "",
+                selectedCategory = null,
+                onlyFavorites = false,
+                sortOrder = FoodSortOrder.NAME_ASC
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
@@ -553,51 +597,16 @@ fun FoodLibraryEmptyPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "With Items - Light")
-@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With Items - Dark")
+@Preview(showBackground = true, name = "Empty - Light")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Empty - Dark")
 @Composable
-fun FoodLibraryWithDataPreview() {
-    val sampleItems = listOf(
-        FoodItem(
-            id = 1,
-            name = "Apfel",
-            description = "Frischer Apfel",
-            portionSize = "1 Stück (120g)",
-            carbsGrams = 15.0,
-            category = "Obst",
-            isFavorite = true
-        ),
-        FoodItem(
-            id = 2,
-            name = "Vollkornbrot",
-            description = "Roggenvollkornbrot",
-            portionSize = "1 Scheibe (50g)",
-            carbsGrams = 20.0,
-            category = "Brot",
-            isFavorite = false
-        ),
-        FoodItem(
-            id = 3,
-            name = "Spaghetti gekocht",
-            description = "Hartweizengrieß",
-            portionSize = "1 Teller (150g)",
-            carbsGrams = 30.0,
-            category = "Teigwaren",
-            isFavorite = false
-        )
-    )
-
+fun FoodLibraryEmptyPreview() {
     AppPreview {
         FoodLibraryContent(
             uiState = FoodLibraryUiState(
                 isLoading = false,
-                items = sampleItems,
-                filteredItems = sampleItems,
-                categories = listOf("Brot", "Obst", "Teigwaren"),
-                searchQuery = "",
-                selectedCategory = null,
-                onlyFavorites = false,
-                sortOrder = FoodSortOrder.NAME_ASC
+                items = emptyList(),
+                filteredItems = emptyList()
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
