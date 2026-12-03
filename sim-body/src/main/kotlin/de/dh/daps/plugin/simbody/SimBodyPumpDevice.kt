@@ -122,16 +122,16 @@ class SimBodyPumpDevice(
             try {
                 val state = dao.getPumpState()
                 if (state != null) {
-                    _batteryLevel.value = state.batteryLevel
-                    _reservoirLevel.value = InsulinAmount(state.reservoirLevel)
-                    _isOccluded.value = state.isOccluded
-                    _isPrimed.value = state.isPrimed
-                    _hasHardwareError.value = state.hasHardwareError
-                    _isBroken.value = state.isBroken
-                    _isSuspended.value = state.isSuspended
-                    lastBasalDeliveryTimestamp = state.lastBasalDeliveryTimestamp
-                    _tempBasalPercent.value = state.tempBasalPercent
-                    _tempBasalExpiry.value = state.tempBasalExpiry
+                    _batteryLevel.value = state.battery_level
+                    _reservoirLevel.value = InsulinAmount(state.reservoir_level)
+                    _isOccluded.value = state.is_occluded
+                    _isPrimed.value = state.is_primed
+                    _hasHardwareError.value = state.has_hardware_error
+                    _isBroken.value = state.is_broken
+                    _isSuspended.value = state.is_suspended
+                    lastBasalDeliveryTimestamp = state.last_basal_delivery_timestamp
+                    _tempBasalPercent.value = state.temp_basal_percent
+                    _tempBasalExpiry.value = state.temp_basal_expiry
                 } else {
                     _batteryLevel.value = 1.0
                     _reservoirLevel.value = InsulinAmount(300.0)
@@ -151,7 +151,7 @@ class SimBodyPumpDevice(
                         id = it.id.toString(),
                         timestamp = it.timestamp,
                         amount = it.amount,
-                        category = if (it.deliveryType == PumpDeliveryType.Bolus) InsulinCategory.Bolus else InsulinCategory.Basal
+                        category = if (it.delivery_type == PumpDeliveryType.Bolus) InsulinCategory.Bolus else InsulinCategory.Basal
                     )
                 }
                 _history.clear()
@@ -167,16 +167,16 @@ class SimBodyPumpDevice(
         scope.launch {
             dao.updatePumpState(
                 PumpStateEntity(
-                    batteryLevel = _batteryLevel.value,
-                    reservoirLevel = _reservoirLevel.value.iu,
-                    isOccluded = _isOccluded.value,
-                    isPrimed = _isPrimed.value,
-                    hasHardwareError = _hasHardwareError.value,
-                    isBroken = _isBroken.value,
-                    isSuspended = _isSuspended.value,
-                    lastBasalDeliveryTimestamp = lastBasalDeliveryTimestamp ?: Timestamp.now(),
-                    tempBasalPercent = _tempBasalPercent.value,
-                    tempBasalExpiry = _tempBasalExpiry.value
+                    battery_level = _batteryLevel.value,
+                    reservoir_level = _reservoirLevel.value.iu,
+                    is_occluded = _isOccluded.value,
+                    is_primed = _isPrimed.value,
+                    has_hardware_error = _hasHardwareError.value,
+                    is_broken = _isBroken.value,
+                    is_suspended = _isSuspended.value,
+                    last_basal_delivery_timestamp = lastBasalDeliveryTimestamp ?: Timestamp.now(),
+                    temp_basal_percent = _tempBasalPercent.value,
+                    temp_basal_expiry = _tempBasalExpiry.value
                 )
             )
         }
@@ -315,7 +315,7 @@ class SimBodyPumpDevice(
                 val dbId = dao.insertHistoryEntry(PumpHistoryEntity(
                     timestamp = entry.timestamp,
                     amount = entry.amount,
-                    deliveryType = type
+                    delivery_type = type
                 ))
                 val index = _history.indexOf(entry)
                 if (index != -1) {
@@ -548,7 +548,7 @@ class SimBodyPumpDevice(
                     PumpHistoryEntity(
                         timestamp = entry.timestamp,
                         amount = entry.amount,
-                        deliveryType = PumpDeliveryType.Bolus
+                        delivery_type = PumpDeliveryType.Bolus
                     )
                 )
                 val index = _history.indexOf(entry)

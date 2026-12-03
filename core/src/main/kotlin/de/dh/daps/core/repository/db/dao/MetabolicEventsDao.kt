@@ -64,10 +64,10 @@ interface MetabolicEventsDao {
     @Update
     suspend fun updateMeal(meal: MealEntity)
 
-    @Query("UPDATE meal SET administeredInsulinAmount = administeredInsulinAmount + :amount WHERE id = :mealId")
+    @Query("UPDATE meal SET administered_insulin_amount = administered_insulin_amount + :amount WHERE id = :mealId")
     suspend fun addAdministeredInsulinToMeal(mealId: Long, amount: Double)
 
-    @Query("UPDATE meal SET administeredInsulinAmount = :amount WHERE id = :mealId")
+    @Query("UPDATE meal SET administered_insulin_amount = :amount WHERE id = :mealId")
     suspend fun setAdministeredInsulinAmount(mealId: Long, amount: Double)
 
     @Query("DELETE FROM meal where id = :mealId")

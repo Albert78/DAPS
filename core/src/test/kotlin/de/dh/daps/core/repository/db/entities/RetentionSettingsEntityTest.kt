@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RetentionSettingsEntityTest {
-
     @Test
     fun `toModel and toEntity conversions preserve retention option values`() {
         val model = RetentionPolicySettings(
@@ -20,11 +19,11 @@ class RetentionSettingsEntityTest {
 
         val entity = model.toEntity(id = 42L)
         assertEquals(42L, entity.id)
-        assertEquals(RetentionOption.DAYS_14, entity.glucoseReadings)
-        assertEquals(RetentionOption.DAYS_180, entity.therapyHistory)
-        assertEquals(RetentionOption.DAYS_14, entity.deviceHardwareLogs)
+        assertEquals(RetentionOption.DAYS_14, entity.glucose_readings)
+        assertEquals(RetentionOption.DAYS_180, entity.therapy_history)
+        assertEquals(RetentionOption.DAYS_14, entity.device_hardware_logs)
         assertEquals(RetentionOption.DAYS_7, entity.reminders)
-        assertEquals(RetentionOption.DAY_1, entity.systemMetrics)
+        assertEquals(RetentionOption.DAY_1, entity.system_metrics)
         assertEquals(RetentionOption.UNLIMITED, entity.other)
 
         val convertedBackModel = entity.toModel()

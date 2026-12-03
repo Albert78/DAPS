@@ -559,9 +559,9 @@ class OmnipodDashPump(
 
             val points = entities.map { entity ->
                 OmnipodInsulinHistoryPoint(
-                    timestamp = Timestamp(entity.timestampMs),
-                    amount = InsulinAmount(entity.unitsDelivered),
-                    category = when (entity.eventType) {
+                    timestamp = Timestamp(entity.timestamp_ms),
+                    amount = InsulinAmount(entity.units_delivered),
+                    category = when (entity.event_type) {
                         OmnipodHistoryEventType.BOLUS,
                         OmnipodHistoryEventType.CANCEL_BOLUS,
                         OmnipodHistoryEventType.STOP_BOLUS,
@@ -879,10 +879,10 @@ class OmnipodDashPump(
     private suspend fun logEvent(eventType: OmnipodHistoryEventType, detailText: String, units: Double) {
         db?.historyDao()?.insertEvent(
             OmnipodHistoryEntity(
-                timestampMs = System.currentTimeMillis(),
-                eventType = eventType,
-                detailText = detailText,
-                unitsDelivered = units
+                timestamp_ms = System.currentTimeMillis(),
+                event_type = eventType,
+                detail_text = detailText,
+                units_delivered = units
             )
         )
     }

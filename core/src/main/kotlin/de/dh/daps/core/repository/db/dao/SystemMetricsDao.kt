@@ -38,9 +38,9 @@ interface SystemMetricsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTickMetric(metric: TickMetricEntity): Long
 
-    @Query("DELETE FROM wakeup_metrics WHERE scheduledTime < :timestamp")
+    @Query("DELETE FROM wakeup_metrics WHERE scheduled_time < :timestamp")
     suspend fun pruneWakeupMetricsOlderThan(timestamp: Long)
 
-    @Query("DELETE FROM tick_metrics WHERE startTime < :timestamp")
+    @Query("DELETE FROM tick_metrics WHERE start_time < :timestamp")
     suspend fun pruneTickMetricsOlderThan(timestamp: Long)
 }

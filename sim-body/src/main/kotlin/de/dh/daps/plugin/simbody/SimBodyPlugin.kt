@@ -96,28 +96,28 @@ class SimBodyPlugin(
 
         val simulationState = simBodyDao.getSimulationState()?.let {
             SimulationStateBackupDto(
-                lastSimulationTimestampMs = it.lastSimulationTimestamp.ms,
-                exerciseIntensity = it.exerciseIntensity,
-                stressLevel = it.stressLevel,
-                illnessFactor = it.illnessFactor,
-                isSensorEnabled = it.isSensorEnabled,
-                sensorNoiseFactor = it.sensorNoiseFactor,
-                sensorDrift = it.sensorDrift
+                lastSimulationTimestampMs = it.last_simulation_timestamp.ms,
+                exerciseIntensity = it.exercise_intensity,
+                stressLevel = it.stress_level,
+                illnessFactor = it.illness_factor,
+                isSensorEnabled = it.is_sensor_enabled,
+                sensorNoiseFactor = it.sensor_noise_factor,
+                sensorDrift = it.sensor_drift
             )
         }
 
         val pumpState = pumpDao.getPumpState()?.let {
             PumpStateBackupDto(
-                batteryLevel = it.batteryLevel,
-                reservoirLevel = it.reservoirLevel,
-                isOccluded = it.isOccluded,
-                isPrimed = it.isPrimed,
-                hasHardwareError = it.hasHardwareError,
-                isBroken = it.isBroken,
-                isSuspended = it.isSuspended,
-                lastBasalDeliveryTimestampMs = it.lastBasalDeliveryTimestamp.ms,
-                tempBasalPercent = it.tempBasalPercent,
-                tempBasalExpiryMs = it.tempBasalExpiry?.ms
+                batteryLevel = it.battery_level,
+                reservoirLevel = it.reservoir_level,
+                isOccluded = it.is_occluded,
+                isPrimed = it.is_primed,
+                hasHardwareError = it.has_hardware_error,
+                isBroken = it.is_broken,
+                isSuspended = it.is_suspended,
+                lastBasalDeliveryTimestampMs = it.last_basal_delivery_timestamp.ms,
+                tempBasalPercent = it.temp_basal_percent,
+                tempBasalExpiryMs = it.temp_basal_expiry?.ms
             )
         }
 
@@ -126,10 +126,10 @@ class SimBodyPlugin(
                 BodyProfileBackupDto(
                     id = it.id,
                     name = it.name,
-                    isfBlocks = it.isfBlocks,
-                    crBlocks = it.crBlocks,
-                    liverGlucoseOutputBlocks = it.liverGlucoseOutputBlocks,
-                    isActive = it.isActive
+                    isfBlocks = it.isf_blocks,
+                    crBlocks = it.cr_blocks,
+                    liverGlucoseOutputBlocks = it.liver_glucose_output_blocks,
+                    isActive = it.is_active
                 )
             )
         } ?: emptyList()
@@ -138,12 +138,12 @@ class SimBodyPlugin(
             simBodyDao.getHistorySince(Timestamp(0)).map {
                 SimHistoryBackupDto(
                     timestampMs = it.timestamp.ms,
-                    bgMgDl = it.bgMgDl,
-                    carbImpact = it.carbImpact,
-                    insulinImpact = it.insulinImpact,
-                    endogenousImpact = it.endogenousImpact,
-                    exerciseImpact = it.exerciseImpact,
-                    stressImpact = it.stressImpact
+                    bgMgDl = it.bg_mg_dl,
+                    carbImpact = it.carb_impact,
+                    insulinImpact = it.insulin_impact,
+                    endogenousImpact = it.endogenous_impact,
+                    exerciseImpact = it.exercise_impact,
+                    stressImpact = it.stress_impact
                 )
             }
         } else emptyList()
@@ -155,8 +155,8 @@ class SimBodyPlugin(
                     type = it.type,
                     timestampMs = it.timestamp.ms,
                     amountIu = it.amount.iu,
-                    detailId = it.detailId,
-                    insulinOriginName = it.insulinOrigin?.name
+                    detailId = it.detail_id,
+                    insulinOriginName = it.insulin_origin?.name
                 )
             }
         } else emptyList()
@@ -167,7 +167,7 @@ class SimBodyPlugin(
                     id = it.id,
                     timestampMs = it.timestamp.ms,
                     amountIu = it.amount.iu,
-                    deliveryTypeName = it.deliveryType.name
+                    deliveryTypeName = it.delivery_type.name
                 )
             }
         } else emptyList()
@@ -202,13 +202,13 @@ class SimBodyPlugin(
                 database.impactDao().updateSimulationState(
                     SimulationStateEntity(
                         id = 0,
-                        lastSimulationTimestamp = Timestamp(state.lastSimulationTimestampMs),
-                        exerciseIntensity = state.exerciseIntensity,
-                        stressLevel = state.stressLevel,
-                        illnessFactor = state.illnessFactor,
-                        isSensorEnabled = state.isSensorEnabled,
-                        sensorNoiseFactor = state.sensorNoiseFactor,
-                        sensorDrift = state.sensorDrift
+                        last_simulation_timestamp = Timestamp(state.lastSimulationTimestampMs),
+                        exercise_intensity = state.exerciseIntensity,
+                        stress_level = state.stressLevel,
+                        illness_factor = state.illnessFactor,
+                        is_sensor_enabled = state.isSensorEnabled,
+                        sensor_noise_factor = state.sensorNoiseFactor,
+                        sensor_drift = state.sensorDrift
                     )
                 )
             }
@@ -217,16 +217,16 @@ class SimBodyPlugin(
                 database.pumpDao().updatePumpState(
                     PumpStateEntity(
                         id = 0,
-                        batteryLevel = state.batteryLevel,
-                        reservoirLevel = state.reservoirLevel,
-                        isOccluded = state.isOccluded,
-                        isPrimed = state.isPrimed,
-                        hasHardwareError = state.hasHardwareError,
-                        isBroken = state.isBroken,
-                        isSuspended = state.isSuspended,
-                        lastBasalDeliveryTimestamp = Timestamp(state.lastBasalDeliveryTimestampMs),
-                        tempBasalPercent = state.tempBasalPercent,
-                        tempBasalExpiry = state.tempBasalExpiryMs?.let { Timestamp(it) }
+                        battery_level = state.batteryLevel,
+                        reservoir_level = state.reservoirLevel,
+                        is_occluded = state.isOccluded,
+                        is_primed = state.isPrimed,
+                        has_hardware_error = state.hasHardwareError,
+                        is_broken = state.isBroken,
+                        is_suspended = state.isSuspended,
+                        last_basal_delivery_timestamp = Timestamp(state.lastBasalDeliveryTimestampMs),
+                        temp_basal_percent = state.tempBasalPercent,
+                        temp_basal_expiry = state.tempBasalExpiryMs?.let { Timestamp(it) }
                     )
                 )
             }
@@ -236,10 +236,10 @@ class SimBodyPlugin(
                     BodyProfileEntity(
                         id = profile.id,
                         name = profile.name,
-                        isfBlocks = profile.isfBlocks,
-                        crBlocks = profile.crBlocks,
-                        liverGlucoseOutputBlocks = profile.liverGlucoseOutputBlocks,
-                        isActive = profile.isActive
+                        isf_blocks = profile.isfBlocks,
+                        cr_blocks = profile.crBlocks,
+                        liver_glucose_output_blocks = profile.liverGlucoseOutputBlocks,
+                        is_active = profile.isActive
                     )
                 )
             }
@@ -249,12 +249,12 @@ class SimBodyPlugin(
                     database.impactDao().insertHistory(
                         SimHistoryEntity(
                             timestamp = Timestamp(history.timestampMs),
-                            bgMgDl = history.bgMgDl,
-                            carbImpact = history.carbImpact,
-                            insulinImpact = history.insulinImpact,
-                            endogenousImpact = history.endogenousImpact,
-                            exerciseImpact = history.exerciseImpact,
-                            stressImpact = history.stressImpact
+                            bg_mg_dl = history.bgMgDl,
+                            carb_impact = history.carbImpact,
+                            insulin_impact = history.insulinImpact,
+                            endogenous_impact = history.endogenousImpact,
+                            exercise_impact = history.exerciseImpact,
+                            stress_impact = history.stressImpact
                         )
                     )
                 }
@@ -266,8 +266,8 @@ class SimBodyPlugin(
                             type = event.type,
                             timestamp = Timestamp(event.timestampMs),
                             amount = InsulinAmount(event.amountIu),
-                            detailId = event.detailId,
-                            insulinOrigin = event.insulinOriginName?.let { runCatching { InsulinOrigin.valueOf(it) }.getOrNull() }
+                            detail_id = event.detailId,
+                            insulin_origin = event.insulinOriginName?.let { runCatching { InsulinOrigin.valueOf(it) }.getOrNull() }
                         )
                     )
                 }
@@ -278,7 +278,7 @@ class SimBodyPlugin(
                             id = history.id,
                             timestamp = Timestamp(history.timestampMs),
                             amount = InsulinAmount(history.amountIu),
-                            deliveryType = PumpDeliveryType.valueOf(history.deliveryTypeName)
+                            delivery_type = PumpDeliveryType.valueOf(history.deliveryTypeName)
                         )
                     )
                 }

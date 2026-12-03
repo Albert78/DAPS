@@ -7,8 +7,8 @@ import androidx.room.PrimaryKey
 data class OmnipodHistoryEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val timestampMs: Long,
-    val eventType: OmnipodHistoryEventType,
-    val detailText: String,
-    val unitsDelivered: Double
+    val timestamp_ms: Long,
+    val event_type: OmnipodHistoryEventType,
+    val detail_text: String,
+    val units_delivered: Double
 )

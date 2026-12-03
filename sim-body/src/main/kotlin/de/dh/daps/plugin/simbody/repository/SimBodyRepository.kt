@@ -1,8 +1,8 @@
 package de.dh.daps.plugin.simbody.repository
 
+import de.dh.daps.common.domain.model.data.Block
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
-import de.dh.daps.common.domain.model.data.Block
 import de.dh.daps.plugin.simbody.model.BodyProfile
 import de.dh.daps.plugin.simbody.repository.db.BodyProfileEntity
 import de.dh.daps.plugin.simbody.repository.db.SimBodyDao
@@ -11,7 +11,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class SimBodyRepository(private val simBodyDao: SimBodyDao) {
-
     suspend fun getSimulationState() = simBodyDao.getSimulationState()
 
     suspend fun updateSimulationState(
@@ -22,10 +21,10 @@ class SimBodyRepository(private val simBodyDao: SimBodyDao) {
     ) {
         simBodyDao.updateSimulationState(
             SimulationStateEntity(
-                lastSimulationTimestamp = lastSimulationTimestamp,
-                exerciseIntensity = exerciseIntensity,
-                stressLevel = stressLevel,
-                illnessFactor = illnessFactor
+                last_simulation_timestamp = lastSimulationTimestamp,
+                exercise_intensity = exerciseIntensity,
+                stress_level = stressLevel,
+                illness_factor = illnessFactor
             )
         )
     }
@@ -33,9 +32,9 @@ class SimBodyRepository(private val simBodyDao: SimBodyDao) {
     suspend fun getActiveBodyProfile(): BodyProfile? {
         val entity = simBodyDao.getActiveBodyProfile() ?: return null
         return BodyProfile(
-            crBlocks = parseBlocks(entity.crBlocks),
-            isfBlocks = parseBlocks(entity.isfBlocks),
-            liverGlucoseOutputBlocks = parseBlocks(entity.liverGlucoseOutputBlocks)
+            crBlocks = parseBlocks(entity.cr_blocks),
+            isfBlocks = parseBlocks(entity.isf_blocks),
+            liverGlucoseOutputBlocks = parseBlocks(entity.liver_glucose_output_blocks)
         )
     }
 
@@ -67,10 +66,10 @@ class SimBodyRepository(private val simBodyDao: SimBodyDao) {
         simBodyDao.insertBodyProfile(
             BodyProfileEntity(
                 name = name,
-                crBlocks = blocksToJson(profile.crBlocks),
-                isfBlocks = blocksToJson(profile.isfBlocks),
-                liverGlucoseOutputBlocks = blocksToJson(profile.liverGlucoseOutputBlocks),
-                isActive = isActive
+                cr_blocks = blocksToJson(profile.crBlocks),
+                isf_blocks = blocksToJson(profile.isfBlocks),
+                liver_glucose_output_blocks = blocksToJson(profile.liverGlucoseOutputBlocks),
+                is_active = isActive
             )
         )
     }

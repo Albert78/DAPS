@@ -11,16 +11,16 @@ interface OmnipodHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEvent(event: OmnipodHistoryEntity)
 
-    @Query("SELECT * FROM omnipod_history ORDER BY timestampMs DESC")
+    @Query("SELECT * FROM omnipod_history ORDER BY timestamp_ms DESC")
     fun getAllEvents(): Flow<List<OmnipodHistoryEntity>>
 
-    @Query("SELECT * FROM omnipod_history ORDER BY timestampMs DESC LIMIT :limit")
+    @Query("SELECT * FROM omnipod_history ORDER BY timestamp_ms DESC LIMIT :limit")
     suspend fun getRecentEvents(limit: Int): List<OmnipodHistoryEntity>
 
-    @Query("SELECT * FROM omnipod_history WHERE timestampMs >= :sinceMs ORDER BY timestampMs ASC")
+    @Query("SELECT * FROM omnipod_history WHERE timestamp_ms >= :sinceMs ORDER BY timestamp_ms ASC")
     suspend fun getEventsSince(sinceMs: Long): List<OmnipodHistoryEntity>
 
-    @Query("DELETE FROM omnipod_history WHERE timestampMs < :beforeMs")
+    @Query("DELETE FROM omnipod_history WHERE timestamp_ms < :beforeMs")
     suspend fun deleteEventsOlderThan(beforeMs: Long)
 
     @Query("DELETE FROM omnipod_history")

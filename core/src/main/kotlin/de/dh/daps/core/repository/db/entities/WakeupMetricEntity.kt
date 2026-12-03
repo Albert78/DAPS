@@ -10,9 +10,9 @@ data class WakeupMetricEntity(
     @PrimaryKey(autoGenerate = true)
     var id: Long = ID_UNDEFINED,
     val tag: String,
-    val wakeupId: Int?,
-    val scheduledTime: Timestamp,
-    val dispatchTime: Timestamp,
-    val onWakeupStartTime: Timestamp?,
-    val onWakeupEndTime: Timestamp?
+    val wakeup_id: Int?,
+    val scheduled_time: Timestamp,
+    val dispatch_time: Timestamp,
+    val on_wakeup_start_time: Timestamp?,
+    val on_wakeup_end_time: Timestamp?
 )

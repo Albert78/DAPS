@@ -50,10 +50,10 @@ class OmnipodDashActivationManager(
     private suspend fun logEvent(eventType: OmnipodHistoryEventType, detailText: String, units: Double) {
         historyDao.insertEvent(
             OmnipodHistoryEntity(
-                timestampMs = System.currentTimeMillis(),
-                eventType = eventType,
-                detailText = detailText,
-                unitsDelivered = units
+                timestamp_ms = System.currentTimeMillis(),
+                event_type = eventType,
+                detail_text = detailText,
+                units_delivered = units
             )
         )
     }

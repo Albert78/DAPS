@@ -196,11 +196,11 @@ class BodyModel(
         // Try to find the value closest to the target time
         val delayedEntry = dao.getHistoryNear(targetTimestamp)
         if (delayedEntry != null) {
-            return delayedEntry.bgMgDl
+            return delayedEntry.bg_mg_dl
         }
 
         // Fallback: earliest available value or current blood glucose
-        return dao.getEarliestHistoryEntry()?.bgMgDl ?: bloodGlucose
+        return dao.getEarliestHistoryEntry()?.bg_mg_dl ?: bloodGlucose
     }
 
     private val _lastSimulationTimestamp = MutableStateFlow(Timestamp.now())
@@ -221,12 +221,12 @@ class BodyModel(
                 // Load simulation state (UI settings)
                 val state = dao.getSimulationState()
                 if (state != null) {
-                    _lastSimulationTimestamp.value = state.lastSimulationTimestamp
-                    _exerciseIntensity.value = state.exerciseIntensity
-                    _stressLevel.value = state.stressLevel
-                    _illnessFactor.value = state.illnessFactor
-                    _isSensorEnabled.value = state.isSensorEnabled
-                    _sensorNoiseFactor.value = state.sensorNoiseFactor
+                    _lastSimulationTimestamp.value = state.last_simulation_timestamp
+                    _exerciseIntensity.value = state.exercise_intensity
+                    _stressLevel.value = state.stress_level
+                    _illnessFactor.value = state.illness_factor
+                    _isSensorEnabled.value = state.is_sensor_enabled
+                    _sensorNoiseFactor.value = state.sensor_noise_factor
                 } else {
                     // First run or reset defaults
                     // Set last simulation timestamp to 5 minutes ago so heartbeat triggers immediately on start
@@ -241,7 +241,7 @@ class BodyModel(
                 // Load latest BG from history
                 val latestHistory = dao.getLatestHistoryEntry()
                 if (latestHistory != null) {
-                    _bloodGlucose.value = latestHistory.bgMgDl
+                    _bloodGlucose.value = latestHistory.bg_mg_dl
                 } else {
                     _bloodGlucose.value = 120.0
                 }
@@ -250,9 +250,9 @@ class BodyModel(
                 val activeEntity = dao.getActiveBodyProfile()
                 if (activeEntity != null) {
                     activeProfile = BodyProfile(
-                        crBlocks = parseBlocks(activeEntity.crBlocks),
-                        isfBlocks = parseBlocks(activeEntity.isfBlocks),
-                        liverGlucoseOutputBlocks = parseBlocks(activeEntity.liverGlucoseOutputBlocks)
+                        crBlocks = parseBlocks(activeEntity.cr_blocks),
+                        isfBlocks = parseBlocks(activeEntity.isf_blocks),
+                        liverGlucoseOutputBlocks = parseBlocks(activeEntity.liver_glucose_output_blocks)
                     )
                 } else {
                     activeProfile = initialProfile
@@ -267,7 +267,7 @@ class BodyModel(
                     MealEntry(
                         timestamp = event.timestamp,
                         carbGrams = event.amount.iu,
-                        mealType = if (event.detailId == defaultMealType.id) defaultMealType else defaultMealType
+                        mealType = if (event.detail_id == defaultMealType.id) defaultMealType else defaultMealType
                     )
                 }
                 meals.clear()
@@ -288,11 +288,11 @@ class BodyModel(
                 // Load impact history from unified history table
                 val history = dao.getHistorySince(threshold).map { entity ->
                     Impacts(
-                        carbImpact = entity.carbImpact,
-                        insulinImpact = entity.insulinImpact,
-                        endogenousImpact = entity.endogenousImpact,
-                        exerciseImpact = entity.exerciseImpact,
-                        stressImpact = entity.stressImpact,
+                        carbImpact = entity.carb_impact,
+                        insulinImpact = entity.insulin_impact,
+                        endogenousImpact = entity.endogenous_impact,
+                        exerciseImpact = entity.exercise_impact,
+                        stressImpact = entity.stress_impact,
                         currentTimestamp = entity.timestamp
                     )
                 }
@@ -326,12 +326,12 @@ class BodyModel(
         scope.launch {
             dao.updateSimulationState(
                 SimulationStateEntity(
-                    lastSimulationTimestamp = lastSimulationTimestamp,
-                    exerciseIntensity = exerciseIntensity,
-                    stressLevel = stressLevel,
-                    illnessFactor = illnessFactor,
-                    isSensorEnabled = isSensorEnabled,
-                    sensorNoiseFactor = sensorNoiseFactor
+                    last_simulation_timestamp = lastSimulationTimestamp,
+                    exercise_intensity = exerciseIntensity,
+                    stress_level = stressLevel,
+                    illness_factor = illnessFactor,
+                    is_sensor_enabled = isSensorEnabled,
+                    sensor_noise_factor = sensorNoiseFactor
                 )
             )
         }
@@ -350,12 +350,12 @@ class BodyModel(
         dao.insertHistory(
             SimHistoryEntity(
                 timestamp = timestamp,
-                bgMgDl = bg,
-                carbImpact = carbImpact,
-                insulinImpact = insulinImpact,
-                endogenousImpact = endogenousImpact,
-                exerciseImpact = exerciseImpact,
-                stressImpact = stressImpact
+                bg_mg_dl = bg,
+                carb_impact = carbImpact,
+                insulin_impact = insulinImpact,
+                endogenous_impact = endogenousImpact,
+                exercise_impact = exerciseImpact,
+                stress_impact = stressImpact
             )
         )
     }
@@ -437,7 +437,7 @@ class BodyModel(
                         type = "MEAL",
                         timestamp = entry.timestamp,
                         amount = InsulinAmount(entry.carbGrams),
-                        detailId = entry.mealType.id
+                        detail_id = entry.mealType.id
                     )
                 )
             }
@@ -470,8 +470,8 @@ class BodyModel(
                         type = "BOLUS",
                         timestamp = entry.timestamp,
                         amount = entry.amount,
-                        detailId = insulinType.id,
-                        insulinOrigin = InsulinOrigin.Pump
+                        detail_id = insulinType.id,
+                        insulin_origin = InsulinOrigin.Pump
                     )
                 )
             }

@@ -16,13 +16,13 @@ fun AlertProfileEntity.toModel(): AlertProfile {
     return AlertProfile(
         id = id,
         name = name,
-        isDefault = isDefault,
-        alarmDefaults = parseAlarmDefaults(alarmDefaultsJson),
-        alarmOverrides = parseAlarmOverrides(alarmOverridesJson),
-        recommendationDefault = parseAlertSignalConfig(recommendationDefaultJson),
-        recommendationOverrides = parseRecommendationOverrides(recommendationOverridesJson),
-        reminderDefault = parseAlertSignalConfig(reminderDefaultJson),
-        reminderOverrides = parseReminderOverrides(reminderOverridesJson)
+        isDefault = is_default,
+        alarmDefaults = parseAlarmDefaults(alarm_defaults_json),
+        alarmOverrides = parseAlarmOverrides(alarm_overrides_json),
+        recommendationDefault = parseAlertSignalConfig(recommendation_default_json),
+        recommendationOverrides = parseRecommendationOverrides(recommendation_overrides_json),
+        reminderDefault = parseAlertSignalConfig(reminder_default_json),
+        reminderOverrides = parseReminderOverrides(reminder_overrides_json)
     )
 }
 
@@ -30,14 +30,14 @@ fun AlertProfile.toEntity(isActive: Boolean = false): AlertProfileEntity {
     return AlertProfileEntity(
         id = id,
         name = name,
-        isDefault = isDefault,
-        isActive = isActive,
-        alarmDefaultsJson = alarmDefaultsToJson(alarmDefaults),
-        alarmOverridesJson = alarmOverridesToJson(alarmOverrides),
-        recommendationDefaultJson = recommendationDefault.toJson().toString(),
-        recommendationOverridesJson = recommendationOverridesToJson(recommendationOverrides),
-        reminderDefaultJson = reminderDefault.toJson().toString(),
-        reminderOverridesJson = reminderOverridesToJson(reminderOverrides)
+        is_default = isDefault,
+        is_active = isActive,
+        alarm_defaults_json = alarmDefaultsToJson(alarmDefaults),
+        alarm_overrides_json = alarmOverridesToJson(alarmOverrides),
+        recommendation_default_json = recommendationDefault.toJson().toString(),
+        recommendation_overrides_json = recommendationOverridesToJson(recommendationOverrides),
+        reminder_default_json = reminderDefault.toJson().toString(),
+        reminder_overrides_json = reminderOverridesToJson(reminderOverrides)
     )
 }
 

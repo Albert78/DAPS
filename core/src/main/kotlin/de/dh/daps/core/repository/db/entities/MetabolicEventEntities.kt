@@ -1,6 +1,5 @@
 package de.dh.daps.core.repository.db.entities
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -23,8 +22,7 @@ data class MealTypeEntity(
     val symbol: String? = null,
     val curve_components: String,
     val cat: Minutes,
-    @ColumnInfo(name = "favorite_sort_order")
-    val favoriteSortOrder: Int? = null
+    val favorite_sort_order: Int? = null
 )
 
 @Entity(
@@ -44,9 +42,9 @@ data class MealEntity(
     var id: Long = ID_UNDEFINED,
     val meal_type_id: String,
     val timestamp: Timestamp,
-    val carbGrams: Double,
+    val carb_grams: Double,
     val description: String = "",
-    val administeredInsulinAmount: InsulinAmount = InsulinAmount.ZERO
+    val administered_insulin_amount: InsulinAmount = InsulinAmount.ZERO
 )
 
 @Entity(

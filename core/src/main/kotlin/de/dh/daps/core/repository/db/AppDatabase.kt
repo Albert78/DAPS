@@ -79,6 +79,46 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Table: meal
+        db.execSQL("ALTER TABLE `meal` RENAME COLUMN `carbGrams` TO `carb_grams`")
+        db.execSQL("ALTER TABLE `meal` RENAME COLUMN `administeredInsulinAmount` TO `administered_insulin_amount`")
+
+        // Table: core_insights
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `bgOriginal` TO `bg_original`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `bgFiltered` TO `bg_filtered`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `deviationPerTick` TO `deviation_per_tick`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `futureActiveInsulin` TO `future_active_insulin`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `futureActiveCarbs` TO `future_active_carbs`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `predictedBgAtCorrection` TO `predicted_bg_at_correction`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `targetBg` TO `target_bg`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `actionBolus` TO `action_bolus`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `actionTempBasalPercent` TO `action_temp_basal_percent`")
+        db.execSQL("ALTER TABLE `core_insights` RENAME COLUMN `actionTempBasalDuration` TO `action_temp_basal_duration`")
+
+        // Table: wakeup_metrics
+        db.execSQL("ALTER TABLE `wakeup_metrics` RENAME COLUMN `wakeupId` TO `wakeup_id`")
+        db.execSQL("ALTER TABLE `wakeup_metrics` RENAME COLUMN `scheduledTime` TO `scheduled_time`")
+        db.execSQL("ALTER TABLE `wakeup_metrics` RENAME COLUMN `dispatchTime` TO `dispatch_time`")
+        db.execSQL("ALTER TABLE `wakeup_metrics` RENAME COLUMN `onWakeupStartTime` TO `on_wakeup_start_time`")
+        db.execSQL("ALTER TABLE `wakeup_metrics` RENAME COLUMN `onWakeupEndTime` TO `on_wakeup_end_time`")
+
+        // Table: tick_metrics
+        db.execSQL("ALTER TABLE `tick_metrics` RENAME COLUMN `handlerName` TO `handler_name`")
+        db.execSQL("ALTER TABLE `tick_metrics` RENAME COLUMN `startTime` TO `start_time`")
+        db.execSQL("ALTER TABLE `tick_metrics` RENAME COLUMN `endTime` TO `end_time`")
+
+        // Table: retention_settings
+        db.execSQL("ALTER TABLE `retention_settings` RENAME COLUMN `glucoseReadings` TO `glucose_readings`")
+        db.execSQL("ALTER TABLE `retention_settings` RENAME COLUMN `therapyHistory` TO `therapy_history`")
+        db.execSQL("ALTER TABLE `retention_settings` RENAME COLUMN `deviceHardwareLogs` TO `device_hardware_logs`")
+        db.execSQL("ALTER TABLE `retention_settings` RENAME COLUMN `reminders` TO `reminders`")
+        db.execSQL("ALTER TABLE `retention_settings` RENAME COLUMN `systemMetrics` TO `system_metrics`")
+        db.execSQL("ALTER TABLE `retention_settings` RENAME COLUMN `other` TO `other`")
+    }
+}
+
 @Database(entities = [
     // Providers
     SensorTypeEntity::class,
@@ -105,7 +145,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     WakeupMetricEntity::class,
     TickMetricEntity::class,
     RetentionSettingsEntity::class
-], version = 5)
+], version = 6)
 @TypeConverters(
     DbTypeConverters::class
 )
@@ -121,7 +161,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
 
     companion object {
-        const val CURRENT_DATABASE_VERSION = "5.0"
+        const val CURRENT_DATABASE_VERSION = "6.0"
         private const val DATABASE_NAME = "ApsDatabase.db"
         private const val LOG_DB_STATEMENTS = false
 
@@ -137,7 +177,7 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
                     if (LOG_DB_STATEMENTS) {
                         dbBuilder.setQueryCallback({ sqlQuery, bindArgs ->

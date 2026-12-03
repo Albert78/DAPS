@@ -39,7 +39,7 @@ fun MealType.toEntity() = MealTypeEntity(
     symbol = this.symbol,
     curve_components = carbCurveComponentListToString(this.components),
     cat = this.cat,
-    favoriteSortOrder = this.favoriteSortOrder
+    favorite_sort_order = this.favoriteSortOrder
 )
 
 fun MealTypeEntity.toModel() = MealType(
@@ -48,25 +48,25 @@ fun MealTypeEntity.toModel() = MealType(
     symbol = this.symbol,
     components = stringToCarbCurveComponentList(this.curve_components),
     cat = this.cat,
-    favoriteSortOrder = this.favoriteSortOrder
+    favoriteSortOrder = this.favorite_sort_order
 )
 
 fun MealEntry.toEntity() = MealEntity(
     id = this.id,
     meal_type_id = this.mealType.id,
     timestamp = this.timestamp,
-    carbGrams = this.carbGrams,
+    carb_grams = this.carbGrams,
     description = this.description,
-    administeredInsulinAmount = this.administeredInsulinAmount
+    administered_insulin_amount = this.administeredInsulinAmount
 )
 
 fun MealEntity.toModel(type: MealType) = MealEntry(
     id = this.id,
     timestamp = this.timestamp,
-    carbGrams = this.carbGrams,
+    carbGrams = this.carb_grams,
     mealType = type,
     description = this.description,
-    administeredInsulinAmount = this.administeredInsulinAmount
+    administeredInsulinAmount = this.administered_insulin_amount
 )
 
 // Insulin Converters

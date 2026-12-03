@@ -158,10 +158,10 @@ class OmnipodDashInsulinPumpDriver : InsulinPumpDriver, Plugin {
             try {
                 OmnipodHistoryDatabase.getInstance(ctx).historyDao().insertEvent(
                     OmnipodHistoryEntity(
-                        timestampMs = System.currentTimeMillis(),
-                        eventType = OmnipodHistoryEventType.POD_DEACTIVATED,
-                        detailText = "Pod deactivated",
-                        unitsDelivered = 0.0
+                        timestamp_ms = System.currentTimeMillis(),
+                        event_type = OmnipodHistoryEventType.POD_DEACTIVATED,
+                        detail_text = "Pod deactivated",
+                        units_delivered = 0.0
                     )
                 )
             } catch (_: Exception) {}

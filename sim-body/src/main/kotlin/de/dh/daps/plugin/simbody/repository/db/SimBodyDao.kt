@@ -53,7 +53,7 @@ interface SimBodyDao {
     @Query("SELECT * FROM body_profiles")
     fun observeAllBodyProfiles(): Flow<List<BodyProfileEntity>>
 
-    @Query("SELECT * FROM body_profiles WHERE isActive = 1 LIMIT 1")
+    @Query("SELECT * FROM body_profiles WHERE is_active = 1 LIMIT 1")
     suspend fun getActiveBodyProfile(): BodyProfileEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

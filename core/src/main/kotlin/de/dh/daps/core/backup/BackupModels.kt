@@ -394,27 +394,27 @@ fun CurrentSettingsDto.toEntity() = CurrentSettingsEntity(
 fun AlertProfileEntity.toDto() = AlertProfileDto(
     id = id,
     name = name,
-    isDefault = isDefault,
-    isActive = isActive,
-    alarmDefaultsJson = alarmDefaultsJson,
-    alarmOverridesJson = alarmOverridesJson,
-    recommendationDefaultJson = recommendationDefaultJson,
-    recommendationOverridesJson = recommendationOverridesJson,
-    reminderDefaultJson = reminderDefaultJson,
-    reminderOverridesJson = reminderOverridesJson
+    isDefault = is_default,
+    isActive = is_active,
+    alarmDefaultsJson = alarm_defaults_json,
+    alarmOverridesJson = alarm_overrides_json,
+    recommendationDefaultJson = recommendation_default_json,
+    recommendationOverridesJson = recommendation_overrides_json,
+    reminderDefaultJson = reminder_default_json,
+    reminderOverridesJson = reminder_overrides_json
 )
 
 fun AlertProfileDto.toEntity() = AlertProfileEntity(
     id = id,
     name = name,
-    isDefault = isDefault,
-    isActive = isActive,
-    alarmDefaultsJson = alarmDefaultsJson,
-    alarmOverridesJson = alarmOverridesJson,
-    recommendationDefaultJson = recommendationDefaultJson,
-    recommendationOverridesJson = recommendationOverridesJson,
-    reminderDefaultJson = reminderDefaultJson,
-    reminderOverridesJson = reminderOverridesJson
+    is_default = isDefault,
+    is_active = isActive,
+    alarm_defaults_json = alarmDefaultsJson,
+    alarm_overrides_json = alarmOverridesJson,
+    recommendation_default_json = recommendationDefaultJson,
+    recommendation_overrides_json = recommendationOverridesJson,
+    reminder_default_json = reminderDefaultJson,
+    reminder_overrides_json = reminderOverridesJson
 )
 
 fun MealTypeEntity.toDto() = MealTypeDto(
@@ -423,7 +423,7 @@ fun MealTypeEntity.toDto() = MealTypeDto(
     symbol = symbol,
     curveComponents = curve_components,
     catMinutes = cat.value,
-    favoriteSortOrder = favoriteSortOrder
+    favoriteSortOrder = favorite_sort_order
 )
 
 fun MealTypeDto.toEntity() = MealTypeEntity(
@@ -432,7 +432,7 @@ fun MealTypeDto.toEntity() = MealTypeEntity(
     symbol = symbol,
     curve_components = curveComponents,
     cat = Minutes(catMinutes),
-    favoriteSortOrder = favoriteSortOrder
+    favorite_sort_order = favoriteSortOrder
 )
 
 fun InsulinTypeEntity.toDto() = InsulinTypeDto(
@@ -479,18 +479,18 @@ fun MealEntity.toDto() = MealDto(
     id = id,
     mealTypeId = meal_type_id,
     timestampMs = timestamp.ms,
-    carbGrams = carbGrams,
+    carbGrams = carb_grams,
     description = description,
-    administeredInsulinIu = administeredInsulinAmount.iu
+    administeredInsulinIu = administered_insulin_amount.iu
 )
 
 fun MealDto.toEntity() = MealEntity(
     id = id,
     meal_type_id = mealTypeId,
     timestamp = Timestamp(timestampMs),
-    carbGrams = carbGrams,
+    carb_grams = carbGrams,
     description = description,
-    administeredInsulinAmount = InsulinAmount(administeredInsulinIu)
+    administered_insulin_amount = InsulinAmount(administeredInsulinIu)
 )
 
 fun InsulinEntity.toDto() = InsulinApplicationDto(
@@ -562,36 +562,36 @@ fun ReminderDto.toEntity() = ReminderEntity(
 fun CoreInsightEntity.toDto() = CoreInsightDto(
     id = id,
     timestampMs = timestamp.ms,
-    bgOriginalMgdlScaled = bgOriginal.scaled.toInt(),
-    bgFilteredMgdlScaled = bgFiltered.scaled.toInt(),
-    deviationPerTickScaled = deviationPerTick.scaled.toInt(),
-    futureActiveInsulinIu = futureActiveInsulin.iu,
-    futureActiveCarbsGrams = futureActiveCarbs,
-    predictedBgAtPeakScaled = predictedBgAtCorrection.scaled.toInt(),
-    targetBgScaled = targetBg.scaled.toInt(),
+    bgOriginalMgdlScaled = bg_original.scaled.toInt(),
+    bgFilteredMgdlScaled = bg_filtered.scaled.toInt(),
+    deviationPerTickScaled = deviation_per_tick.scaled.toInt(),
+    futureActiveInsulinIu = future_active_insulin.iu,
+    futureActiveCarbsGrams = future_active_carbs,
+    predictedBgAtPeakScaled = predicted_bg_at_correction.scaled.toInt(),
+    targetBgScaled = target_bg.scaled.toInt(),
     isfScaled = isf.scaled.toInt(),
     cr = cr,
-    actionBolusIu = actionBolus?.iu,
-    actionTempBasalPercent = actionTempBasalPercent,
-    actionTempBasalDurationMinutes = actionTempBasalDuration?.value,
+    actionBolusIu = action_bolus?.iu,
+    actionTempBasalPercent = action_temp_basal_percent,
+    actionTempBasalDurationMinutes = action_temp_basal_duration?.value,
     reasoning = reasoning.name
 )
 
 fun CoreInsightDto.toEntity() = CoreInsightEntity(
     id = id,
     timestamp = Timestamp(timestampMs),
-    bgOriginal = BgValue.fromMgDlScaled(bgOriginalMgdlScaled),
-    bgFiltered = BgValue.fromMgDlScaled(bgFilteredMgdlScaled),
-    deviationPerTick = BgDelta.fromMgDlScaled(deviationPerTickScaled),
-    futureActiveInsulin = InsulinAmount(futureActiveInsulinIu),
-    futureActiveCarbs = futureActiveCarbsGrams,
-    predictedBgAtCorrection = BgValue.fromMgDlScaled(predictedBgAtPeakScaled),
-    targetBg = BgValue.fromMgDlScaled(targetBgScaled),
+    bg_original = BgValue.fromMgDlScaled(bgOriginalMgdlScaled),
+    bg_filtered = BgValue.fromMgDlScaled(bgFilteredMgdlScaled),
+    deviation_per_tick = BgDelta.fromMgDlScaled(deviationPerTickScaled),
+    future_active_insulin = InsulinAmount(futureActiveInsulinIu),
+    future_active_carbs = futureActiveCarbsGrams,
+    predicted_bg_at_correction = BgValue.fromMgDlScaled(predictedBgAtPeakScaled),
+    target_bg = BgValue.fromMgDlScaled(targetBgScaled),
     isf = BgDelta.fromMgDlScaled(isfScaled),
     cr = cr,
-    actionBolus = actionBolusIu?.let { InsulinAmount(it) },
-    actionTempBasalPercent = actionTempBasalPercent,
-    actionTempBasalDuration = actionTempBasalDurationMinutes?.let { Minutes(it) },
+    action_bolus = actionBolusIu?.let { InsulinAmount(it) },
+    action_temp_basal_percent = actionTempBasalPercent,
+    action_temp_basal_duration = actionTempBasalDurationMinutes?.let { Minutes(it) },
     reasoning = runCatching { CoreReasoning.valueOf(reasoning) }.getOrDefault(CoreReasoning.INTERNAL_ERROR)
 )
 

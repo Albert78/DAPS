@@ -53,7 +53,7 @@ class AlertProfileRepositoryImpl(
 
     override suspend fun updateAlertProfile(profile: AlertProfile) {
         val existing = alertProfileDao.getAlertProfileById(profile.id)
-        val isActive = existing?.isActive ?: false
+        val isActive = existing?.is_active ?: false
         if (profile.isDefault) {
             alertProfileDao.setDefaultAlertProfile(profile.id)
         }

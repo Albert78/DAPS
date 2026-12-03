@@ -11,7 +11,7 @@ data class TickMetricEntity(
     @PrimaryKey(autoGenerate = true)
     var id: Long = ID_UNDEFINED,
     val tick: Tick,
-    val handlerName: String,
-    val startTime: Timestamp,
-    val endTime: Timestamp
+    val handler_name: String,
+    val start_time: Timestamp,
+    val end_time: Timestamp
 )

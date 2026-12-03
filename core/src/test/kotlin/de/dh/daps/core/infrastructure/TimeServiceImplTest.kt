@@ -69,6 +69,7 @@ class TimeServiceImplTest {
         override fun alertProfileDao(): AlertProfileDao = throw NotImplementedError()
         override fun reminderDao(): ReminderDao = throw NotImplementedError()
         override fun retentionSettingsDao(): RetentionSettingsDao = throw NotImplementedError()
+        override fun foodDao(): de.dh.daps.core.repository.db.dao.FoodDao = throw NotImplementedError()
         override fun clearAllTables() {}
         override fun createInvalidationTracker(): InvalidationTracker = InvalidationTracker(this, emptyMap(), emptyMap())
     }
