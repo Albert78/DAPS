@@ -33,6 +33,8 @@ import de.dh.daps.common.navigation.DashboardRoute
 import de.dh.daps.common.navigation.FeatureNavGraph
 import de.dh.daps.common.navigation.FoodLibraryRoute
 import de.dh.daps.common.navigation.FoodEditorRoute
+import de.dh.daps.common.navigation.FoodPhotoDetailRoute
+import de.dh.daps.ui.screens.foodlibrary.FoodPhotoDetailScreen
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -514,6 +516,9 @@ class MainFeatureNavGraph(
                     onNavigateUp = { navViewModel.pop() },
                     onNavigateToEditor = { foodId ->
                         navViewModel.push(FoodEditorRoute(foodId = foodId))
+                    },
+                    onNavigateToPhotoDetail = { title, subTitle, imagePath ->
+                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePath = imagePath))
                     }
                 )
             }
@@ -524,6 +529,18 @@ class MainFeatureNavGraph(
                 )
                 FoodEditorScreen(
                     viewModel = vm,
+                    onNavigateUp = { navViewModel.pop() },
+                    onNavigateToPhotoDetail = { title, subTitle, imagePath ->
+                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePath = imagePath))
+                    }
+                )
+            }
+
+            is FoodPhotoDetailRoute -> NavEntry(key) {
+                FoodPhotoDetailScreen(
+                    title = key.title,
+                    subTitle = key.subTitle,
+                    imagePath = key.imagePath,
                     onNavigateUp = { navViewModel.pop() }
                 )
             }

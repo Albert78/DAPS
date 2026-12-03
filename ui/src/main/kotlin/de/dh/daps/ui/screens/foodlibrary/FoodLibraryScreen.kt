@@ -78,7 +78,8 @@ import de.dh.daps.common.R as CommonR
 fun FoodLibraryScreen(
     viewModel: FoodLibraryViewModel,
     onNavigateUp: () -> Unit,
-    onNavigateToEditor: (foodId: Long?) -> Unit
+    onNavigateToEditor: (foodId: Long?) -> Unit,
+    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit = { _, _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -86,6 +87,7 @@ fun FoodLibraryScreen(
         uiState = uiState,
         onNavigateUp = onNavigateUp,
         onNavigateToEditor = onNavigateToEditor,
+        onNavigateToPhotoDetail = onNavigateToPhotoDetail,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onCategorySelected = viewModel::onCategorySelected,
         onToggleFavoritesOnly = viewModel::onToggleFavoritesOnly,
@@ -101,6 +103,7 @@ fun FoodLibraryContent(
     uiState: FoodLibraryUiState,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
+    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit = { _, _, _ -> },
     onSearchQueryChanged: (String) -> Unit,
     onCategorySelected: (String?) -> Unit,
     onToggleFavoritesOnly: () -> Unit,
@@ -316,6 +319,7 @@ fun FoodLibraryContent(
                         FoodItemCard(
                             item = item,
                             onClick = { onNavigateToEditor(item.id) },
+                            onPhotoClick = { path -> onNavigateToPhotoDetail(item.name, item.portionSize, path) },
                             onToggleFavorite = { onToggleFavorite(item.id) },
                             onDelete = { itemToDelete = item }
                         )
@@ -354,6 +358,7 @@ fun FoodLibraryContent(
 fun FoodItemCard(
     item: FoodItem,
     onClick: () -> Unit,
+    onPhotoClick: (String) -> Unit = {},
     onToggleFavorite: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -373,9 +378,14 @@ fun FoodItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Food Thumbnail
-            Box {
+            val firstPath = item.imagePaths.firstOrNull()
+            Box(
+                modifier = if (firstPath != null) {
+                    Modifier.clickable { onPhotoClick(firstPath) }
+                } else Modifier
+            ) {
                 FoodImageThumbnail(
-                    imagePath = item.imagePaths.firstOrNull(),
+                    imagePath = firstPath,
                     modifier = Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(8.dp))

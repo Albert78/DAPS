@@ -83,13 +83,15 @@ import de.dh.daps.common.R as CommonR
 @Composable
 fun FoodEditorScreen(
     viewModel: FoodEditorViewModel,
-    onNavigateUp: () -> Unit
+    onNavigateUp: () -> Unit,
+    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePath: String) -> Unit = { _, _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     FoodEditorContent(
         uiState = uiState,
         onNavigateUp = onNavigateUp,
+        onNavigateToPhotoDetail = onNavigateToPhotoDetail,
         onNameChanged = viewModel::onNameChanged,
         onDescriptionChanged = viewModel::onDescriptionChanged,
         onPortionSizeChanged = viewModel::onPortionSizeChanged,
@@ -112,6 +114,7 @@ fun FoodEditorScreen(
 fun FoodEditorContent(
     uiState: FoodEditorUiState,
     onNavigateUp: () -> Unit,
+    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePath: String) -> Unit = { _, _, _ -> },
     onNameChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
     onPortionSizeChanged: (String) -> Unit,
@@ -242,7 +245,7 @@ fun FoodEditorContent(
                                         modifier = Modifier
                                             .size(120.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .clickable { previewImagePath = path }
+                                            .clickable { onNavigateToPhotoDetail(uiState.name, uiState.portionSize, path) }
                                     ) {
                                         if (bitmap != null) {
                                             Image(

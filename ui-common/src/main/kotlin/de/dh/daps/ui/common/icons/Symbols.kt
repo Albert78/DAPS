@@ -89,7 +89,6 @@ val Icon_Insulin_Adjustment = Icons.Default.UnfoldMore
 val Icon_Target_Bg = Icons.Default.Adjust
 val Icon_Low_Threshold = Icons.Default.VerticalAlignBottom
 val Icon_Food_Library = Icons.AutoMirrored.Outlined.MenuBook
-val Icon_Food_Database = Icon_Food_Library
 val Icon_System_Control = Icons.Outlined.Build
 val Icon_Alarms = Icons.Outlined.NotificationsActive
 val Icon_Reminders = Icons.Outlined.Notifications
