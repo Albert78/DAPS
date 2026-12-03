@@ -12,7 +12,6 @@ import java.util.UUID
  * Images are stored in context.filesDir/food_images/
  */
 class FoodImageManager(private val context: Context) {
-
     private val imagesDir: File
         get() = File(context.filesDir, "food_images").apply {
             if (!exists()) {

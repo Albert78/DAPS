@@ -464,7 +464,7 @@
     <string name="food_editor_name_required">Name ist erforderlich</string>
     <string name="food_editor_description_label">Beschreibung (optional)</string>
     <string name="food_editor_portion_size_label">Portionsgröße</string>
-    <string name="food_editor_portion_size_placeholder">z. B. 1 Scheibe (50g) oder 1 Stück</string>
+    <string name="food_editor_portion_size_placeholder">z. B. 1 volle Schale oder 1 Riegel</string>
     <string name="food_editor_carbs_grams_label">Kohlenhydrate (g)</string>
     <string name="food_editor_food_type_label">Nahrungstyp (Resorption)</string>
     <string name="food_editor_category_label">Kategorie</string>

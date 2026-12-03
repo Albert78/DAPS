@@ -8,7 +8,7 @@ import de.dh.daps.common.domain.model.therapy.getDefaultBgBlocks
 import de.dh.daps.common.domain.model.therapy.getDefaultInsulinProfile
 import de.dh.daps.common.domain.model.therapy.getDefaultInsulinTypes
 import de.dh.daps.common.domain.model.therapy.getDefaultMealTypes
-import de.dh.daps.common.domain.model.food.FoodItem
+import de.dh.daps.common.domain.model.therapy.getDefaultFoodItems
 import de.dh.daps.common.domain.model.therapy.getDefaultTherapyAdjustments
 
 object DatabaseInitializer {
@@ -135,32 +135,6 @@ object DatabaseInitializer {
         if (repository.getAllFoodItems().isNotEmpty()) {
             return
         }
-        val demoItems = listOf(
-            FoodItem(
-                name = "Apfel",
-                description = "Frischer Apfel, mittelgroß",
-                portionSize = "1 Stück (ca. 150g)",
-                carbsGrams = 18.0,
-                category = "Obst",
-                isFavorite = true
-            ),
-            FoodItem(
-                name = "Vollkornbrot",
-                description = "Feines Vollkornbrot",
-                portionSize = "1 Scheibe (ca. 50g)",
-                carbsGrams = 20.0,
-                category = "Brot",
-                isFavorite = true
-            ),
-            FoodItem(
-                name = "Spaghetti gekocht",
-                description = "Hartweizengrieß Spaghetti gekocht",
-                portionSize = "100g",
-                carbsGrams = 25.0,
-                category = "Teigwaren",
-                isFavorite = false
-            )
-        )
-        demoItems.forEach { repository.saveFoodItem(it) }
+        getDefaultFoodItems().forEach { repository.saveFoodItem(it) }
     }
 }

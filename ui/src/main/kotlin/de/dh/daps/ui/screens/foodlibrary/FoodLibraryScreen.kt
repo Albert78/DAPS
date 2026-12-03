@@ -1,5 +1,6 @@
 package de.dh.daps.ui.screens.foodlibrary
 
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import de.dh.daps.ui.common.composables.contentScrollIndicator
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -63,15 +63,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.common.domain.model.food.FoodItem
 import de.dh.daps.common.domain.model.food.FoodSortOrder
-import android.content.res.Configuration
-import androidx.compose.ui.tooling.preview.Preview
-import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.R as CommonR
 
 @Composable
@@ -79,7 +79,7 @@ fun FoodLibraryScreen(
     viewModel: FoodLibraryViewModel,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
-    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit = { _, _, _ -> }
+    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -103,7 +103,7 @@ fun FoodLibraryContent(
     uiState: FoodLibraryUiState,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
-    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit = { _, _, _ -> },
+    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onCategorySelected: (String?) -> Unit,
     onToggleFavoritesOnly: () -> Unit,
@@ -358,7 +358,7 @@ fun FoodLibraryContent(
 fun FoodItemCard(
     item: FoodItem,
     onClick: () -> Unit,
-    onPhotoClick: (String) -> Unit = {},
+    onPhotoClick: (String) -> Unit,
     onToggleFavorite: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -542,6 +542,7 @@ fun FoodLibraryEmptyPreview() {
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
+            onNavigateToPhotoDetail = { _, _, _ -> },
             onSearchQueryChanged = {},
             onCategorySelected = {},
             onToggleFavoritesOnly = {},
@@ -600,6 +601,7 @@ fun FoodLibraryWithDataPreview() {
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
+            onNavigateToPhotoDetail = { _, _, _ -> },
             onSearchQueryChanged = {},
             onCategorySelected = {},
             onToggleFavoritesOnly = {},

@@ -20,6 +20,7 @@ import de.dh.daps.common.domain.model.data.BgBlock
 import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.Block
 import de.dh.daps.common.domain.model.data.Minutes
+import de.dh.daps.common.domain.model.food.FoodItem
 
 val FAST_KE_DEFAULT_PEAK = Minutes(25)
 
@@ -147,4 +148,34 @@ fun getDefaultTherapyAdjustments(context: Context): List<TherapyAdjustment> = li
     TherapyAdjustment(name = context.getString(R.string.therapy_adjustment_preset_alcohol), percentage = -15, targetBgMgDl = 120, lowThresholdMgDl = 80),
     TherapyAdjustment(name = context.getString(R.string.therapy_adjustment_preset_sick), percentage = 30, targetBgMgDl = 100, lowThresholdMgDl = 70),
     TherapyAdjustment(name = context.getString(R.string.therapy_adjustment_preset_stress), percentage = 20, targetBgMgDl = 115, lowThresholdMgDl = 75)
+)
+
+fun getDefaultFoodItems(): List<FoodItem> = listOf(
+    FoodItem(
+        name = "Müsli",
+        description = "Selbstgemachtes Müsli mit Früchten und Zucker",
+        portionSize = "1 volle Schale",
+        mealTypeId = ID_MEAL_STANDARD,
+        carbsGrams = 180.0,
+        category = "Frühstück",
+        isFavorite = true
+    ),
+    FoodItem(
+        name = "Vollkornbrot",
+        description = "Vollkornbrot mit Käse/Wurst und Marmelade",
+        portionSize = "2 Scheiben",
+        mealTypeId = ID_MEAL_STANDARD,
+        carbsGrams = 50.0,
+        category = "Brot",
+        isFavorite = true
+    ),
+    FoodItem(
+        name = "Backofen-Pizza",
+        description = "",
+        portionSize = "1 ganze Pizza (250 g)",
+        mealTypeId = ID_MEAL_HIGH_FAT,
+        carbsGrams = 100.0,
+        category = "Teigwaren",
+        isFavorite = false
+    )
 )
