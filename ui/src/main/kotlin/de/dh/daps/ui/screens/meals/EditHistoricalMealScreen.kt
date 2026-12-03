@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.dh.daps.common.HISTORICAL_MEAL_MAX_PAST_MINUTES
+import de.dh.daps.common.MEAL_ADD_THRESHOLD_HOURS
+import de.dh.daps.common.MEAL_EDIT_THRESHOLD_HOURS
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
@@ -63,6 +66,7 @@ import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.CarbsValueStepper
 import de.dh.daps.ui.common.composables.FoodTypeSelector
 import de.dh.daps.ui.common.composables.FramedCard
+import de.dh.daps.ui.common.formatters.shortDate
 import de.dh.daps.ui.common.composables.ImageCaptionWithSwitch
 import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
@@ -261,6 +265,14 @@ fun EditHistoricalMealContent(
                     }
                 }
 
+                val now = remember { Timestamp.now() }
+                val thresholdMinutes = if (uiState.isAddMode) MEAL_ADD_THRESHOLD_HOURS * 60 else MEAL_EDIT_THRESHOLD_HOURS * 60
+                val minTime = remember(uiState.isAddMode, uiState.editedTimestamp) {
+                    val minThreshold = now - Minutes(thresholdMinutes.toShort())
+                    if (uiState.editedTimestamp < minThreshold) uiState.editedTimestamp else minThreshold
+                }
+                val maxTime = remember { now - Minutes(HISTORICAL_MEAL_MAX_PAST_MINUTES.toShort()) }
+
                 EditMealCard(
                     carbsGrams = uiState.editedCarbsGrams,
                     timestamp = uiState.editedTimestamp,
@@ -270,6 +282,8 @@ fun EditHistoricalMealContent(
                     administeredInsulinAmount = uiState.administeredInsulinAmount,
                     isMealReminderEnabled = uiState.isMealReminderEnabled,
                     isMealReminderAllowed = uiState.isMealReminderAllowed,
+                    minTime = minTime,
+                    maxTime = maxTime,
                     onCarbsChange = onCarbsChange,
                     onTimestampChange = onTimestampChange,
                     onMealTypeChange = onMealTypeChange,
@@ -411,6 +425,8 @@ fun EditMealCard(
     administeredInsulinAmount: InsulinAmount = InsulinAmount.ZERO,
     isMealReminderEnabled: Boolean = false,
     isMealReminderAllowed: Boolean = false,
+    minTime: Timestamp? = null,
+    maxTime: Timestamp? = null,
     onCarbsChange: (Double) -> Unit,
     onTimestampChange: (Timestamp) -> Unit,
     onMealTypeChange: (MealType) -> Unit,
@@ -432,11 +448,19 @@ fun EditMealCard(
                     text = stringResource(R.string.edit_historical_meal_meal_time_label),
                     style = MaterialTheme.typography.titleMedium
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = shortDate(timestamp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
 
                 AbsoluteTimeStepper(
                     currentTime = timestamp,
                     onTimeChange = onTimestampChange,
+                    minTime = minTime,
+                    maxTime = maxTime,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

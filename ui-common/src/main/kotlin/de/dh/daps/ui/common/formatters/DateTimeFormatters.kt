@@ -385,6 +385,23 @@ fun shortDate(date: LocalDate?, default: String = "-"): String {
 }
 
 /**
+ * Composable UI function.
+ * Formats a nullable [Timestamp] using the localized short date pattern or returns a default string.
+ *
+ * @example shortDate(timestamp) -> "14.11.2026" / "11/14/2026"
+ * @example shortDate(null) -> "-"
+ */
+@Composable
+fun shortDate(timestamp: Timestamp?, default: String = "-"): String {
+    return if (timestamp != null && timestamp.isValid()) {
+        val ld = Instant.ofEpochMilli(timestamp.ms)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+        shortDate(ld, default)
+    } else default
+}
+
+/**
  * Non-Composable / Backend function.
  * Formats a [LocalDate] as a short date string.
  *
