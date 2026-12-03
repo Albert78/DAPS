@@ -132,7 +132,6 @@ fun SimBodyPumpSetupContent(
         else -> {
             FramedCard(
                 modifier = modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
