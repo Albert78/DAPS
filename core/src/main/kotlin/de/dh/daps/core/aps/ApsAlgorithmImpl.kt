@@ -624,7 +624,12 @@ class ApsAlgorithmImpl(
             val crAtCorrection = therapyManager.getCrFactor(evaluationTimestamp)
 
             insight = insight.copy(predictedBgAtCorrection = predictedBgAtCorrection)
-            val bgErrorAtCorrection = predictedBgAtCorrection - targetBg // < 0 if too low
+            val rawBgErrorAtCorrection = predictedBgAtCorrection - targetBg // < 0 if too low
+            val bgErrorAtCorrection = if (rawBgErrorAtCorrection.abs <= REDUCED_CORRECTION_DELTA) {
+                rawBgErrorAtCorrection * REDUCED_CORRECTION_FACTOR
+            } else {
+                rawBgErrorAtCorrection
+            }
 
             // Low protection for "lower than target" situations
             if (bgErrorAtCorrection < LOW_TEMP_BASAL_TRIGGER) {
