@@ -59,14 +59,13 @@ class RecentHistoryViewModel(
     val recentHistoryUiState: StateFlow<RecentHistoryUiState> = rawDataFlow
         .map { (readings, insulin, meals) ->
             val now = Timestamp.now()
-            val endTimestamp = now
             val startTimestamp = now.minusHours(25.0)
 
-            val filteredReadings = readings.filter { it.timestamp.ms in startTimestamp.ms..endTimestamp.ms }
-            val filteredInsulin = insulin.filter { it.timestamp.ms in startTimestamp.ms..endTimestamp.ms }
-            val filteredMeals = meals.filter { it.timestamp.ms in startTimestamp.ms..endTimestamp.ms }
+            val filteredReadings = readings.filter { it.timestamp.ms >= startTimestamp.ms }
+            val filteredInsulin = insulin.filter { it.timestamp.ms >= startTimestamp.ms }
+            val filteredMeals = meals.filter { it.timestamp.ms >= startTimestamp.ms }
 
-            Log.d(TAG, "Updating recent history data ($startTimestamp to $endTimestamp) with ${filteredReadings.size} readings, ${filteredInsulin.size} insulin apps, ${filteredMeals.size} meals")
+            Log.d(TAG, "Updating recent history data (since $startTimestamp) with ${filteredReadings.size} readings, ${filteredInsulin.size} insulin apps, ${filteredMeals.size} meals")
 
             RecentHistoryUiState(
                 isLoading = false,
@@ -75,7 +74,7 @@ class RecentHistoryViewModel(
                 insulinApplications = filteredInsulin,
                 meals = filteredMeals,
                 startTimestampMs = startTimestamp.ms,
-                endTimestampMs = endTimestamp.ms
+                endTimestampMs = now.ms
             )
         }
         .flowOn(Dispatchers.Default)
