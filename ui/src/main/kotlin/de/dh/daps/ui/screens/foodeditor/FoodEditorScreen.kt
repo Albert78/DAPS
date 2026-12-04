@@ -84,7 +84,7 @@ import de.dh.daps.common.R as CommonR
 fun FoodEditorScreen(
     viewModel: FoodEditorViewModel,
     onNavigateUp: () -> Unit,
-    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePath: String) -> Unit = { _, _, _ -> }
+    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePaths: List<String>, initialIndex: Int) -> Unit = { _, _, _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -114,7 +114,7 @@ fun FoodEditorScreen(
 fun FoodEditorContent(
     uiState: FoodEditorUiState,
     onNavigateUp: () -> Unit,
-    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePath: String) -> Unit = { _, _, _ -> },
+    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePaths: List<String>, initialIndex: Int) -> Unit = { _, _, _, _ -> },
     onNameChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
     onPortionSizeChanged: (String) -> Unit,
@@ -245,7 +245,10 @@ fun FoodEditorContent(
                                         modifier = Modifier
                                             .size(120.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .clickable { onNavigateToPhotoDetail(uiState.name, uiState.portionSize, path) }
+                                            .clickable {
+                                                val idx = uiState.imagePaths.indexOf(path).coerceAtLeast(0)
+                                                onNavigateToPhotoDetail(uiState.name, uiState.portionSize, uiState.imagePaths, idx)
+                                            }
                                     ) {
                                         if (bitmap != null) {
                                             Image(

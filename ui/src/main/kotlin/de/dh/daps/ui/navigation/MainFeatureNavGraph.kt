@@ -521,8 +521,8 @@ class MainFeatureNavGraph(
                     onNavigateToEditor = { foodId ->
                         navViewModel.push(FoodEditorRoute(foodId = foodId))
                     },
-                    onNavigateToPhotoDetail = { title, subTitle, imagePath ->
-                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePath = imagePath))
+                    onNavigateToPhotoDetail = { title, subTitle, imagePaths, initialIndex ->
+                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePaths = imagePaths, initialIndex = initialIndex))
                     }
                 )
             }
@@ -534,8 +534,8 @@ class MainFeatureNavGraph(
                 FoodEditorScreen(
                     viewModel = vm,
                     onNavigateUp = { navViewModel.pop() },
-                    onNavigateToPhotoDetail = { title, subTitle, imagePath ->
-                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePath = imagePath))
+                    onNavigateToPhotoDetail = { title, subTitle, imagePaths, initialIndex ->
+                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePaths = imagePaths, initialIndex = initialIndex))
                     }
                 )
             }
@@ -544,7 +544,8 @@ class MainFeatureNavGraph(
                 FoodPhotoDetailScreen(
                     title = key.title,
                     subTitle = key.subTitle,
-                    imagePath = key.imagePath,
+                    imagePaths = key.imagePaths,
+                    initialIndex = key.initialIndex,
                     onNavigateUp = { navViewModel.pop() }
                 )
             }

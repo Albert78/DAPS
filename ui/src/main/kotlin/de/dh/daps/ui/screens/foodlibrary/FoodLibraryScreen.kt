@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -86,7 +87,7 @@ fun FoodLibraryScreen(
     viewModel: FoodLibraryViewModel,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
-    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit
+    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePaths: List<String>, initialIndex: Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -110,7 +111,7 @@ fun FoodLibraryContent(
     uiState: FoodLibraryUiState,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
-    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePath: String) -> Unit,
+    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePaths: List<String>, initialIndex: Int) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onCategorySelected: (String?) -> Unit,
     onToggleFavoritesOnly: () -> Unit,
@@ -150,6 +151,7 @@ fun FoodLibraryContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
         ) {
             // Search Input
             OutlinedTextField(
@@ -318,7 +320,8 @@ fun FoodLibraryContent(
                 val listState = rememberLazyListState()
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.contentScrollIndicator(listState),
+                    modifier = Modifier
+                        .contentScrollIndicator(listState),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -363,7 +366,10 @@ fun FoodLibraryContent(
                             FoodItemCard(
                                 item = item,
                                 onClick = { onNavigateToEditor(item.id) },
-                                onPhotoClick = { path -> onNavigateToPhotoDetail(item.name, item.portionSize, path) },
+                                onPhotoClick = { path ->
+                                    val idx = item.imagePaths.indexOf(path).coerceAtLeast(0)
+                                    onNavigateToPhotoDetail(item.name, item.portionSize, item.imagePaths, idx)
+                                },
                                 onToggleFavorite = { onToggleFavorite(item.id) }
                             )
                         }
@@ -587,7 +593,7 @@ fun FoodLibraryWithDataPreview() {
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
-            onNavigateToPhotoDetail = { _, _, _ -> },
+            onNavigateToPhotoDetail = { _, _, _, _ -> },
             onSearchQueryChanged = {},
             onCategorySelected = {},
             onToggleFavoritesOnly = {},
@@ -611,7 +617,7 @@ fun FoodLibraryEmptyPreview() {
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
-            onNavigateToPhotoDetail = { _, _, _ -> },
+            onNavigateToPhotoDetail = { _, _, _, _ -> },
             onSearchQueryChanged = {},
             onCategorySelected = {},
             onToggleFavoritesOnly = {},

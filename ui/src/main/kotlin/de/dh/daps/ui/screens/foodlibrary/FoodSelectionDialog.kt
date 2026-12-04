@@ -1,7 +1,6 @@
 package de.dh.daps.ui.screens.foodlibrary
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,9 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
@@ -265,7 +264,7 @@ fun FoodSelectionItemCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onDetailClick),
+            .clickable(onClick = onSelect),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -334,24 +333,16 @@ fun FoodSelectionItemCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    Surface(
-                        onClick = onSelect,
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    IconButton(
+                        onClick = onDetailClick,
                         modifier = Modifier.size(28.dp)
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = stringResource(id = R.string.alert_profile_sound_select),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = stringResource(id = R.string.cd_food_item_info),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
 
@@ -646,6 +637,7 @@ fun FoodItemDetailDialog(
 
     // Photo preview
     selectedPhotoPath?.let { path ->
+        val initialIdx = item.imagePaths.indexOf(path).coerceAtLeast(0)
         Dialog(
             onDismissRequest = { selectedPhotoPath = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -653,7 +645,8 @@ fun FoodItemDetailDialog(
             FoodPhotoDetailScreen(
                 title = item.name,
                 subTitle = item.portionSize,
-                imagePath = path,
+                imagePaths = item.imagePaths,
+                initialIndex = initialIdx,
                 onNavigateUp = { selectedPhotoPath = null }
             )
         }

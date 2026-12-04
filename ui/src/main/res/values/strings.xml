@@ -488,6 +488,8 @@
     <string name="food_editor_delete_message">Möchtest du „%1$s“ wirklich aus der Essensbibliothek löschen?</string>
     <string name="cd_add_food_item">Speise hinzufügen</string>
     <string name="cd_food_item_favorite">Favorit umschalten</string>
+    <string name="cd_food_item_info">Details anzeigen</string>
+    <string name="food_photo_detail_page_format">Bild %1$d von %2$d</string>
     <string name="food_library_sort_by">Sortieren nach</string>
     <string name="food_library_sort_name_asc">Name (A–Z)</string>
     <string name="food_library_sort_name_desc">Name (Z–A)</string>
