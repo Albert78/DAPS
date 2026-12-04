@@ -49,9 +49,9 @@ class RecentHistoryViewModel(
     private val treatmentRepository = systemRegistry.treatmentRepository
 
     private val rawDataFlow = combine(
-        glucoseRepository.observeBgReadings().distinctUntilChanged(),
-        treatmentRepository.observeInsulinApplications().distinctUntilChanged(),
-        treatmentRepository.observeMeals().distinctUntilChanged()
+        glucoseRepository.observeBgReadingsSince(Timestamp.now().minusHours(25.0)).distinctUntilChanged(),
+        treatmentRepository.observeInsulinApplicationsSince(Timestamp.now().minusHours(25.0)).distinctUntilChanged(),
+        treatmentRepository.observeMealsSince(Timestamp.now().minusHours(25.0)).distinctUntilChanged()
     ) { readings, insulin, meals ->
         RawRecentHistoryData(readings, insulin, meals)
     }.debounce(300.milliseconds)

@@ -12,6 +12,7 @@ import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.core.SystemRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -38,16 +40,10 @@ data class HistoryUiState(
     val isLatestDay: Boolean = true
 )
 
-private data class RawHistoryData(
-    val readings: List<BgReading>,
-    val insulinApplications: List<InsulinApplication>,
-    val meals: List<MealEntry>
-)
-
 /**
  * ViewModel for blood glucose history.
  */
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class HistoryViewModel(
     systemRegistry: SystemRegistry
 ) : ViewModel() {
@@ -65,54 +61,43 @@ class HistoryViewModel(
         _dayOffset.update { offset -> (offset - 1).coerceAtLeast(0) }
     }
 
-    private val rawDataFlow = combine(
-        glucoseRepository.observeBgReadings().distinctUntilChanged(),
-        treatmentRepository.observeInsulinApplications().distinctUntilChanged(),
-        treatmentRepository.observeMeals().distinctUntilChanged()
-    ) { readings, insulin, meals ->
-        RawHistoryData(readings, insulin, meals)
-    }.debounce(300.milliseconds)
+    val historyUiState: StateFlow<HistoryUiState> = _dayOffset
+        .flatMapLatest { dayOffset ->
+            val now = Timestamp.now()
+            val endTimestamp = now.minusHours(24.0 * dayOffset)
+            val startTimestamp = endTimestamp.minusHours(25.0)
 
-    val historyUiState: StateFlow<HistoryUiState> = combine(
-        rawDataFlow,
-        _dayOffset
-    ) { (readings, insulin, meals), dayOffset ->
-        val now = Timestamp.now()
-        val endTimestamp = now.minusHours(24.0 * dayOffset)
-        val startTimestamp = endTimestamp.minusHours(25.0)
+            combine(
+                glucoseRepository.observeBgReadingsRange(startTimestamp, endTimestamp).distinctUntilChanged(),
+                treatmentRepository.observeInsulinApplicationsRange(startTimestamp, endTimestamp).distinctUntilChanged(),
+                treatmentRepository.observeMealsRange(startTimestamp, endTimestamp).distinctUntilChanged()
+            ) { readings, insulin, meals ->
+                val canNavigateNext = dayOffset > 0
+                val isLatestDay = dayOffset == 0
 
-        val filteredReadings = readings.filter { it.timestamp.ms in startTimestamp.ms..endTimestamp.ms }
-        val filteredInsulin = insulin.filter { it.timestamp.ms in startTimestamp.ms..endTimestamp.ms }
-        val filteredMeals = meals.filter { it.timestamp.ms in startTimestamp.ms..endTimestamp.ms }
+                Log.d(TAG, "Updating history data for dayOffset=$dayOffset ($startTimestamp to $endTimestamp) with ${readings.size} readings, ${insulin.size} insulin apps, ${meals.size} meals")
 
-        val canNavigatePrevious = readings.any { it.timestamp < startTimestamp } ||
-                insulin.any { it.timestamp < startTimestamp } ||
-                meals.any { it.timestamp < startTimestamp }
-        val canNavigateNext = dayOffset > 0
-        val isLatestDay = dayOffset == 0
-
-        Log.d(TAG, "Updating history data for dayOffset=$dayOffset ($startTimestamp to $endTimestamp) with ${filteredReadings.size} readings, ${filteredInsulin.size} insulin apps, ${filteredMeals.size} meals")
-
-        HistoryUiState(
-            isLoading = false,
-            isError = false,
-            readings = filteredReadings,
-            insulinApplications = filteredInsulin,
-            meals = filteredMeals,
-            dayOffset = dayOffset,
-            startTimestampMs = startTimestamp.ms,
-            endTimestampMs = endTimestamp.ms,
-            canNavigatePrevious = canNavigatePrevious,
-            canNavigateNext = canNavigateNext,
-            isLatestDay = isLatestDay
+                HistoryUiState(
+                    isLoading = false,
+                    isError = false,
+                    readings = readings,
+                    insulinApplications = insulin,
+                    meals = meals,
+                    dayOffset = dayOffset,
+                    startTimestampMs = startTimestamp.ms,
+                    endTimestampMs = endTimestamp.ms,
+                    canNavigatePrevious = true,
+                    canNavigateNext = canNavigateNext,
+                    isLatestDay = isLatestDay
+                )
+            }.debounce(300.milliseconds)
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = HistoryUiState(isLoading = true, isError = false)
         )
-    }
-    .flowOn(Dispatchers.Default)
-    .stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = HistoryUiState(isLoading = true, isError = false)
-    )
 
     companion object {
         val TAG = HistoryViewModel::class.simpleName

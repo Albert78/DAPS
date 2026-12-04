@@ -53,7 +53,10 @@ class GlucoseRepository(appDatabase: AppDatabase) {
         }
     }
 
-    fun observeBgReadings(): Flow<List<BgReading>> = providerDao.observeAllReadings()
+    fun observeBgReadingsSince(from: Timestamp): Flow<List<BgReading>> = providerDao.observeReadingsSince(from)
+        .map { entities -> entities.map { it.toModel() } }
+
+    fun observeBgReadingsRange(from: Timestamp, to: Timestamp): Flow<List<BgReading>> = providerDao.observeReadingsRange(from, to)
         .map { entities -> entities.map { it.toModel() } }
 
     suspend fun getOrCreateSensorTypeByName(name: String): SensorType {

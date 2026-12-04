@@ -120,8 +120,46 @@ class TreatmentRepository(
         }.sortedBy { it.timestamp }
     }
 
+    fun observeMealsSince(since: Timestamp): Flow<List<MealEntry>> = combine(
+        metabolicEventsDao.observeMealsSince(since.ms),
+        mealTypesMapState
+    ) { entities, mealTypesMap ->
+        entities.mapNotNull { entity ->
+            mealTypesMap[entity.meal_type_id]?.let { type -> entity.toModel(type) }
+        }.sortedBy { it.timestamp }
+    }
+
+    fun observeMealsRange(from: Timestamp, to: Timestamp): Flow<List<MealEntry>> = combine(
+        metabolicEventsDao.observeMealsRange(from.ms, to.ms),
+        mealTypesMapState
+    ) { entities, mealTypesMap ->
+        entities.mapNotNull { entity ->
+            mealTypesMap[entity.meal_type_id]?.let { type -> entity.toModel(type) }
+        }.sortedBy { it.timestamp }
+    }
+
     fun observeFullInsulinApplications(includeCancelled: Boolean = false): Flow<List<InsulinApplication>> = combine(
         metabolicEventsDao.observeAllInsulinApplications(),
+        insulinTypesMapState
+    ) { entities, insulinTypesMap ->
+        entities.mapNotNull { entity ->
+            insulinTypesMap[entity.insulin_type_id]?.let { type -> entity.toModel(type) }
+        }.filter { includeCancelled || (it.status != InsulinStatus.Cancelled && it.status != InsulinStatus.Invalidated) }
+            .sortedBy { it.timestamp }
+    }
+
+    fun observeInsulinApplicationsSince(since: Timestamp, includeCancelled: Boolean = false): Flow<List<InsulinApplication>> = combine(
+        metabolicEventsDao.observeInsulinApplicationsSince(since.ms),
+        insulinTypesMapState
+    ) { entities, insulinTypesMap ->
+        entities.mapNotNull { entity ->
+            insulinTypesMap[entity.insulin_type_id]?.let { type -> entity.toModel(type) }
+        }.filter { includeCancelled || (it.status != InsulinStatus.Cancelled && it.status != InsulinStatus.Invalidated) }
+            .sortedBy { it.timestamp }
+    }
+
+    fun observeInsulinApplicationsRange(from: Timestamp, to: Timestamp, includeCancelled: Boolean = false): Flow<List<InsulinApplication>> = combine(
+        metabolicEventsDao.observeInsulinApplicationsRange(from.ms, to.ms),
         insulinTypesMapState
     ) { entities, insulinTypesMap ->
         entities.mapNotNull { entity ->

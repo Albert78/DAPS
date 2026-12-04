@@ -52,6 +52,9 @@ interface MetabolicEventsDao {
     @Query("SELECT * FROM meal WHERE timestamp >= :since ORDER BY timestamp ASC")
     fun observeMealsSince(since: Long): Flow<List<MealEntity>>
 
+    @Query("SELECT * FROM meal WHERE timestamp >= :from AND timestamp <= :to ORDER BY timestamp ASC")
+    fun observeMealsRange(from: Long, to: Long): Flow<List<MealEntity>>
+
     @Query("SELECT * FROM meal WHERE timestamp >= :since ORDER BY timestamp ASC")
     suspend fun getMealsSince(since: Long): List<MealEntity>
 
@@ -122,6 +125,9 @@ interface MetabolicEventsDao {
 
     @Query("SELECT * FROM insulin WHERE timestamp >= :since ORDER BY timestamp ASC")
     fun observeInsulinApplicationsSince(since: Long): Flow<List<InsulinEntity>>
+
+    @Query("SELECT * FROM insulin WHERE timestamp >= :from AND timestamp <= :to ORDER BY timestamp ASC")
+    fun observeInsulinApplicationsRange(from: Long, to: Long): Flow<List<InsulinEntity>>
 
     @Query("SELECT * FROM insulin WHERE timestamp >= :since ORDER BY timestamp ASC")
     suspend fun getInsulinApplicationsSince(since: Long): List<InsulinEntity>

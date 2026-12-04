@@ -36,8 +36,11 @@ interface ProviderDao {
     @Query("SELECT * FROM glucose_reading ORDER BY timestamp ASC")
     suspend fun getAllGlucoseReadings(): List<GlucoseReadingEntity>
 
-    @Query("SELECT * FROM glucose_reading ORDER BY timestamp ASC")
-    fun observeAllReadings(): Flow<List<GlucoseReadingEntity>>
+    @Query("SELECT * FROM glucose_reading WHERE timestamp >= :from ORDER BY timestamp ASC")
+    fun observeReadingsSince(from: Timestamp): Flow<List<GlucoseReadingEntity>>
+
+    @Query("SELECT * FROM glucose_reading WHERE timestamp >= :from AND timestamp <= :to ORDER BY timestamp ASC")
+    fun observeReadingsRange(from: Timestamp, to: Timestamp): Flow<List<GlucoseReadingEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGlucoseReading(reading: GlucoseReadingEntity): Long

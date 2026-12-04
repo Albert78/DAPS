@@ -65,10 +65,12 @@ class SystemViewModel(
         timeService.registerTickHandler(TickPriority.UI, this, "SystemUI")
 
         viewModelScope.launch {
+            val bgHistoryStart = Timestamp.now().minusHours(3.0)
+            val history10hStart = Timestamp.now().minusHours(10.0)
             combine(
-                glucoseRepository.observeBgReadings(),
-                treatmentRepository.observeInsulinApplications(),
-                treatmentRepository.observeMeals(),
+                glucoseRepository.observeBgReadingsSince(bgHistoryStart),
+                treatmentRepository.observeInsulinApplicationsSince(history10hStart),
+                treatmentRepository.observeMealsSince(history10hStart),
                 therapyManager.therapySnapshotNotNull,
                 systemOrchestrator.coreState,
                 systemOrchestrator.apsIssues,
@@ -84,10 +86,14 @@ class SystemViewModel(
                 val isCalculating = args[6] as Boolean
 
                 val now = Timestamp.now()
+                val limit10hMs = now.minusHours(10.0).ms
 
-                // Filter for IOB/COB calculation (usually last few hours is enough, but calculator handles it)
-                _iob.value = carbsInsulinCalculator.iob(insulinDoses = insulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
-                _cob.value = carbsInsulinCalculator.cob(meals = meals, timestamp = now, includeFutureMeals = false)
+                val filteredInsulin = insulin.filter { it.timestamp.ms >= limit10hMs }
+                val filteredMeals = meals.filter { it.timestamp.ms >= limit10hMs }
+
+                // Hard limit IOB/COB calculation input to max 10 hours
+                _iob.value = carbsInsulinCalculator.iob(insulinDoses = filteredInsulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
+                _cob.value = carbsInsulinCalculator.cob(meals = filteredMeals, timestamp = now, includeFutureMeals = false)
 
                 updateUiModel(readings, coreState, apsIssues, isCalculating)
             }.collect { }
