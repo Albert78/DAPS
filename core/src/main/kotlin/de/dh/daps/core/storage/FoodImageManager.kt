@@ -1,6 +1,10 @@
 package de.dh.daps.core.storage
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
@@ -49,10 +53,50 @@ class FoodImageManager(private val context: Context) {
                     input.copyTo(output)
                 }
             }
+            normalizeImageOrientation(targetFile.absolutePath)
             targetFile.absolutePath
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    /**
+     * Reads EXIF orientation from an image file and physically rotates the bitmap on disk if needed.
+     */
+    fun normalizeImageOrientation(imagePath: String) {
+        try {
+            val file = File(imagePath)
+            if (!file.exists()) return
+
+            val exif = ExifInterface(imagePath)
+            val orientation = exif.getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+
+            val rotationDegrees = when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+
+            if (rotationDegrees != 0f) {
+                val bitmap = BitmapFactory.decodeFile(imagePath) ?: return
+                val matrix = Matrix().apply { postRotate(rotationDegrees) }
+                val rotated = Bitmap.createBitmap(
+                    bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
+                )
+                FileOutputStream(file).use { out ->
+                    rotated.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                }
+                if (rotated != bitmap) {
+                    bitmap.recycle()
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 

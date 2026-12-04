@@ -80,6 +80,7 @@ import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.formatters.carbsGramsValue
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.common.util.loadOrientedBitmap
 import de.dh.daps.common.R as CommonR
 
 @Composable
@@ -541,7 +542,7 @@ fun FoodImageThumbnail(
     val bitmap = remember(imagePath) {
         if (!imagePath.isNullOrEmpty()) {
             try {
-                BitmapFactory.decodeFile(imagePath)?.asImageBitmap()
+                loadOrientedBitmap(imagePath)?.asImageBitmap()
             } catch (_: Exception) {
                 null
             }

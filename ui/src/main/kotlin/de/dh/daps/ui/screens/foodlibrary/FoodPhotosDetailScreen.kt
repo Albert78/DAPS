@@ -1,7 +1,6 @@
 package de.dh.daps.ui.screens.foodlibrary
 
 import android.content.res.Configuration
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.common.util.loadOrientedBitmap
 import de.dh.daps.common.R as CommonR
 
 @Composable
@@ -305,7 +305,7 @@ private fun FoodPhotosDetailScreenContent(
                                 val isSelected = idx == safeIndex
                                 val thumbnailBitmap = remember(path) {
                                     try {
-                                        BitmapFactory.decodeFile(path)?.asImageBitmap()
+                                        loadOrientedBitmap(path)?.asImageBitmap()
                                     } catch (_: Exception) {
                                         null
                                     }
@@ -395,7 +395,7 @@ private fun ZoomableImageItem(
 
     val bitmap = remember(imagePath) {
         try {
-            BitmapFactory.decodeFile(imagePath)?.asImageBitmap()
+            loadOrientedBitmap(imagePath)?.asImageBitmap()
         } catch (_: Exception) {
             null
         }

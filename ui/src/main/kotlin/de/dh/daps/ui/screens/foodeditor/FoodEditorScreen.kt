@@ -1,7 +1,6 @@
 package de.dh.daps.ui.screens.foodeditor
 
 import android.content.res.Configuration
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,6 +80,7 @@ import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.common.util.loadOrientedBitmap
 import de.dh.daps.common.R as CommonR
 
 private data class InitialFoodEditorValues(
@@ -306,7 +306,7 @@ fun FoodEditorContent(
                                 items(uiState.imagePaths, key = { it }) { path ->
                                     val bitmap = remember(path) {
                                         try {
-                                            BitmapFactory.decodeFile(path)?.asImageBitmap()
+                                            loadOrientedBitmap(path)?.asImageBitmap()
                                         } catch (_: Exception) {
                                             null
                                         }
@@ -627,7 +627,7 @@ fun FoodEditorContent(
     previewImagePath?.let { path ->
         val bitmap = remember(path) {
             try {
-                BitmapFactory.decodeFile(path)?.asImageBitmap()
+                loadOrientedBitmap(path)?.asImageBitmap()
             } catch (_: Exception) {
                 null
             }

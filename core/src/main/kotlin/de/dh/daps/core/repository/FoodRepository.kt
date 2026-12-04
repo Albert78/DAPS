@@ -83,6 +83,10 @@ class FoodRepository(
         return foodImageManager.createTempCameraPhotoUri()
     }
 
+    fun normalizeImageOrientation(imagePath: String) {
+        foodImageManager.normalizeImageOrientation(imagePath)
+    }
+
     fun deleteImage(imagePath: String?) {
         foodImageManager.deleteImage(imagePath)
     }
