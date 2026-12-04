@@ -452,19 +452,19 @@
     <string name="action_edit">Bearbeiten</string>
 
     <string name="food_library_screen_title">Essensbibliothek</string>
-    <string name="food_selection_dialog_title">Speise auswählen</string>
+    <string name="food_selection_dialog_title">Gericht auswählen</string>
     <string name="food_selection_apply_to_bolus">In Bolus-Rechner übernehmen</string>
     <string name="food_detail_carbs_label">Kohlenhydrate</string>
     <string name="food_detail_food_type_label">Nahrungstyp</string>
     <string name="food_detail_description_label">Beschreibung</string>
     <string name="food_database_screen_title">Essensbibliothek</string>
-    <string name="food_library_search_placeholder">Speisen suchen…</string>
+    <string name="food_library_search_placeholder">Gerichte suchen…</string>
     <string name="food_library_filter_all">Alle</string>
     <string name="food_library_filter_favorites">Favoriten</string>
-    <string name="food_library_empty_title">Keine Speisen gefunden</string>
+    <string name="food_library_empty_title">Keine Gerichte gefunden</string>
     <string name="food_library_empty_desc">Erstelle deinen ersten Eintrag in der Essensbibliothek mit dem Plus-Button.</string>
-    <string name="food_editor_title_new">Neue Speise</string>
-    <string name="food_editor_title_edit">Speise bearbeiten</string>
+    <string name="food_editor_title_new">Neues Gericht</string>
+    <string name="food_editor_title_edit">Gericht bearbeiten</string>
     <string name="food_editor_name_label">Name</string>
     <string name="food_editor_name_required">Name ist erforderlich</string>
     <string name="food_editor_description_label">Beschreibung (optional)</string>
@@ -484,9 +484,9 @@
     <string name="food_editor_photo_remove">Foto entfernen</string>
     <string name="food_editor_discard_title">Änderungen verwerfen?</string>
     <string name="food_editor_discard_message">Du hast ungespeicherte Änderungen. Möchtest du sie verwerfen?</string>
-    <string name="food_editor_delete_title">Speise löschen</string>
+    <string name="food_editor_delete_title">Gericht löschen</string>
     <string name="food_editor_delete_message">Möchtest du „%1$s“ wirklich aus der Essensbibliothek löschen?</string>
-    <string name="cd_add_food_item">Speise hinzufügen</string>
+    <string name="cd_add_food_item">Gericht hinzufügen</string>
     <string name="cd_food_item_favorite">Favorit umschalten</string>
     <string name="cd_food_item_info">Details anzeigen</string>
     <string name="food_photo_detail_page_format">Bild %1$d von %2$d</string>
