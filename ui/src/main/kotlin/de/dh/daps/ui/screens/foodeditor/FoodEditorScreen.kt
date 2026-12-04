@@ -249,7 +249,7 @@ fun FoodEditorContent(
                     }
                     IconButton(
                         onClick = onSave,
-                        enabled = !uiState.isSaving
+                        enabled = !uiState.isSaving && uiState.isSaveEnabled
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
@@ -529,7 +529,7 @@ fun FoodEditorContent(
                 // Save Button
                 Button(
                     onClick = onSave,
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isSaving && uiState.isSaveEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),

@@ -31,7 +31,10 @@ data class FoodEditorUiState(
     val isSaving: Boolean = false,
     val nameError: Boolean = false,
     val carbsError: Boolean = false
-)
+) {
+    val isSaveEnabled: Boolean
+        get() = name.trim().isNotEmpty() && carbsGrams.trim().isNotEmpty()
+}
 
 class FoodEditorViewModel(
     private val registry: SystemRegistry,
