@@ -87,7 +87,7 @@ fun FoodLibraryScreen(
     viewModel: FoodLibraryViewModel,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
-    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePaths: List<String>, initialIndex: Int) -> Unit
+    onNavigateToPhotoDetail: (foodId: Long, initialIndex: Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -111,7 +111,7 @@ fun FoodLibraryContent(
     uiState: FoodLibraryUiState,
     onNavigateUp: () -> Unit,
     onNavigateToEditor: (foodId: Long?) -> Unit,
-    onNavigateToPhotoDetail: (title: String, portionSize: String, imagePaths: List<String>, initialIndex: Int) -> Unit,
+    onNavigateToPhotoDetail: (foodId: Long, initialIndex: Int) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onCategorySelected: (String?) -> Unit,
     onToggleFavoritesOnly: () -> Unit,
@@ -368,7 +368,7 @@ fun FoodLibraryContent(
                                 onClick = { onNavigateToEditor(item.id) },
                                 onPhotoClick = { path ->
                                     val idx = item.imagePaths.indexOf(path).coerceAtLeast(0)
-                                    onNavigateToPhotoDetail(item.name, item.portionSize, item.imagePaths, idx)
+                                    onNavigateToPhotoDetail(item.id, idx)
                                 },
                                 onToggleFavorite = { onToggleFavorite(item.id) }
                             )
@@ -593,7 +593,7 @@ fun FoodLibraryWithDataPreview() {
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
-            onNavigateToPhotoDetail = { _, _, _, _ -> },
+            onNavigateToPhotoDetail = { _, _ -> },
             onSearchQueryChanged = {},
             onCategorySelected = {},
             onToggleFavoritesOnly = {},
@@ -617,7 +617,7 @@ fun FoodLibraryEmptyPreview() {
             ),
             onNavigateUp = {},
             onNavigateToEditor = {},
-            onNavigateToPhotoDetail = { _, _, _, _ -> },
+            onNavigateToPhotoDetail = { _, _ -> },
             onSearchQueryChanged = {},
             onCategorySelected = {},
             onToggleFavoritesOnly = {},

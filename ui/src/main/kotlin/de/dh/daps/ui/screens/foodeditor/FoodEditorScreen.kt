@@ -3,6 +3,7 @@ package de.dh.daps.ui.screens.foodeditor
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -75,16 +76,30 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.common.ID_UNDEFINED
 import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.AppAlertDialog
+import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.common.R as CommonR
 
+private data class InitialFoodEditorValues(
+    val name: String,
+    val description: String,
+    val portionSize: String,
+    val carbsGrams: String,
+    val selectedMealTypeId: String?,
+    val category: String,
+    val notes: String,
+    val imagePaths: List<String>,
+    val isFavorite: Boolean
+)
+
 @Composable
 fun FoodEditorScreen(
     viewModel: FoodEditorViewModel,
     onNavigateUp: () -> Unit,
-    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePaths: List<String>, initialIndex: Int) -> Unit = { _, _, _, _ -> }
+    onNavigateToPhotoDetail: (foodId: Long, initialIndex: Int) -> Unit = { _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -114,7 +129,7 @@ fun FoodEditorScreen(
 fun FoodEditorContent(
     uiState: FoodEditorUiState,
     onNavigateUp: () -> Unit,
-    onNavigateToPhotoDetail: (title: String, subTitle: String, imagePaths: List<String>, initialIndex: Int) -> Unit = { _, _, _, _ -> },
+    onNavigateToPhotoDetail: (foodId: Long, initialIndex: Int) -> Unit = { _, _ -> },
     onNameChanged: (String) -> Unit,
     onDescriptionChanged: (String) -> Unit,
     onPortionSizeChanged: (String) -> Unit,
@@ -130,11 +145,64 @@ fun FoodEditorContent(
     onSave: () -> Unit,
     onDelete: () -> Unit
 ) {
+    var showDiscardConfirmation by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showAddPhotoOptionsDialog by remember { mutableStateOf(false) }
     var previewImagePath by remember { mutableStateOf<String?>(null) }
     var pendingCameraPath by remember { mutableStateOf<String?>(null) }
     var mealTypeDropdownExpanded by remember { mutableStateOf(false) }
+
+    val initialValues = remember(uiState.isLoading) {
+        if (!uiState.isLoading) {
+            InitialFoodEditorValues(
+                name = uiState.name,
+                description = uiState.description,
+                portionSize = uiState.portionSize,
+                carbsGrams = uiState.carbsGrams,
+                selectedMealTypeId = uiState.selectedMealTypeId,
+                category = uiState.category,
+                notes = uiState.notes,
+                imagePaths = uiState.imagePaths,
+                isFavorite = uiState.isFavorite
+            )
+        } else null
+    }
+
+    val hasChanges = remember(
+        uiState.name,
+        uiState.description,
+        uiState.portionSize,
+        uiState.carbsGrams,
+        uiState.selectedMealTypeId,
+        uiState.category,
+        uiState.notes,
+        uiState.imagePaths,
+        uiState.isFavorite,
+        initialValues
+    ) {
+        if (initialValues == null) false
+        else {
+            uiState.name != initialValues.name ||
+                    uiState.description != initialValues.description ||
+                    uiState.portionSize != initialValues.portionSize ||
+                    uiState.carbsGrams != initialValues.carbsGrams ||
+                    uiState.selectedMealTypeId != initialValues.selectedMealTypeId ||
+                    uiState.category != initialValues.category ||
+                    uiState.notes != initialValues.notes ||
+                    uiState.imagePaths != initialValues.imagePaths ||
+                    uiState.isFavorite != initialValues.isFavorite
+        }
+    }
+
+    fun handleBack() {
+        if (hasChanges) {
+            showDiscardConfirmation = true
+        } else {
+            onNavigateUp()
+        }
+    }
+
+    BackHandler(onBack = ::handleBack)
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents()
@@ -161,10 +229,13 @@ fun FoodEditorContent(
             TopAppBar(
                 title = screenTitle(stringResource(id = titleRes)),
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
+                    IconButton(onClick = ::handleBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
+                            imageVector = if (hasChanges) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(
+                                id = if (hasChanges) CommonR.string.cd_cancel
+                                else CommonR.string.cd_navigate_up
+                            )
                         )
                     }
                 },
@@ -246,8 +317,10 @@ fun FoodEditorContent(
                                             .size(120.dp)
                                             .clip(RoundedCornerShape(12.dp))
                                             .clickable {
-                                                val idx = uiState.imagePaths.indexOf(path).coerceAtLeast(0)
-                                                onNavigateToPhotoDetail(uiState.name, uiState.portionSize, uiState.imagePaths, idx)
+                                                if (uiState.id != ID_UNDEFINED) {
+                                                    val idx = uiState.imagePaths.indexOf(path).coerceAtLeast(0)
+                                                    onNavigateToPhotoDetail(uiState.id, idx)
+                                                }
                                             }
                                     ) {
                                         if (bitmap != null) {
@@ -601,6 +674,34 @@ fun FoodEditorContent(
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
                     Text(stringResource(id = CommonR.string.cd_cancel))
+                }
+            }
+        )
+    }
+
+    // Discard / Save Confirmation Dialog
+    if (showDiscardConfirmation) {
+        AppAlertDialog(
+            onDismissRequest = { showDiscardConfirmation = false },
+            titleText = stringResource(id = R.string.food_editor_discard_title),
+            content = { Text(stringResource(id = R.string.food_editor_discard_message)) },
+            confirmButton = {
+                NormalTextButton(
+                    onClick = {
+                        showDiscardConfirmation = false
+                        onSave()
+                    },
+                    enabled = !uiState.nameError && !uiState.carbsError && !uiState.isSaving
+                ) {
+                    Text(stringResource(id = CommonR.string.action_save))
+                }
+            },
+            dismissButton = {
+                NormalTextButton(onClick = {
+                    showDiscardConfirmation = false
+                    onNavigateUp()
+                }) {
+                    Text(stringResource(id = R.string.discard_confirm_button))
                 }
             }
         )

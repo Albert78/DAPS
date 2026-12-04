@@ -12,6 +12,7 @@ import de.dh.daps.core.SystemRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class FoodEditorUiState(
@@ -46,30 +47,40 @@ class FoodEditorViewModel(
     init {
         viewModelScope.launch {
             val mealTypes = treatmentRepository.getAllMealTypes()
-            val existingItem = foodId?.takeIf { it != ID_UNDEFINED }?.let {
-                foodRepository.getFoodItemById(it)
-            }
+            val targetId = foodId?.takeIf { it != ID_UNDEFINED }
 
-            if (existingItem != null) {
-                _uiState.value = FoodEditorUiState(
-                    id = existingItem.id,
-                    name = existingItem.name,
-                    description = existingItem.description,
-                    portionSize = existingItem.portionSize,
-                    carbsGrams = if (existingItem.carbsGrams == 0.0) "" else existingItem.carbsGrams.toLong().toString(),
-                    selectedMealTypeId = existingItem.mealTypeId,
-                    category = existingItem.category,
-                    notes = existingItem.notes,
-                    imagePaths = existingItem.imagePaths,
-                    isFavorite = existingItem.isFavorite,
-                    availableMealTypes = mealTypes,
-                    isLoading = false
-                )
+            if (targetId != null) {
+                foodRepository.observeFoodItemById(targetId).collect { existingItem ->
+                    if (existingItem != null) {
+                        _uiState.update { current ->
+                            if (current.isLoading) {
+                                FoodEditorUiState(
+                                    id = existingItem.id,
+                                    name = existingItem.name,
+                                    description = existingItem.description,
+                                    portionSize = existingItem.portionSize,
+                                    carbsGrams = if (existingItem.carbsGrams == 0.0) "" else existingItem.carbsGrams.toLong().toString(),
+                                    selectedMealTypeId = existingItem.mealTypeId,
+                                    category = existingItem.category,
+                                    notes = existingItem.notes,
+                                    imagePaths = existingItem.imagePaths,
+                                    isFavorite = existingItem.isFavorite,
+                                    availableMealTypes = mealTypes,
+                                    isLoading = false
+                                )
+                            } else {
+                                current.copy(imagePaths = existingItem.imagePaths)
+                            }
+                        }
+                    }
+                }
             } else {
-                _uiState.value = FoodEditorUiState(
-                    availableMealTypes = mealTypes,
-                    isLoading = false
-                )
+                _uiState.update {
+                    FoodEditorUiState(
+                        availableMealTypes = mealTypes,
+                        isLoading = false
+                    )
+                }
             }
         }
     }
@@ -135,7 +146,15 @@ class FoodEditorViewModel(
         viewModelScope.launch {
             foodRepository.deleteImage(imagePath)
             val updatedList = _uiState.value.imagePaths.filterNot { it == imagePath }
-            _uiState.value = _uiState.value.copy(imagePaths = updatedList)
+            _uiState.update { it.copy(imagePaths = updatedList) }
+
+            val currentId = _uiState.value.id
+            if (currentId != ID_UNDEFINED) {
+                val existing = foodRepository.getFoodItemById(currentId)
+                if (existing != null) {
+                    foodRepository.saveFoodItem(existing.copy(imagePaths = updatedList))
+                }
+            }
         }
     }
 

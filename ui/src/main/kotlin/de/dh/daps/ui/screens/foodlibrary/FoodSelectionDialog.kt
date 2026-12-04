@@ -642,11 +642,12 @@ fun FoodItemDetailDialog(
             onDismissRequest = { selectedPhotoPath = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            FoodPhotoDetailScreen(
+            FoodPhotosDetailScreen(
                 title = item.name,
                 subTitle = item.portionSize,
                 imagePaths = item.imagePaths,
                 initialIndex = initialIdx,
+                isEditable = false,
                 onNavigateUp = { selectedPhotoPath = null }
             )
         }

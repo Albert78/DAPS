@@ -23,11 +23,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class ReminderEditorRoute(val reminderId: Long? = null) : NavKey
 @Serializable object FoodLibraryRoute : NavKey
 @Serializable data class FoodEditorRoute(val foodId: Long? = null) : NavKey
-@Serializable data class FoodPhotoDetailRoute(
-    val title: String,
-    val subTitle: String = "",
-    val imagePaths: List<String>,
-    val initialIndex: Int = 0
+@Serializable data class FoodPhotosDetailRoute(
+    val foodId: Long,
+    val initialIndex: Int = 0,
+    val isEditable: Boolean = true
 ) : NavKey
 @Serializable object BgEditorRoute : NavKey
 @Serializable object TherapyAdjustmentRoute : NavKey

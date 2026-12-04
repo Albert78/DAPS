@@ -19,6 +19,9 @@ interface FoodDao {
     @Query("SELECT * FROM food_items WHERE id = :id")
     suspend fun getFoodItemById(id: Long): FoodItemEntity?
 
+    @Query("SELECT * FROM food_items WHERE id = :id")
+    fun observeFoodItemById(id: Long): Flow<FoodItemEntity?>
+
     @Query("SELECT * FROM food_items WHERE is_favorite = 1 ORDER BY name ASC")
     fun observeFavoriteFoodItems(): Flow<List<FoodItemEntity>>
 

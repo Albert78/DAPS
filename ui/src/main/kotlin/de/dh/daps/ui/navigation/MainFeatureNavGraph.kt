@@ -33,8 +33,9 @@ import de.dh.daps.common.navigation.DashboardRoute
 import de.dh.daps.common.navigation.FeatureNavGraph
 import de.dh.daps.common.navigation.FoodLibraryRoute
 import de.dh.daps.common.navigation.FoodEditorRoute
-import de.dh.daps.common.navigation.FoodPhotoDetailRoute
-import de.dh.daps.ui.screens.foodlibrary.FoodPhotoDetailScreen
+import de.dh.daps.common.navigation.FoodPhotosDetailRoute
+import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailScreen
+import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailViewModel
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -521,8 +522,8 @@ class MainFeatureNavGraph(
                     onNavigateToEditor = { foodId ->
                         navViewModel.push(FoodEditorRoute(foodId = foodId))
                     },
-                    onNavigateToPhotoDetail = { title, subTitle, imagePaths, initialIndex ->
-                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePaths = imagePaths, initialIndex = initialIndex))
+                    onNavigateToPhotoDetail = { foodId, initialIndex ->
+                        navViewModel.push(FoodPhotosDetailRoute(foodId = foodId, initialIndex = initialIndex, isEditable = true))
                     }
                 )
             }
@@ -534,18 +535,23 @@ class MainFeatureNavGraph(
                 FoodEditorScreen(
                     viewModel = vm,
                     onNavigateUp = { navViewModel.pop() },
-                    onNavigateToPhotoDetail = { title, subTitle, imagePaths, initialIndex ->
-                        navViewModel.push(FoodPhotoDetailRoute(title = title, subTitle = subTitle, imagePaths = imagePaths, initialIndex = initialIndex))
+                    onNavigateToPhotoDetail = { foodId, initialIndex ->
+                        navViewModel.push(FoodPhotosDetailRoute(foodId = foodId, initialIndex = initialIndex, isEditable = true))
                     }
                 )
             }
 
-            is FoodPhotoDetailRoute -> NavEntry(key) {
-                FoodPhotoDetailScreen(
-                    title = key.title,
-                    subTitle = key.subTitle,
-                    imagePaths = key.imagePaths,
-                    initialIndex = key.initialIndex,
+            is FoodPhotosDetailRoute -> NavEntry(key) {
+                val vm: FoodPhotosDetailViewModel = viewModel(
+                    factory = FoodPhotosDetailViewModel.Companion.Factory(
+                        registry = registry,
+                        foodId = key.foodId,
+                        initialIndex = key.initialIndex,
+                        isEditable = key.isEditable
+                    )
+                )
+                FoodPhotosDetailScreen(
+                    viewModel = vm,
                     onNavigateUp = { navViewModel.pop() }
                 )
             }

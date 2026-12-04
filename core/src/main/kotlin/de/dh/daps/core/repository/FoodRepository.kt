@@ -35,6 +35,10 @@ class FoodRepository(
         return foodDao.getFoodItemById(id)?.toModel()
     }
 
+    fun observeFoodItemById(id: Long): Flow<FoodItem?> {
+        return foodDao.observeFoodItemById(id).map { it?.toModel() }
+    }
+
     suspend fun saveFoodItem(foodItem: FoodItem): Long {
         val now = Timestamp.now()
         val itemToSave = if (foodItem.id == ID_UNDEFINED) {

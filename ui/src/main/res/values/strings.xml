@@ -490,6 +490,10 @@
     <string name="cd_food_item_favorite">Favorit umschalten</string>
     <string name="cd_food_item_info">Details anzeigen</string>
     <string name="food_photo_detail_page_format">Bild %1$d von %2$d</string>
+    <string name="food_photo_delete_dialog_title">Foto löschen</string>
+    <string name="food_photo_delete_dialog_message">Möchtest du dieses Foto wirklich dauerhaft löschen?</string>
+    <string name="cd_food_photo_move_left">Foto nach links verschieben</string>
+    <string name="cd_food_photo_move_right">Foto nach rechts verschieben</string>
     <string name="food_library_sort_by">Sortieren nach</string>
     <string name="food_library_sort_name_asc">Name (A–Z)</string>
     <string name="food_library_sort_name_desc">Name (Z–A)</string>
