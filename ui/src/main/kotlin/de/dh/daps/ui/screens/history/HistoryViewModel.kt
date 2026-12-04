@@ -11,8 +11,8 @@ import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.core.SystemRegistry
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import java.util.Calendar
 import kotlin.time.Duration.Companion.milliseconds
 
 data class HistoryUiState(
@@ -64,13 +65,42 @@ class HistoryViewModel(
     val historyUiState: StateFlow<HistoryUiState> = _dayOffset
         .flatMapLatest { dayOffset ->
             val now = Timestamp.now()
-            val endTimestamp = now.minusHours(24.0 * dayOffset)
-            val startTimestamp = endTimestamp.minusHours(25.0)
+            val (startTimestamp, endTimestamp) = if (dayOffset == 0) {
+                val start = now.minusHours(25.0)
+                val end = now
+                Pair(start, end)
+            } else {
+                val cal = Calendar.getInstance().apply {
+                    timeInMillis = now.ms
+                    add(Calendar.DAY_OF_YEAR, -dayOffset)
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                val start = Timestamp(cal.timeInMillis - 60 * 60 * 1000L) // 23:00 on the previous day
+                val end = Timestamp(cal.timeInMillis + 25 * 60 * 60 * 1000L) // 01:00 on the next day
+                Pair(start, end)
+            }
+
+            val bgFlow = glucoseRepository.observeBgReadingsRange(startTimestamp, endTimestamp).distinctUntilChanged()
+
+            val insulinFlow = if (dayOffset == 0) {
+                treatmentRepository.observeInsulinApplicationsSince(startTimestamp).distinctUntilChanged()
+            } else {
+                treatmentRepository.observeInsulinApplicationsRange(startTimestamp, endTimestamp).distinctUntilChanged()
+            }
+
+            val mealsFlow = if (dayOffset == 0) {
+                treatmentRepository.observeMealsSince(startTimestamp).distinctUntilChanged()
+            } else {
+                treatmentRepository.observeMealsRange(startTimestamp, endTimestamp).distinctUntilChanged()
+            }
 
             combine(
-                glucoseRepository.observeBgReadingsRange(startTimestamp, endTimestamp).distinctUntilChanged(),
-                treatmentRepository.observeInsulinApplicationsRange(startTimestamp, endTimestamp).distinctUntilChanged(),
-                treatmentRepository.observeMealsRange(startTimestamp, endTimestamp).distinctUntilChanged()
+                bgFlow,
+                insulinFlow,
+                mealsFlow
             ) { readings, insulin, meals ->
                 val canNavigateNext = dayOffset > 0
                 val isLatestDay = dayOffset == 0

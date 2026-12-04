@@ -86,12 +86,12 @@ class SystemViewModel(
                 val isCalculating = args[6] as Boolean
 
                 val now = Timestamp.now()
-                val limit10hMs = now.minusHours(10.0).ms
 
+                // Hard limit IOB/COB calculation input to max 10 hours
+                val limit10hMs = now.minusHours(10.0).ms
                 val filteredInsulin = insulin.filter { it.timestamp.ms >= limit10hMs }
                 val filteredMeals = meals.filter { it.timestamp.ms >= limit10hMs }
 
-                // Hard limit IOB/COB calculation input to max 10 hours
                 _iob.value = carbsInsulinCalculator.iob(insulinDoses = filteredInsulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
                 _cob.value = carbsInsulinCalculator.cob(meals = filteredMeals, timestamp = now, includeFutureMeals = false)
 
