@@ -1,8 +1,6 @@
 package de.dh.daps.ui.screens.foodlibrary
 
 import android.content.res.Configuration
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +61,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,10 +74,10 @@ import de.dh.daps.common.domain.model.food.FoodSortOrder
 import de.dh.daps.common.domain.model.therapy.getDefaultFoodItems
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.contentScrollIndicator
-import de.dh.daps.ui.common.formatters.carbsGramsValue
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.carbsGramsValue
 import de.dh.daps.ui.common.theme.AppPreview
-import de.dh.daps.ui.common.util.loadOrientedBitmap
+import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.common.R as CommonR
 
 @Composable
@@ -539,37 +536,23 @@ fun FoodImageThumbnail(
     imagePath: String?,
     modifier: Modifier = Modifier
 ) {
-    val bitmap = remember(imagePath) {
-        if (!imagePath.isNullOrEmpty()) {
-            try {
-                loadOrientedBitmap(imagePath)?.asImageBitmap()
-            } catch (_: Exception) {
-                null
+    OrientedImage(
+        imagePath = imagePath,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+        placeholder = {
+            Box(
+                modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Restaurant,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        } else {
-            null
         }
-    }
-
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-    } else {
-        Box(
-            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Restaurant,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    )
 }
 
 @Preview(showBackground = true, name = "With Items - Light")

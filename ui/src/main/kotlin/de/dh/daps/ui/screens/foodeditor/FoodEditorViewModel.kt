@@ -135,11 +135,8 @@ class FoodEditorViewModel(
 
     fun onCameraPhotoCaptured(photoPath: String, success: Boolean) {
         if (success) {
-            viewModelScope.launch {
-                foodRepository.normalizeImageOrientation(photoPath)
-                val currentList = _uiState.value.imagePaths
-                _uiState.update { it.copy(imagePaths = currentList + photoPath) }
-            }
+            val currentList = _uiState.value.imagePaths
+            _uiState.update { it.copy(imagePaths = currentList + photoPath) }
         } else {
             foodRepository.deleteImage(photoPath)
         }

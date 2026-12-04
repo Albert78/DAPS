@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,7 +78,7 @@ import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
-import de.dh.daps.ui.common.util.loadOrientedBitmap
+import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.common.R as CommonR
 
 private data class InitialFoodEditorValues(
@@ -304,14 +302,6 @@ fun FoodEditorContent(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 items(uiState.imagePaths, key = { it }) { path ->
-                                    val bitmap = remember(path) {
-                                        try {
-                                            loadOrientedBitmap(path)?.asImageBitmap()
-                                        } catch (_: Exception) {
-                                            null
-                                        }
-                                    }
-
                                     Box(
                                         modifier = Modifier
                                             .size(120.dp)
@@ -323,27 +313,25 @@ fun FoodEditorContent(
                                                 }
                                             }
                                     ) {
-                                        if (bitmap != null) {
-                                            Image(
-                                                bitmap = bitmap,
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PhotoCamera,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                        OrientedImage(
+                                            imagePath = path,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                            placeholder = {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.PhotoCamera,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
                                             }
-                                        }
+                                        )
 
                                         // Delete Overlay Button
                                         Box(
@@ -625,13 +613,6 @@ fun FoodEditorContent(
 
     // Photo Preview Dialog
     previewImagePath?.let { path ->
-        val bitmap = remember(path) {
-            try {
-                loadOrientedBitmap(path)?.asImageBitmap()
-            } catch (_: Exception) {
-                null
-            }
-        }
         AlertDialog(
             onDismissRequest = { previewImagePath = null },
             confirmButton = {
@@ -640,17 +621,14 @@ fun FoodEditorContent(
                 }
             },
             text = {
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                    )
-                }
+                OrientedImage(
+                    imagePath = path,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
             }
         )
     }

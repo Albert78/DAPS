@@ -49,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -61,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.ui.common.util.loadOrientedBitmap
 import de.dh.daps.common.R as CommonR
 
@@ -303,13 +303,6 @@ private fun FoodPhotosDetailScreenContent(
                         ) {
                             itemsIndexed(imagePaths, key = { _, path -> path }) { idx, path ->
                                 val isSelected = idx == safeIndex
-                                val thumbnailBitmap = remember(path) {
-                                    try {
-                                        loadOrientedBitmap(path)?.asImageBitmap()
-                                    } catch (_: Exception) {
-                                        null
-                                    }
-                                }
 
                                 Box(
                                     modifier = Modifier
@@ -327,27 +320,25 @@ private fun FoodPhotosDetailScreenContent(
                                         )
                                         .clickable { onSelectPhoto(idx) }
                                 ) {
-                                    if (thumbnailBitmap != null) {
-                                        Image(
-                                            bitmap = thumbnailBitmap,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    } else {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.BrokenImage,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                    OrientedImage(
+                                        imagePath = path,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                        placeholder = {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.BrokenImage,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -395,7 +386,7 @@ private fun ZoomableImageItem(
 
     val bitmap = remember(imagePath) {
         try {
-            loadOrientedBitmap(imagePath)?.asImageBitmap()
+            loadOrientedBitmap(imagePath)
         } catch (_: Exception) {
             null
         }
