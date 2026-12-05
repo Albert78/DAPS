@@ -66,7 +66,7 @@ class HistoryViewModel(
         .flatMapLatest { dayOffset ->
             val now = Timestamp.now()
             val (startTimestamp, endTimestamp) = if (dayOffset == 0) {
-                val start = now.minusHours(25.0)
+                val start = now.minusHours(26.0) // Now minus 2 hours yesterday
                 val end = now
                 Pair(start, end)
             } else {

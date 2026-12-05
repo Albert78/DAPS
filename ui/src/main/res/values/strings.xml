@@ -182,6 +182,7 @@
     <string name="cd_history_nav_previous_hour">Vorherige Stunde</string>
     <string name="cd_history_nav_next_hour">Nächste Stunde</string>
     <string name="history_date_range_format">dd.MM.yyyy HH:mm</string>
+    <string name="history_no_data">Keine Daten vorhanden</string>
     <string name="current_therapy_settings_screen_title">Aktuelle Therapie</string>
     <string name="current_therapy_active_insulin_profile_label">Insulin-Profil</string>
     <string name="current_therapy_available_profiles_label">Verfügbare Insulin-Profile</string>

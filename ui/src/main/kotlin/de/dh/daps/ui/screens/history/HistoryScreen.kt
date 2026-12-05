@@ -1,5 +1,6 @@
 package de.dh.daps.ui.screens.history
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,6 +41,7 @@ import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.controls.history.BgHistoryChartOrDefault
+import de.dh.daps.ui.controls.history.BgHistoryChartState
 import de.dh.daps.ui.controls.history.BgOverviewChart
 import de.dh.daps.ui.controls.history.HistoryDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
@@ -73,6 +76,8 @@ fun HistoryContent(
     val chartState = key(historyUiState.dayOffset) {
         rememberBgHistoryChartState()
     }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -105,33 +110,22 @@ fun HistoryContent(
                     endTimestampMs = historyUiState.endTimestampMs
                 )
 
-                Column(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    DateRangeHeader(
-                        startMs = historyUiState.startTimestampMs,
-                        endMs = historyUiState.endTimestampMs,
-                        onPreviousDayClick = onPreviousDayClick,
-                        onNextDayClick = onNextDayClick,
-                        canNavigatePrevious = historyUiState.canNavigatePrevious,
-                        canNavigateNext = historyUiState.canNavigateNext
-                    )
-
-                    BgHistoryChartOrDefault(
+                if (isLandscape) {
+                    HistoryLandscapeContent(
+                        historyUiState = historyUiState,
                         diagramData = diagramData,
-                        showMarkers = true,
-                        state = chartState,
-                        modifier = Modifier.weight(1f)
+                        chartState = chartState,
+                        onPreviousDayClick = onPreviousDayClick,
+                        onNextDayClick = onNextDayClick
                     )
-
-                    if (diagramData != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        BgOverviewChart(
-                            diagramData = diagramData,
-                            state = chartState,
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-                    }
+                } else {
+                    HistoryPortraitContent(
+                        historyUiState = historyUiState,
+                        diagramData = diagramData,
+                        chartState = chartState,
+                        onPreviousDayClick = onPreviousDayClick,
+                        onNextDayClick = onNextDayClick
+                    )
                 }
             }
         }
@@ -193,6 +187,99 @@ fun DateRangeHeader(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = stringResource(id = R.string.cd_history_nav_next_day)
             )
+        }
+    }
+}
+
+@Composable
+private fun HistoryPortraitContent(
+    historyUiState: HistoryUiState,
+    diagramData: HistoryDiagramData?,
+    chartState: BgHistoryChartState,
+    onPreviousDayClick: () -> Unit,
+    onNextDayClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxSize()
+    ) {
+        DateRangeHeader(
+            startMs = historyUiState.startTimestampMs,
+            endMs = historyUiState.endTimestampMs,
+            onPreviousDayClick = onPreviousDayClick,
+            onNextDayClick = onNextDayClick,
+            canNavigatePrevious = historyUiState.canNavigatePrevious,
+            canNavigateNext = historyUiState.canNavigateNext
+        )
+
+        if (diagramData != null) {
+            BgHistoryChartOrDefault(
+                diagramData = diagramData,
+                showMarkers = true,
+                state = chartState,
+                modifier = Modifier.weight(1f)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            BgOverviewChart(
+                diagramData = diagramData,
+                state = chartState,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(id = R.string.history_no_data),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryLandscapeContent(
+    historyUiState: HistoryUiState,
+    diagramData: HistoryDiagramData?,
+    chartState: BgHistoryChartState,
+    onPreviousDayClick: () -> Unit,
+    onNextDayClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxSize()
+    ) {
+        DateRangeHeader(
+            startMs = historyUiState.startTimestampMs,
+            endMs = historyUiState.endTimestampMs,
+            onPreviousDayClick = onPreviousDayClick,
+            onNextDayClick = onNextDayClick,
+            canNavigatePrevious = historyUiState.canNavigatePrevious,
+            canNavigateNext = historyUiState.canNavigateNext
+        )
+
+        if (diagramData != null) {
+            BgHistoryChartOrDefault(
+                diagramData = diagramData,
+                showMarkers = true,
+                state = chartState,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(id = R.string.history_no_data),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
