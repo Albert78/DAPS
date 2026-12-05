@@ -35,22 +35,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.formatters.LocalCarbsUnit
 import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
-import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.shortDate
 import de.dh.daps.ui.common.theme.AppPreview
-import de.dh.daps.ui.controls.history.BgHistoryChartOrDefault
+import de.dh.daps.ui.controls.history.BgHistoryChart
 import de.dh.daps.ui.controls.history.BgHistoryChartState
 import de.dh.daps.ui.controls.history.BgOverviewChart
 import de.dh.daps.ui.controls.history.HistoryDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
 import de.dh.daps.ui.controls.history.rememberBgHistoryChartState
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun HistoryScreen(
@@ -142,16 +139,21 @@ fun DateRangeHeader(
     canNavigateNext: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val pattern = stringResource(id = R.string.history_date_range_format)
-    val formatter = remember(pattern) { DateTimeFormatter.ofPattern(pattern, Locale.getDefault()) }
-    val rangeText = remember(startMs, endMs, formatter) {
-        if (startMs != null && endMs != null && startMs > 0 && endMs >= startMs) {
-            val zoneId = ZoneId.systemDefault()
-            val startDt = LocalDateTime.ofInstant(Instant.ofEpochMilli(startMs), zoneId)
-            val endDt = LocalDateTime.ofInstant(Instant.ofEpochMilli(endMs), zoneId)
-            "${startDt.format(formatter)} - ${endDt.format(formatter)}"
+    val startTimestamp = if (startMs != null && startMs > 0) Timestamp(startMs) else null
+    val endTimestamp = if (endMs != null && endMs > 0) Timestamp(endMs) else null
+
+    val startDateStr = if (startTimestamp != null) shortDate(startTimestamp) else ""
+    val endDateStr = if (endTimestamp != null) shortDate(endTimestamp) else ""
+
+    val rangeText = remember(startDateStr, endDateStr) {
+        if (startDateStr.isNotEmpty() && endDateStr.isNotEmpty()) {
+            if (startDateStr == endDateStr) {
+                startDateStr
+            } else {
+                "$startDateStr - $endDateStr"
+            }
         } else {
-            ""
+            endDateStr.ifEmpty { startDateStr }
         }
     }
 
@@ -213,10 +215,10 @@ private fun HistoryPortraitContent(
         )
 
         if (diagramData != null) {
-            BgHistoryChartOrDefault(
+            BgHistoryChart(
                 diagramData = diagramData,
                 showMarkers = true,
-                state = chartState,
+                controlledState = chartState,
                 modifier = Modifier.weight(1f)
             )
 
@@ -263,10 +265,10 @@ private fun HistoryLandscapeContent(
         )
 
         if (diagramData != null) {
-            BgHistoryChartOrDefault(
+            BgHistoryChart(
                 diagramData = diagramData,
                 showMarkers = true,
-                state = chartState,
+                controlledState = chartState,
                 modifier = Modifier.weight(1f)
             )
         } else {
@@ -315,9 +317,19 @@ fun createSampleHistoryUiState(
     )
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Portrait", showBackground = true)
 @Composable
-fun HistoryScreenPreview() {
+fun HistoryScreenPortraitPreview() {
+    AppPreview {
+        HistoryContent(
+            historyUiState = createSampleHistoryUiState()
+        )
+    }
+}
+
+@Preview(name = "Landscape", showBackground = true, device = "spec:parent=pixel_5,orientation=landscape")
+@Composable
+fun HistoryScreenLandscapePreview() {
     AppPreview {
         HistoryContent(
             historyUiState = createSampleHistoryUiState()

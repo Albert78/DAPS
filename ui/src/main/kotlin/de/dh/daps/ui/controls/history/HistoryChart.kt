@@ -757,32 +757,6 @@ fun BgHistoryChart(
 }
 
 @Composable
-fun BgHistoryChartOrDefault(
-    diagramData: HistoryDiagramData?,
-    modifier: Modifier = Modifier,
-    lowBgThreshold: Double = 70.0,
-    highBgThreshold: Double = 170.0,
-    showMarkers: Boolean = false,
-    showInsulin: Boolean = true,
-    showCarbs: Boolean = true,
-    onChartClick: (() -> Unit)? = null,
-    state: BgHistoryChartState? = null
-) {
-    val data = diagramData ?: remember { HistoryDiagramData.empty() }
-    BgHistoryChart(
-        diagramData = data,
-        modifier = modifier,
-        lowBgThreshold = lowBgThreshold,
-        highBgThreshold = highBgThreshold,
-        showMarkers = showMarkers,
-        showInsulin = showInsulin,
-        showCarbs = showCarbs,
-        onChartClick = onChartClick,
-        controlledState = state
-    )
-}
-
-@Composable
 fun BgOverviewChart(
     diagramData: HistoryDiagramData,
     state: BgHistoryChartState,
@@ -1020,10 +994,4 @@ fun HistoryChart5Preview() {
 fun HistoryChart1Preview() {
     val diagramData = remember { createSampleDiagramData(600, 1) }
     AppPreview { BgHistoryChart(diagramData, modifier = Modifier.height(300.dp)) }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun HistoryChartDefaultPreview() {
-    AppPreview { BgHistoryChartOrDefault(diagramData = null, modifier = Modifier.height(300.dp)) }
 }
