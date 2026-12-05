@@ -131,19 +131,16 @@ fun HistoryContent(
 
 @Composable
 fun DateRangeHeader(
-    startMs: Long?,
-    endMs: Long?,
+    startTimestamp: Timestamp,
+    endTimestamp: Timestamp,
     onPreviousDayClick: () -> Unit,
     onNextDayClick: () -> Unit,
     canNavigatePrevious: Boolean,
     canNavigateNext: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val startTimestamp = if (startMs != null && startMs > 0) Timestamp(startMs) else null
-    val endTimestamp = if (endMs != null && endMs > 0) Timestamp(endMs) else null
-
-    val startDateStr = if (startTimestamp != null) shortDate(startTimestamp) else ""
-    val endDateStr = if (endTimestamp != null) shortDate(endTimestamp) else ""
+    val startDateStr = shortDate(startTimestamp)
+    val endDateStr = shortDate(endTimestamp)
 
     val rangeText = remember(startDateStr, endDateStr) {
         if (startDateStr.isNotEmpty() && endDateStr.isNotEmpty()) {
@@ -206,8 +203,8 @@ private fun HistoryPortraitContent(
         modifier = modifier.fillMaxSize()
     ) {
         DateRangeHeader(
-            startMs = historyUiState.startTimestampMs,
-            endMs = historyUiState.endTimestampMs,
+            startTimestamp = Timestamp(historyUiState.startTimestampMs),
+            endTimestamp = Timestamp(historyUiState.endTimestampMs),
             onPreviousDayClick = onPreviousDayClick,
             onNextDayClick = onNextDayClick,
             canNavigatePrevious = historyUiState.canNavigatePrevious,
@@ -256,8 +253,8 @@ private fun HistoryLandscapeContent(
         modifier = modifier.fillMaxSize()
     ) {
         DateRangeHeader(
-            startMs = historyUiState.startTimestampMs,
-            endMs = historyUiState.endTimestampMs,
+            startTimestamp = Timestamp(historyUiState.startTimestampMs),
+            endTimestamp = Timestamp(historyUiState.endTimestampMs),
             onPreviousDayClick = onPreviousDayClick,
             onNextDayClick = onNextDayClick,
             canNavigatePrevious = historyUiState.canNavigatePrevious,
