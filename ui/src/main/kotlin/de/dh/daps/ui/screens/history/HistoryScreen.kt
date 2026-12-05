@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -80,7 +81,34 @@ fun HistoryContent(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = screenTitle(stringResource(id = R.string.history_screen_title)),
+                title = {
+                    if (isLandscape) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.history_screen_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            DateRangeHeader(
+                                startTimestamp = Timestamp(historyUiState.startTimestampMs),
+                                endTimestamp = Timestamp(historyUiState.endTimestampMs),
+                                onPreviousDayClick = onPreviousDayClick,
+                                onNextDayClick = onNextDayClick,
+                                canNavigatePrevious = historyUiState.canNavigatePrevious,
+                                canNavigateNext = historyUiState.canNavigateNext,
+                                modifier = Modifier.wrapContentWidth()
+                            )
+                        }
+                    } else {
+                        screenTitle(stringResource(id = R.string.history_screen_title))()
+                    }
+                },
                 scrollBehavior = scrollBehavior
             )
         }
@@ -109,11 +137,8 @@ fun HistoryContent(
 
                 if (isLandscape) {
                     HistoryLandscapeContent(
-                        historyUiState = historyUiState,
                         diagramData = diagramData,
-                        chartState = chartState,
-                        onPreviousDayClick = onPreviousDayClick,
-                        onNextDayClick = onNextDayClick
+                        chartState = chartState
                     )
                 } else {
                     HistoryPortraitContent(
@@ -156,7 +181,6 @@ fun DateRangeHeader(
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -208,7 +232,8 @@ private fun HistoryPortraitContent(
             onPreviousDayClick = onPreviousDayClick,
             onNextDayClick = onNextDayClick,
             canNavigatePrevious = historyUiState.canNavigatePrevious,
-            canNavigateNext = historyUiState.canNavigateNext
+            canNavigateNext = historyUiState.canNavigateNext,
+            modifier = Modifier.fillMaxWidth()
         )
 
         if (diagramData != null) {
@@ -242,25 +267,13 @@ private fun HistoryPortraitContent(
 
 @Composable
 private fun HistoryLandscapeContent(
-    historyUiState: HistoryUiState,
     diagramData: HistoryDiagramData?,
     chartState: BgHistoryChartState,
-    onPreviousDayClick: () -> Unit,
-    onNextDayClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.fillMaxSize()
     ) {
-        DateRangeHeader(
-            startTimestamp = Timestamp(historyUiState.startTimestampMs),
-            endTimestamp = Timestamp(historyUiState.endTimestampMs),
-            onPreviousDayClick = onPreviousDayClick,
-            onNextDayClick = onNextDayClick,
-            canNavigatePrevious = historyUiState.canNavigatePrevious,
-            canNavigateNext = historyUiState.canNavigateNext
-        )
-
         if (diagramData != null) {
             BgHistoryChart(
                 diagramData = diagramData,
