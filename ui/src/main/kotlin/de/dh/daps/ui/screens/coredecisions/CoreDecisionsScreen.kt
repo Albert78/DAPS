@@ -216,25 +216,29 @@ fun CoreDecisionsContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .contentScrollIndicator(
-                        scrollableState = listState,
-                        showTopGradient = false,
-                        topIconPadding = 48.dp
+            if (uiState.coreInsights.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.core_decisions_no_insights),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
                     )
-            ) {
-                if (uiState.coreInsights.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(id = R.string.core_decisions_no_insights),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(16.dp)
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .contentScrollIndicator(
+                            scrollableState = listState,
+                            showTopGradient = false,
+                            topIconPadding = 48.dp
                         )
-                    }
-                } else {
+                ) {
                     groupedEntries.entries.forEachIndexed { index, (hour, entries) ->
                         val previousHour = if (index > 0) hoursList[index - 1] else null
                         val nextHour = if (index < hoursList.size - 1) hoursList[index + 1] else null
