@@ -10,6 +10,7 @@ import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.core.SystemRegistry
+import de.dh.daps.core.aps.CoreInsight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -33,6 +34,8 @@ data class HistoryUiState(
     val readings: List<BgReading> = listOf(),
     val insulinApplications: List<InsulinApplication> = listOf(),
     val meals: List<MealEntry> = listOf(),
+    val coreInsights: List<CoreInsight> = listOf(),
+    val showCoreInsights: Boolean = true,
     val dayOffset: Int = 0,
     val startTimestampMs: Long = 0L,
     val endTimestampMs: Long = 0L,
@@ -50,9 +53,17 @@ class HistoryViewModel(
 ) : ViewModel() {
     private val glucoseRepository = systemRegistry.glucoseRepository
     private val treatmentRepository = systemRegistry.treatmentRepository
+    private val systemMetricsRepository = systemRegistry.systemMetricsRepository
 
     private val _dayOffset = MutableStateFlow(0)
     val dayOffset: StateFlow<Int> = _dayOffset.asStateFlow()
+
+    private val _showCoreInsights = MutableStateFlow(true)
+    val showCoreInsights: StateFlow<Boolean> = _showCoreInsights.asStateFlow()
+
+    fun setShowCoreInsights(show: Boolean) {
+        _showCoreInsights.update { show }
+    }
 
     fun navigatePreviousDay() {
         _dayOffset.update { offset -> offset + 1 }
@@ -97,15 +108,19 @@ class HistoryViewModel(
                 treatmentRepository.observeMealsRange(startTimestamp, endTimestamp).distinctUntilChanged()
             }
 
+            val insightsFlow = systemMetricsRepository.observeInsights().distinctUntilChanged()
+
             combine(
                 bgFlow,
                 insulinFlow,
-                mealsFlow
-            ) { readings, insulin, meals ->
+                mealsFlow,
+                insightsFlow,
+                _showCoreInsights
+            ) { readings, insulin, meals, insights, showCoreInsights ->
                 val canNavigateNext = dayOffset > 0
                 val isLatestDay = dayOffset == 0
 
-                Log.d(TAG, "Updating history data for dayOffset=$dayOffset ($startTimestamp to $endTimestamp) with ${readings.size} readings, ${insulin.size} insulin apps, ${meals.size} meals")
+                Log.d(TAG, "Updating history data for dayOffset=$dayOffset ($startTimestamp to $endTimestamp) with ${readings.size} readings, ${insulin.size} insulin apps, ${meals.size} meals, ${insights.size} insights")
 
                 HistoryUiState(
                     isLoading = false,
@@ -113,6 +128,8 @@ class HistoryViewModel(
                     readings = readings,
                     insulinApplications = insulin,
                     meals = meals,
+                    coreInsights = insights,
+                    showCoreInsights = showCoreInsights,
                     dayOffset = dayOffset,
                     startTimestampMs = startTimestamp.ms,
                     endTimestampMs = endTimestamp.ms,

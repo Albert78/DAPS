@@ -1,6 +1,7 @@
 package de.dh.daps.ui.screens.history
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,20 +15,29 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -37,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.formatters.LocalCarbsUnit
@@ -49,17 +60,20 @@ import de.dh.daps.ui.controls.history.BgOverviewChart
 import de.dh.daps.ui.controls.history.HistoryDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
 import de.dh.daps.ui.controls.history.rememberBgHistoryChartState
+import de.dh.daps.ui.screens.coredecisions.CoreDecisionsContent
+import de.dh.daps.ui.screens.coredecisions.CoreDecisionsUiState
 
 @Composable
 fun HistoryScreen(
-    historyViewModel: HistoryViewModel
+    historyViewModel: HistoryViewModel,
 ) {
     val historyUiState by historyViewModel.historyUiState.collectAsState()
 
     HistoryContent(
         historyUiState = historyUiState,
         onPreviousDayClick = { historyViewModel.navigatePreviousDay() },
-        onNextDayClick = { historyViewModel.navigateNextDay() }
+        onNextDayClick = { historyViewModel.navigateNextDay() },
+        onShowCoreInsightsChanged = historyViewModel::setShowCoreInsights
     )
 }
 
@@ -68,11 +82,16 @@ fun HistoryScreen(
 fun HistoryContent(
     historyUiState: HistoryUiState,
     onPreviousDayClick: () -> Unit = {},
-    onNextDayClick: () -> Unit = {}
+    onNextDayClick: () -> Unit = {},
+    onShowCoreInsightsChanged: (Boolean) -> Unit = {}
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    var showMenu by remember { mutableStateOf(value = false) }
+    var showDisplaySettingsDialog by rememberSaveable { mutableStateOf(value = false) }
+    var selectedTimestamp by remember { mutableStateOf<Timestamp?>(value = null) }
 
     val initialShowHours = if (isLandscape) {
         HistoryDiagramData.INITIAL_SHOW_HOURS_LANDSCAPE
@@ -115,6 +134,28 @@ fun HistoryContent(
                         screenTitle(stringResource(id = R.string.history_screen_title))()
                     }
                 },
+                actions = {
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(id = R.string.history_display_settings_dialog_title)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(id = R.string.history_display_settings_dialog_title)) },
+                                onClick = {
+                                    showMenu = false
+                                    showDisplaySettingsDialog = true
+                                }
+                            )
+                        }
+                    }
+                },
                 scrollBehavior = scrollBehavior
             )
         }
@@ -143,8 +184,11 @@ fun HistoryContent(
 
                 if (isLandscape) {
                     HistoryLandscapeContent(
+                        historyUiState = historyUiState,
                         diagramData = diagramData,
-                        chartState = chartState
+                        chartState = chartState,
+                        selectedTimestamp = selectedTimestamp,
+                        onInsightSelected = { insight -> selectedTimestamp = insight.timestamp }
                     )
                 } else {
                     HistoryPortraitContent(
@@ -152,12 +196,61 @@ fun HistoryContent(
                         diagramData = diagramData,
                         chartState = chartState,
                         onPreviousDayClick = onPreviousDayClick,
-                        onNextDayClick = onNextDayClick
+                        onNextDayClick = onNextDayClick,
+                        selectedTimestamp = selectedTimestamp,
+                        onInsightSelected = { insight -> selectedTimestamp = insight.timestamp }
                     )
                 }
             }
         }
+
+        if (showDisplaySettingsDialog) {
+            HistoryDisplaySettingsDialog(
+                showCoreInsights = historyUiState.showCoreInsights,
+                onShowCoreInsightsChanged = onShowCoreInsightsChanged,
+                onDismissRequest = { showDisplaySettingsDialog = false }
+            )
+        }
     }
+}
+
+@Composable
+fun HistoryDisplaySettingsDialog(
+    showCoreInsights: Boolean,
+    onShowCoreInsightsChanged: (Boolean) -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(text = stringResource(id = R.string.history_display_settings_dialog_title)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onShowCoreInsightsChanged(!showCoreInsights) },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_show_core_insights),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Switch(
+                        checked = showCoreInsights,
+                        onCheckedChange = onShowCoreInsightsChanged
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(id = R.string.history_display_settings_close))
+            }
+        }
+    )
 }
 
 @Composable
@@ -227,6 +320,8 @@ private fun HistoryPortraitContent(
     chartState: BgHistoryChartState,
     onPreviousDayClick: () -> Unit,
     onNextDayClick: () -> Unit,
+    selectedTimestamp: Timestamp?,
+    onInsightSelected: (CoreInsight) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -251,11 +346,25 @@ private fun HistoryPortraitContent(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-            BgOverviewChart(
-                diagramData = diagramData,
-                state = chartState,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
+
+            if (historyUiState.showCoreInsights) {
+                CoreDecisionsContent(
+                    uiState = CoreDecisionsUiState(coreInsights = historyUiState.coreInsights),
+                    selectedTimestamp = selectedTimestamp,
+                    onInsightSelected = onInsightSelected,
+                    onNavigateUp = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 16.dp)
+                )
+            } else {
+                BgOverviewChart(
+                    diagramData = diagramData,
+                    state = chartState,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+            }
         } else {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -273,31 +382,55 @@ private fun HistoryPortraitContent(
 
 @Composable
 private fun HistoryLandscapeContent(
+    historyUiState: HistoryUiState,
     diagramData: HistoryDiagramData?,
     chartState: BgHistoryChartState,
+    selectedTimestamp: Timestamp?,
+    onInsightSelected: (CoreInsight) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.fillMaxSize()
-    ) {
-        if (diagramData != null) {
-            BgHistoryChart(
-                diagramData = diagramData,
-                showMarkers = true,
-                controlledState = chartState,
-                modifier = Modifier.weight(1f)
-            )
-        } else {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+    if (diagramData != null) {
+        if (historyUiState.showCoreInsights) {
+            Row(
+                modifier = modifier.fillMaxSize()
             ) {
-                Text(
-                    text = stringResource(id = R.string.history_no_data),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                BgHistoryChart(
+                    diagramData = diagramData,
+                    showMarkers = true,
+                    controlledState = chartState,
+                    modifier = Modifier.weight(2f)
+                )
+
+                CoreDecisionsContent(
+                    uiState = CoreDecisionsUiState(coreInsights = historyUiState.coreInsights),
+                    selectedTimestamp = selectedTimestamp,
+                    onInsightSelected = onInsightSelected,
+                    onNavigateUp = null,
+                    modifier = Modifier.weight(1f)
                 )
             }
+        } else {
+            Column(
+                modifier = modifier.fillMaxSize()
+            ) {
+                BgHistoryChart(
+                    diagramData = diagramData,
+                    showMarkers = true,
+                    controlledState = chartState,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    } else {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(id = R.string.history_no_data),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -308,7 +441,8 @@ fun createSampleHistoryUiState(
     base: Double = 120.0,
     amplitude: Double = 20.0,
     noiseFactor: Double = 2.0,
-    dayOffset: Int = 0
+    dayOffset: Int = 0,
+    showCoreInsights: Boolean = true
 ): HistoryUiState {
     val readings = createSampleReadings(
         size = size,
@@ -324,6 +458,7 @@ fun createSampleHistoryUiState(
         isLoading = false,
         isError = false,
         readings = readings,
+        showCoreInsights = showCoreInsights,
         dayOffset = dayOffset,
         startTimestampMs = startMs,
         endTimestampMs = endMs,
@@ -333,22 +468,42 @@ fun createSampleHistoryUiState(
     )
 }
 
-@Preview(name = "Portrait", showBackground = true)
+@Preview(name = "Portrait with Insights", showBackground = true)
 @Composable
-fun HistoryScreenPortraitPreview() {
+fun HistoryScreenPortraitWithInsightsPreview() {
     AppPreview {
         HistoryContent(
-            historyUiState = createSampleHistoryUiState()
+            historyUiState = createSampleHistoryUiState(showCoreInsights = true)
         )
     }
 }
 
-@Preview(name = "Landscape", showBackground = true, device = "spec:parent=pixel_5,orientation=landscape")
+@Preview(name = "Portrait with Overview Bar", showBackground = true)
 @Composable
-fun HistoryScreenLandscapePreview() {
+fun HistoryScreenPortraitWithOverviewPreview() {
     AppPreview {
         HistoryContent(
-            historyUiState = createSampleHistoryUiState()
+            historyUiState = createSampleHistoryUiState(showCoreInsights = false)
+        )
+    }
+}
+
+@Preview(name = "Landscape with Insights", showBackground = true, device = "spec:parent=pixel_5,orientation=landscape")
+@Composable
+fun HistoryScreenLandscapeWithInsightsPreview() {
+    AppPreview {
+        HistoryContent(
+            historyUiState = createSampleHistoryUiState(showCoreInsights = true)
+        )
+    }
+}
+
+@Preview(name = "Landscape Full Width", showBackground = true, device = "spec:parent=pixel_5,orientation=landscape")
+@Composable
+fun HistoryScreenLandscapeFullWidthPreview() {
+    AppPreview {
+        HistoryContent(
+            historyUiState = createSampleHistoryUiState(showCoreInsights = false)
         )
     }
 }
