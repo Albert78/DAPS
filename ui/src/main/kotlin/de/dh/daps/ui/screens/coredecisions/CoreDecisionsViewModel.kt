@@ -1,4 +1,4 @@
-package de.dh.daps.ui.screens.systemcontrol
+package de.dh.daps.ui.screens.coredecisions
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

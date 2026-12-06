@@ -83,6 +83,8 @@ import de.dh.daps.ui.screens.appdata.AppDataViewModel
 import de.dh.daps.ui.screens.dashboard.DashboardScreen
 import de.dh.daps.ui.screens.dashboard.DashboardViewModel
 import de.dh.daps.ui.screens.dashboard.RecentHistoryViewModel
+import de.dh.daps.ui.screens.coredecisions.CoreDecisionsScreen
+import de.dh.daps.ui.screens.coredecisions.CoreDecisionsViewModel
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupScreen
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupViewModel
 import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
@@ -134,8 +136,6 @@ import de.dh.daps.ui.screens.reminders.RemindersScreen
 import de.dh.daps.ui.screens.reminders.RemindersViewModel
 import de.dh.daps.ui.screens.retention.DataRetentionScreen
 import de.dh.daps.ui.screens.retention.DataRetentionViewModel
-import de.dh.daps.ui.screens.systemcontrol.CoreDecisionsScreen
-import de.dh.daps.ui.screens.systemcontrol.CoreDecisionsViewModel
 import de.dh.daps.ui.screens.systemcontrol.GlucoseSourceSettingsUiState
 import de.dh.daps.ui.screens.systemcontrol.GlucoseSourceSettingsViewModel
 import de.dh.daps.ui.screens.systemcontrol.PumpSettingsUiState
