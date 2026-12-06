@@ -1,18 +1,25 @@
 package de.dh.daps.ui.navigation
 
 import android.Manifest
+import android.content.pm.ActivityInfo
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
@@ -22,30 +29,20 @@ import de.dh.daps.common.domain.model.therapy.getDefaultInsulinTypes
 import de.dh.daps.common.navigation.AlertProfileEditorRoute
 import de.dh.daps.common.navigation.AlertProfilesRoute
 import de.dh.daps.common.navigation.AppDataRoute
-import de.dh.daps.common.navigation.DataRetentionRoute
 import de.dh.daps.common.navigation.BgEditorRoute
-import de.dh.daps.common.navigation.InsulinHistoryRoute
-import de.dh.daps.common.navigation.RemindersRoute
-import de.dh.daps.common.navigation.ReminderEditorRoute
 import de.dh.daps.common.navigation.CoreDecisionsRoute
 import de.dh.daps.common.navigation.CurrentTherapySettingsRoute
 import de.dh.daps.common.navigation.DashboardRoute
+import de.dh.daps.common.navigation.DataRetentionRoute
 import de.dh.daps.common.navigation.FeatureNavGraph
-import de.dh.daps.common.navigation.FoodLibraryRoute
 import de.dh.daps.common.navigation.FoodEditorRoute
+import de.dh.daps.common.navigation.FoodLibraryRoute
 import de.dh.daps.common.navigation.FoodPhotosDetailRoute
-import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailScreen
-import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailViewModel
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.common.navigation.GlucoseSourceSettingsRoute
 import de.dh.daps.common.navigation.GlucoseSourceSetupRoute
 import de.dh.daps.common.navigation.HistoricalMealRoute
 import de.dh.daps.common.navigation.HistoryRoute
+import de.dh.daps.common.navigation.InsulinHistoryRoute
 import de.dh.daps.common.navigation.InsulinProfileEditorRoute
 import de.dh.daps.common.navigation.InsulinProfilesRoute
 import de.dh.daps.common.navigation.InsulinTypeEditorRoute
@@ -57,27 +54,25 @@ import de.dh.daps.common.navigation.MealTypeEditorRoute
 import de.dh.daps.common.navigation.MealTypesRoute
 import de.dh.daps.common.navigation.MealsRoute
 import de.dh.daps.common.navigation.NavigationViewModel
+import de.dh.daps.common.navigation.PastRemindersRoute
 import de.dh.daps.common.navigation.PermissionsRoute
 import de.dh.daps.common.navigation.PreferencesMainRoute
 import de.dh.daps.common.navigation.PumpSettingsRoute
 import de.dh.daps.common.navigation.PumpSetupRoute
+import de.dh.daps.common.navigation.ReminderEditorRoute
+import de.dh.daps.common.navigation.RemindersRoute
 import de.dh.daps.common.navigation.ScheduledTherapyAdjustmentRoute
 import de.dh.daps.common.navigation.SystemControlRoute
-import de.dh.daps.ui.screens.systemcontrol.GlucoseSourceSettingsUiState
-import de.dh.daps.ui.screens.systemcontrol.GlucoseSourceSettingsViewModel
-import de.dh.daps.ui.screens.systemcontrol.PumpSettingsUiState
-import de.dh.daps.ui.screens.systemcontrol.PumpSettingsViewModel
-import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorScreen
-import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorViewModel
 import de.dh.daps.common.navigation.TherapyAdjustmentEditorRoute
 import de.dh.daps.common.navigation.TherapyAdjustmentPresetsRoute
 import de.dh.daps.common.navigation.TherapyAdjustmentRoute
-import de.dh.daps.core.SystemRegistry
 import de.dh.daps.common.repository.setUserDeclinedPermissions
+import de.dh.daps.core.SystemRegistry
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.treatmentlock.TreatmentLockScreen
 import de.dh.daps.ui.common.treatmentlock.TreatmentLockViewModel
-import de.dh.daps.ui.screens.dashboard.RecentHistoryViewModel
+import de.dh.daps.ui.common.util.LockScreenOrientation
+import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
 import de.dh.daps.ui.controls.state.SystemViewModel
 import de.dh.daps.ui.screens.alertprofiles.AlertProfileEditorScreen
 import de.dh.daps.ui.screens.alertprofiles.AlertProfileEditorViewModel
@@ -85,15 +80,24 @@ import de.dh.daps.ui.screens.alertprofiles.AlertProfilesScreen
 import de.dh.daps.ui.screens.alertprofiles.AlertProfilesViewModel
 import de.dh.daps.ui.screens.appdata.AppDataScreen
 import de.dh.daps.ui.screens.appdata.AppDataViewModel
-import de.dh.daps.ui.screens.retention.DataRetentionScreen
-import de.dh.daps.ui.screens.retention.DataRetentionViewModel
-import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
-import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
 import de.dh.daps.ui.screens.dashboard.DashboardScreen
 import de.dh.daps.ui.screens.dashboard.DashboardViewModel
+import de.dh.daps.ui.screens.dashboard.RecentHistoryViewModel
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupScreen
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupViewModel
+import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
+import de.dh.daps.ui.screens.driversetup.PumpSetupViewModel
+import de.dh.daps.ui.screens.foodeditor.FoodEditorScreen
+import de.dh.daps.ui.screens.foodeditor.FoodEditorViewModel
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
+import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailScreen
+import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailViewModel
 import de.dh.daps.ui.screens.history.HistoryScreen
+import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
+import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
+import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorScreen
+import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorViewModel
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfilesScreen
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfilesViewModel
 import de.dh.daps.ui.screens.insulintypes.InsulinTypeEditorScreen
@@ -120,24 +124,22 @@ import de.dh.daps.ui.screens.permissions.openAppUseFullScreenSettings
 import de.dh.daps.ui.screens.permissions.openAutoRevokeSettings
 import de.dh.daps.ui.screens.permissions.openNotificationSettings
 import de.dh.daps.ui.screens.permissions.requestIgnoreBatteryOptimizations
-import de.dh.daps.common.navigation.PastRemindersRoute
 import de.dh.daps.ui.screens.preferences.PreferencesScreen
 import de.dh.daps.ui.screens.preferences.PreferencesViewModel
-import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
-import de.dh.daps.ui.screens.driversetup.PumpSetupViewModel
-import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
-import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
-import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
-import de.dh.daps.ui.screens.foodeditor.FoodEditorScreen
-import de.dh.daps.ui.screens.foodeditor.FoodEditorViewModel
 import de.dh.daps.ui.screens.reminders.PastRemindersScreen
 import de.dh.daps.ui.screens.reminders.PastRemindersViewModel
-import de.dh.daps.ui.screens.reminders.RemindersScreen
-import de.dh.daps.ui.screens.reminders.RemindersViewModel
 import de.dh.daps.ui.screens.reminders.ReminderEditorScreen
 import de.dh.daps.ui.screens.reminders.ReminderEditorViewModel
+import de.dh.daps.ui.screens.reminders.RemindersScreen
+import de.dh.daps.ui.screens.reminders.RemindersViewModel
+import de.dh.daps.ui.screens.retention.DataRetentionScreen
+import de.dh.daps.ui.screens.retention.DataRetentionViewModel
 import de.dh.daps.ui.screens.systemcontrol.CoreDecisionsScreen
 import de.dh.daps.ui.screens.systemcontrol.CoreDecisionsViewModel
+import de.dh.daps.ui.screens.systemcontrol.GlucoseSourceSettingsUiState
+import de.dh.daps.ui.screens.systemcontrol.GlucoseSourceSettingsViewModel
+import de.dh.daps.ui.screens.systemcontrol.PumpSettingsUiState
+import de.dh.daps.ui.screens.systemcontrol.PumpSettingsViewModel
 import de.dh.daps.ui.screens.systemcontrol.SystemControlScreen
 import de.dh.daps.ui.screens.systemcontrol.SystemControlViewModel
 import de.dh.daps.ui.screens.therapy.BgEditorScreen
@@ -161,7 +163,7 @@ class MainFeatureNavGraph(
     private val extraDashboardContent: (@Composable () -> Unit)? = null
 ) : FeatureNavGraph {
     override fun getEntry(key: NavKey): NavEntry<NavKey>? {
-        return when (key) {
+        val baseEntry = when (key) {
             is DashboardRoute -> NavEntry(key) {
                 val vm: DashboardViewModel =
                     viewModel(factory = DashboardViewModel.Companion.Factory(registry))
@@ -753,5 +755,21 @@ class MainFeatureNavGraph(
 
             else -> null
         }
+
+        if (baseEntry != null) {
+            return if (key is HistoryRoute) {
+                NavEntry(key) {
+                    LockScreenOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR)
+                    baseEntry.Content()
+                }
+            } else { // All other screens are locked to portrait orientation
+                NavEntry(key) {
+                    LockScreenOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+                    baseEntry.Content()
+                }
+            }
+        }
+        @Suppress("UNCHECKED_CAST")
+        return baseEntry as NavEntry<NavKey>?
     }
 }
