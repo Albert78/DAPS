@@ -1,5 +1,6 @@
 package de.dh.daps.ui.screens.coredecisions
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,24 +45,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dh.daps.common.domain.model.data.BgDelta
+import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.GlucoseUnit
+import de.dh.daps.common.domain.model.data.Minutes
+import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.core.aps.CoreReasoning
 import de.dh.daps.ui.R
-import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
-import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.composables.FastScrollbar
 import de.dh.daps.ui.common.composables.HourJumpDialog
 import de.dh.daps.ui.common.composables.animateScrollToItemFast
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
+import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.crValue
-import de.dh.daps.ui.common.formatters.glucoseValue
 import de.dh.daps.ui.common.formatters.formatDuration
+import de.dh.daps.ui.common.formatters.glucoseValue
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfValue
+import de.dh.daps.ui.common.theme.AppPreview
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -220,13 +227,14 @@ fun CoreDecisionsContent(
                                 onPreviousHourClick = onPreviousClick,
                                 onNextHourClick = onNextClick
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                         items(entries, key = { it.timestamp.ms }) { insight ->
-                            Spacer(modifier = Modifier.height(8.dp))
                             InsightCard(
                                 insight = insight,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                     item {
@@ -363,7 +371,7 @@ fun InsightCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(4.dp).weight(1f))
                 Text(
                     text = insight.reasoning.name,
                     style = MaterialTheme.typography.labelSmall,
@@ -431,5 +439,108 @@ fun MetricItem(label: String, value: String) {
             style = MaterialTheme.typography.labelSmall.copy(fontSize = MaterialTheme.typography.labelSmall.fontSize * 0.8f)
         )
         Text(text = value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+    }
+}
+
+private val sampleCoreInsightBolus = CoreInsight(
+    timestamp = Timestamp(System.currentTimeMillis()),
+    bgOriginal = BgValue.fromMgDl(145),
+    bgFiltered = BgValue.fromMgDl(142),
+    deviationPerTick = BgDelta.fromMgDl(3.5),
+    futureActiveInsulin = InsulinAmount(1.2),
+    futureActiveCarbs = 25.0,
+    predictedBgAtCorrection = BgValue.fromMgDl(160),
+    targetBg = BgValue.fromMgDl(100),
+    isf = BgDelta.fromMgDl(40.0),
+    cr = 10.0,
+    actionBolus = InsulinAmount(1.5),
+    actionTempBasalPercent = null,
+    actionTempBasalDuration = null,
+    reasoning = CoreReasoning.MEAL_OR_CORRECTION_BOLUS
+)
+
+private val sampleCoreInsightTempBasal = CoreInsight(
+    timestamp = Timestamp(System.currentTimeMillis() - 15 * 60 * 1000),
+    bgOriginal = BgValue.fromMgDl(110),
+    bgFiltered = BgValue.fromMgDl(108),
+    deviationPerTick = BgDelta.fromMgDl(-1.2),
+    futureActiveInsulin = InsulinAmount(2.8),
+    futureActiveCarbs = 0.0,
+    predictedBgAtCorrection = BgValue.fromMgDl(85),
+    targetBg = BgValue.fromMgDl(100),
+    isf = BgDelta.fromMgDl(40.0),
+    cr = 10.0,
+    actionBolus = null,
+    actionTempBasalPercent = 50,
+    actionTempBasalDuration = Minutes(30),
+    reasoning = CoreReasoning.LOW_PREDICTED_LOW_BASAL
+)
+
+private val sampleCoreInsightError = CoreInsight(
+    timestamp = Timestamp(System.currentTimeMillis() - 75 * 60 * 1000),
+    bgOriginal = BgValue.fromMgDl(70),
+    bgFiltered = BgValue.fromMgDl(68),
+    deviationPerTick = BgDelta.fromMgDl(-4.0),
+    futureActiveInsulin = InsulinAmount(0.5),
+    futureActiveCarbs = 0.0,
+    predictedBgAtCorrection = BgValue.fromMgDl(55),
+    targetBg = BgValue.fromMgDl(100),
+    isf = BgDelta.fromMgDl(40.0),
+    cr = 10.0,
+    actionBolus = null,
+    actionTempBasalPercent = 0,
+    actionTempBasalDuration = Minutes(30),
+    reasoning = CoreReasoning.INTERNAL_ERROR
+)
+
+@Preview(showBackground = true, name = "Insight Card - Bolus Action")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Insight Card - Dark Mode")
+@Composable
+fun InsightCardBolusPreview() {
+    AppPreview {
+        InsightCard(
+            insight = sampleCoreInsightBolus,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Insight Card - Temp Basal Action")
+@Composable
+fun InsightCardTempBasalPreview() {
+    AppPreview {
+        InsightCard(
+            insight = sampleCoreInsightTempBasal,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Core Decisions Screen - Light Mode")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Core Decisions Screen - Dark Mode")
+@Composable
+fun CoreDecisionsContentPreview() {
+    AppPreview {
+        CoreDecisionsContent(
+            uiState = CoreDecisionsUiState(
+                coreInsights = listOf(
+                    sampleCoreInsightBolus,
+                    sampleCoreInsightTempBasal,
+                    sampleCoreInsightError
+                )
+            ),
+            onNavigateUp = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Core Decisions Screen - Empty")
+@Composable
+fun CoreDecisionsContentEmptyPreview() {
+    AppPreview {
+        CoreDecisionsContent(
+            uiState = CoreDecisionsUiState(coreInsights = emptyList()),
+            onNavigateUp = {}
+        )
     }
 }
