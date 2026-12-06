@@ -1,9 +1,12 @@
 package de.dh.daps.ui.screens.coredecisions
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -95,7 +99,10 @@ fun CoreDecisionsScreen(
 @Composable
 fun CoreDecisionsContent(
     uiState: CoreDecisionsUiState,
-    onNavigateUp: () -> Unit
+    modifier: Modifier = Modifier,
+    selectedTimestamp: Timestamp? = null,
+    onInsightSelected: ((CoreInsight) -> Unit)? = null,
+    onNavigateUp: (() -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val locale = LocalLocale.current.platformLocale
@@ -136,6 +143,26 @@ fun CoreDecisionsContent(
         }
         list
     }
+    val insightIndexMap = remember(groupedEntries) {
+        val map = mutableMapOf<Long, Int>()
+        var currentIndex = 0
+        groupedEntries.forEach { (_, entries) ->
+            currentIndex += 1
+            entries.forEach { insight ->
+                map[insight.timestamp.ms] = currentIndex
+                currentIndex += 1
+            }
+        }
+        map
+    }
+
+    val closestInsight = remember(selectedTimestamp, uiState.coreInsights) {
+        if (selectedTimestamp == null || uiState.coreInsights.isEmpty()) null
+        else {
+            uiState.coreInsights.minByOrNull { kotlin.math.abs(it.timestamp.ms - selectedTimestamp.ms) }
+        }
+    }
+    val selectedInsightTimestamp = closestInsight?.timestamp?.ms
 
     val listState = rememberLazyListState()
     var showJumpDialog by remember { mutableStateOf(false) }
@@ -147,31 +174,43 @@ fun CoreDecisionsContent(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = screenTitle(stringResource(id = R.string.core_decisions_screen_title)),
-                navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
-                        )
-                    }
-                },
-                actions = {
-                    if (uiState.coreInsights.isNotEmpty()) {
-                        IconButton(onClick = { showJumpDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = stringResource(id = R.string.cd_jump_to_hour)
-                            )
-                        }
-                    }
-                }
-            )
+    LaunchedEffect(selectedInsightTimestamp) {
+        if (selectedInsightTimestamp != null) {
+            val targetIndex = insightIndexMap[selectedInsightTimestamp]
+            if (targetIndex != null) {
+                val layoutInfo = listState.layoutInfo
+                val viewportHeight = layoutInfo.viewportSize.height
+                val scrollOffset = - (viewportHeight / 3)
+                listState.animateScrollToItemFast(targetIndex, scrollOffset)
+            }
         }
-    ) { innerPadding ->
+    }
+
+    val centerInsightTimestamp by remember {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+
+            layoutInfo.visibleItemsInfo
+                .filter { itemInfo -> itemInfo.key is Long }
+                .minByOrNull { itemInfo ->
+                    val itemCenter = itemInfo.offset + (itemInfo.size / 2)
+                    kotlin.math.abs(itemCenter - viewportCenter)
+                }
+                ?.key as? Long
+        }
+    }
+
+    LaunchedEffect(centerInsightTimestamp, listState.isScrollInProgress) {
+        if (listState.isScrollInProgress && centerInsightTimestamp != null) {
+            val insight = uiState.coreInsights.find { it.timestamp.ms == centerInsightTimestamp }
+            if (insight != null) {
+                onInsightSelected?.invoke(insight)
+            }
+        }
+    }
+
+    val mainContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -230,8 +269,11 @@ fun CoreDecisionsContent(
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         items(entries, key = { it.timestamp.ms }) { insight ->
+                            val isSelected = insight.timestamp.ms == selectedInsightTimestamp
                             InsightCard(
                                 insight = insight,
+                                isSelected = isSelected,
+                                onClick = { onInsightSelected?.invoke(insight) },
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -255,6 +297,41 @@ fun CoreDecisionsContent(
                         .padding(vertical = 8.dp)
                 )
             }
+        }
+    }
+
+    if (onNavigateUp != null) {
+        Scaffold(
+            modifier = modifier,
+            topBar = {
+                TopAppBar(
+                    title = screenTitle(stringResource(id = R.string.core_decisions_screen_title)),
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateUp) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
+                            )
+                        }
+                    },
+                    actions = {
+                        if (uiState.coreInsights.isNotEmpty()) {
+                            IconButton(onClick = { showJumpDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = stringResource(id = R.string.cd_jump_to_hour)
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+        ) { innerPadding ->
+            mainContent(innerPadding)
+        }
+    } else {
+        Box(modifier = modifier) {
+            mainContent(PaddingValues(0.dp))
         }
     }
 
@@ -346,7 +423,9 @@ fun HourHeader(
 @Composable
 fun InsightCard(
     insight: CoreInsight,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
     val locale = LocalLocale.current.platformLocale
     val dateTimeFormat = remember(locale) { SimpleDateFormat("HH:mm:ss", locale) }
@@ -361,15 +440,28 @@ fun InsightCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+            ),
+        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 6.dp else 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = dateTimeFormat.format(Date(insight.timestamp.ms)),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                 )
                 Spacer(Modifier.width(4.dp).weight(1f))
                 Text(
@@ -505,6 +597,18 @@ fun InsightCardBolusPreview() {
     }
 }
 
+@Preview(showBackground = true, name = "Insight Card - Selected")
+@Composable
+fun InsightCardSelectedPreview() {
+    AppPreview {
+        InsightCard(
+            insight = sampleCoreInsightBolus,
+            isSelected = true,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
 @Preview(showBackground = true, name = "Insight Card - Temp Basal Action")
 @Composable
 fun InsightCardTempBasalPreview() {
@@ -529,6 +633,7 @@ fun CoreDecisionsContentPreview() {
                     sampleCoreInsightError
                 )
             ),
+            selectedTimestamp = sampleCoreInsightTempBasal.timestamp,
             onNavigateUp = {}
         )
     }
