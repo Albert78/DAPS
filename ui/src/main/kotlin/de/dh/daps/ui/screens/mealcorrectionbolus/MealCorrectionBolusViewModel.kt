@@ -16,6 +16,7 @@ import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.data.max
+import de.dh.daps.common.domain.model.food.FoodItem
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.MealEntry
@@ -358,6 +359,22 @@ class MealCorrectionBolusViewModel(
 
     fun onMealTypeChange(mealType: MealType) {
         _uiState.update { it.copy(input = it.input.copy(selectedMealType = mealType)) }
+        calculateBolus()
+    }
+
+    fun onFoodSelected(foodItem: FoodItem) {
+        val matchedMealType = foodItem.mealTypeId?.let { id ->
+            _uiState.value.mealTypes.find { it.id == id }
+        }
+
+        _uiState.update { state ->
+            state.copy(
+                input = state.input.copy(
+                    carbsGrams = max(0.0, foodItem.carbsGrams),
+                    selectedMealType = matchedMealType ?: state.input.selectedMealType
+                )
+            )
+        }
         calculateBolus()
     }
 

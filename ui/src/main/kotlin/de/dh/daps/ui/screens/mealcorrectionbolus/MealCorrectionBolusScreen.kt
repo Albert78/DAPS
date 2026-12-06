@@ -135,7 +135,7 @@ fun MealCorrectionBolusScreen(
             onCategorySelected = foodLibraryViewModel::onCategorySelected,
             onToggleFavoritesOnly = foodLibraryViewModel::onToggleFavoritesOnly,
             onFoodSelected = { foodItem ->
-                viewModel.onCarbsChange(foodItem.carbsGrams)
+                viewModel.onFoodSelected(foodItem)
                 isFoodSelectionDialogOpen = false
             },
             onDismissRequest = { isFoodSelectionDialogOpen = false }
