@@ -93,6 +93,7 @@ import de.dh.daps.ui.screens.permissions.PermissionsUiModel
 import de.dh.daps.ui.screens.permissions.PermissionsViewModel
 import de.dh.daps.ui.controls.apscontrol.ApsControlUiState
 import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
+import de.dh.daps.ui.controls.history.HistoryDiagramData
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -277,7 +278,7 @@ fun DashboardContent(
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val chartState = rememberBgHistoryChartState()
+                val chartState = rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
                 if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {

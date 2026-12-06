@@ -71,11 +71,17 @@ fun HistoryContent(
     onNextDayClick: () -> Unit = {}
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val chartState = key(historyUiState.dayOffset) {
-        rememberBgHistoryChartState()
-    }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val initialShowHours = if (isLandscape) {
+        HistoryDiagramData.INITIAL_SHOW_HOURS_LANDSCAPE
+    } else {
+        HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT
+    }
+    val chartState = key(historyUiState.dayOffset, isLandscape) {
+        rememberBgHistoryChartState(initialShowHours = initialShowHours)
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

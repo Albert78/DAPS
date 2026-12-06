@@ -125,7 +125,11 @@ data class HistoryDiagramData(
     val dataSignature: Any
 ) {
     companion object {
-        const val INITIAL_SHOW_HOURS = 4.0
+        const val INITIAL_SHOW_HOURS_PORTRAIT = 4.0
+        const val INITIAL_SHOW_HOURS_LANDSCAPE = 26.0
+
+        const val MIN_SHOW_HOURS = 1.0
+        const val MAX_SHOW_HOURS = 26.0
 
         fun create(
             readings: List<BgReading>,
@@ -163,7 +167,7 @@ data class HistoryDiagramData(
                 endTimestampMs ?: lastReadingTs
             }
             val maxX = ((endTs - baseTimestamp).toDouble() / MS_PER_MINUTE)
-                .coerceAtLeast(if (isLatestDay) INITIAL_SHOW_HOURS * 60.0 else 0.0)
+                .coerceAtLeast(if (isLatestDay) INITIAL_SHOW_HOURS_PORTRAIT * 60.0 else 0.0)
 
             val defaultInsulinCurve = InsulinCurve(dia.value.toDouble(), peak.value.toDouble())
             val insulinCurves = mutableMapOf<String, InsulinCurve>()
@@ -246,7 +250,7 @@ data class HistoryDiagramData(
         fun empty(glucoseUnit: GlucoseUnit = GlucoseUnit.MG_DL, carbsUnit: CarbsUnit = CarbsUnit.GRAMS): HistoryDiagramData {
             val now = Timestamp.now().ms
             val baseTimestamp = (now / MS_PER_HOUR) * MS_PER_HOUR
-            val maxX = INITIAL_SHOW_HOURS * 60.0
+            val maxX = INITIAL_SHOW_HOURS_PORTRAIT * 60.0
             return HistoryDiagramData(
                 readings = emptyList(),
                 baseTimestamp = baseTimestamp,
@@ -318,13 +322,13 @@ class BgHistoryChartState(
 
 @Composable
 fun rememberBgHistoryChartState(
-    initialShowHours: Double = HistoryDiagramData.INITIAL_SHOW_HOURS
+    initialShowHours: Double
 ): BgHistoryChartState {
     val scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
 
     val initialZoom = remember(initialShowHours) { Zoom.x(initialShowHours * 60.0) }
-    val minZoom = remember(initialShowHours) { Zoom.x(24.0 * 60) }
-    val maxZoom = remember(initialShowHours) { Zoom.x(initialShowHours * 30) }
+    val minZoom = remember { Zoom.x(HistoryDiagramData.MAX_SHOW_HOURS * 60.0) }
+    val maxZoom = remember { Zoom.x(HistoryDiagramData.MIN_SHOW_HOURS * 60.0) }
 
     val zoomState = rememberVicoZoomState(
         initialZoom = initialZoom,
@@ -339,6 +343,7 @@ fun rememberBgHistoryChartState(
 @Composable
 fun BgHistoryChart(
     diagramData: HistoryDiagramData,
+    controlledState: BgHistoryChartState,
     modifier: Modifier = Modifier,
     lowBgThreshold: Double = 70.0,
     highBgThreshold: Double = 170.0,
@@ -348,14 +353,12 @@ fun BgHistoryChart(
     showInsulin: Boolean = true,
     showCarbs: Boolean = true,
     onChartClick: (() -> Unit)? = null,
-    controlledState: BgHistoryChartState? = null
 ) {
-    val state = controlledState ?: rememberBgHistoryChartState()
     val modelProducer = remember { CartesianChartModelProducer() }
 
     // Update state bounds immediately to avoid "one frame late" issues in derived states
-    state.minX = diagramData.minX
-    state.maxX = diagramData.maxX
+    controlledState.minX = diagramData.minX
+    controlledState.maxX = diagramData.maxX
 
     var initialScrollToEndDone by remember(diagramData.dataSignature) { mutableStateOf(false) }
 
@@ -393,7 +396,7 @@ fun BgHistoryChart(
         }
 
         if (!initialScrollToEndDone && diagramData.readings.isNotEmpty()) {
-            state.scrollState.scroll(Scroll.Absolute.End)
+            controlledState.scrollState.scroll(Scroll.Absolute.End)
             initialScrollToEndDone = true
         }
     }
@@ -652,8 +655,8 @@ fun BgHistoryChart(
             object : Decoration {
                 override fun drawUnderLayers(context: CartesianDrawingContext) {
                     // Side effect: Report drawing width to the state
-                    if (state.layerWidth != context.layerBounds.width) {
-                        state.layerWidth = context.layerBounds.width
+                    if (controlledState.layerWidth != context.layerBounds.width) {
+                        controlledState.layerWidth = context.layerBounds.width
                     }
 
                     context.canvas.withSave {
@@ -742,8 +745,8 @@ fun BgHistoryChart(
                 decorations = decorations,
             ),
             modelProducer = modelProducer,
-            scrollState = state.scrollState,
-            zoomState = state.zoomState,
+            scrollState = controlledState.scrollState,
+            zoomState = controlledState.zoomState,
             modifier = Modifier
                 .weight(1f)
                 .clickable(
@@ -986,12 +989,22 @@ fun createSampleDiagramData(size: Int, minsInterval: Short): HistoryDiagramData 
 @Composable
 fun HistoryChart5Preview() {
     val diagramData = remember { createSampleDiagramData(120, 5) }
-    AppPreview { BgHistoryChart(diagramData, modifier = Modifier.height(300.dp)) }
+    AppPreview {
+        BgHistoryChart(
+            diagramData = diagramData,
+            controlledState = rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
+            modifier = Modifier.height(300.dp))
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun HistoryChart1Preview() {
     val diagramData = remember { createSampleDiagramData(600, 1) }
-    AppPreview { BgHistoryChart(diagramData, modifier = Modifier.height(300.dp)) }
+    AppPreview {
+        BgHistoryChart(
+            diagramData = diagramData,
+            controlledState = rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
+            modifier = Modifier.height(300.dp))
+    }
 }
