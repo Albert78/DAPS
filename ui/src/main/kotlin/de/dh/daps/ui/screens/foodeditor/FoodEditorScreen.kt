@@ -67,6 +67,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -399,6 +401,10 @@ fun FoodEditorContent(
                         { Text(stringResource(id = R.string.food_editor_name_required)) }
                     } else null,
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Next
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -409,7 +415,10 @@ fun FoodEditorContent(
                     onValueChange = onCarbsGramsChanged,
                     label = { Text(stringResource(id = R.string.food_editor_carbs_grams_label)) },
                     isError = uiState.carbsError,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    ),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -422,6 +431,10 @@ fun FoodEditorContent(
                     label = { Text(stringResource(id = R.string.food_editor_portion_size_label)) },
                     placeholder = { Text(stringResource(id = R.string.food_editor_portion_size_placeholder)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Next
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -433,6 +446,10 @@ fun FoodEditorContent(
                     label = { Text(stringResource(id = R.string.food_editor_category_label)) },
                     placeholder = { Text(stringResource(id = R.string.food_editor_category_placeholder)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Next
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -510,6 +527,10 @@ fun FoodEditorContent(
                     value = uiState.description,
                     onValueChange = onDescriptionChanged,
                     label = { Text(stringResource(id = R.string.food_editor_description_label)) },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Next
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -520,6 +541,10 @@ fun FoodEditorContent(
                     onValueChange = onNotesChanged,
                     label = { Text(stringResource(id = R.string.food_editor_notes_label)) },
                     minLines = 3,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
