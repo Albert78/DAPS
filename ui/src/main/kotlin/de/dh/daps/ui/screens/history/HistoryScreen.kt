@@ -30,11 +30,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +76,11 @@ fun HistoryScreen(
     )
 }
 
+private val TimestampSaver = Saver<Timestamp?, Long>(
+    save = { it?.ms ?: -1L },
+    restore = { if (it == -1L) null else Timestamp(it) }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryContent(
@@ -87,9 +94,11 @@ fun HistoryContent(
 
     var showMenu by remember { mutableStateOf(value = false) }
     var showDisplaySettingsDialog by rememberSaveable { mutableStateOf(value = false) }
-    var selectedTimestamp by remember(historyUiState.dayOffset) { mutableStateOf<Timestamp?>(value = null) }
+    var selectedTimestamp by rememberSaveable(historyUiState.dayOffset, stateSaver = TimestampSaver) {
+        mutableStateOf<Timestamp?>(value = null)
+    }
 
-    val handleTimestampSelected: (Timestamp) -> Unit = remember(historyUiState.coreInsights) {
+    val handleTimestampSelected: (Timestamp) -> Unit = remember(historyUiState.dataSignature) {
         { timestamp ->
             val closestInsight = historyUiState.coreInsights.minByOrNull { abs(it.timestamp.ms - timestamp.ms) }
             selectedTimestamp = closestInsight?.timestamp ?: timestamp
@@ -183,6 +192,14 @@ fun HistoryContent(
                         isLatestDay = historyUiState.isLatestDay,
                         endTimestampMs = historyUiState.endTimestampMs
                     )
+                }
+
+                LaunchedEffect(selectedTimestamp, diagramData?.baseTimestamp) {
+                    selectedTimestamp?.let { timestamp ->
+                        diagramData?.baseTimestamp?.let { baseTs ->
+                            chartState.scrollToCenter(timestamp, baseTs)
+                        }
+                    }
                 }
 
                 if (isLandscape) {
@@ -423,6 +440,8 @@ private fun HistoryLandscapeContent(
                 BgHistoryChart(
                     diagramData = diagramData,
                     controlledState = chartState,
+                    selectedTimestamp = null,
+                    onTimestampSelected = null,
                     modifier = Modifier.weight(1f)
                 )
             }

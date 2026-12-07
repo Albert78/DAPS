@@ -31,6 +31,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -319,6 +321,30 @@ class BgHistoryChartState(
      */
     suspend fun scrollTo(start: Double) {
         scrollState.scroll(Scroll.Absolute.x(x = start))
+    }
+
+    /**
+     * Scrolls the chart so that the given timestamp is centered in the visible range.
+     */
+    suspend fun scrollToCenter(timestamp: Timestamp, baseTimestamp: Long) {
+        val selectedX = (timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
+        scrollToCenter(selectedX)
+    }
+
+    /**
+     * Scrolls the chart so that the given X value (in minutes) is centered in the visible range.
+     */
+    suspend fun scrollToCenter(x: Double) {
+        if (layerWidth <= 0f || scrollState.maxValue < 0f) {
+            snapshotFlow { layerWidth > 0f && scrollState.maxValue >= 0f }.first { it }
+        }
+        val totalXRange = maxX - minX
+        if (totalXRange <= 0.0) return
+        val totalWidthPx = scrollState.maxValue + layerWidth
+        if (totalWidthPx <= 0f) return
+        val visibleSpan = (layerWidth / totalWidthPx) * totalXRange
+        val targetStart = x - (visibleSpan / 2.0)
+        scrollState.scroll(Scroll.Absolute.x(x = targetStart))
     }
 }
 

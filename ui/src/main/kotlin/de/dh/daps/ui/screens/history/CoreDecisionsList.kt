@@ -123,9 +123,7 @@ fun CoreDecisionsList(
                 modifier = Modifier
                     .fillMaxSize()
                     .contentScrollIndicator(
-                        scrollableState = listState,
-                        showTopGradient = false,
-                        topIconPadding = 48.dp
+                        scrollableState = listState
                     )
             ) {
                 items(insights, key = { it.timestamp.ms }) { insight ->
@@ -309,7 +307,7 @@ fun createSampleCoreInsights(baseTimeMs: Long = System.currentTimeMillis()): Lis
             reasoning = CoreReasoning.MEAL_OR_CORRECTION_BOLUS
         ),
         CoreInsight(
-            timestamp = Timestamp(baseTimeMs - 20 * 60 * 1000L),
+            timestamp = Timestamp(baseTimeMs - 15 * 60 * 1000L),
             bgOriginal = BgValue.fromMgDl(130),
             bgFiltered = BgValue.fromMgDl(128),
             deviationPerTick = BgDelta.fromMgDl(1.8),
@@ -320,9 +318,25 @@ fun createSampleCoreInsights(baseTimeMs: Long = System.currentTimeMillis()): Lis
             isf = BgDelta.fromMgDl(40.0),
             cr = 10.0,
             actionBolus = null,
-            actionTempBasalPercent = 90,
-            actionTempBasalDuration = Minutes(30),
+            actionTempBasalPercent = null,
+            actionTempBasalDuration = null,
             reasoning = CoreReasoning.NORMAL_CONDITION_SAFETY_BASAL
+        ),
+        CoreInsight(
+            timestamp = Timestamp(baseTimeMs - 20 * 60 * 1000L),
+            bgOriginal = BgValue.fromMgDl(80),
+            bgFiltered = BgValue.fromMgDl(88),
+            deviationPerTick = BgDelta.fromMgDl(0),
+            futureActiveInsulin = InsulinAmount.ZERO,
+            futureActiveCarbs = 0.0,
+            predictedBgAtCorrection = BgValue.fromMgDl(70),
+            targetBg = BgValue.fromMgDl(100),
+            isf = BgDelta.fromMgDl(40.0),
+            cr = 10.0,
+            actionBolus = null,
+            actionTempBasalPercent = 70,
+            actionTempBasalDuration = Minutes(60),
+            reasoning = CoreReasoning.LOW_PREDICTED_LOW_BASAL
         ),
         CoreInsight(
             timestamp = Timestamp(baseTimeMs - 65 * 60 * 1000L),
@@ -337,7 +351,7 @@ fun createSampleCoreInsights(baseTimeMs: Long = System.currentTimeMillis()): Lis
             cr = 10.0,
             actionBolus = null,
             actionTempBasalPercent = 50,
-            actionTempBasalDuration = Minutes(30),
+            actionTempBasalDuration = Minutes(60),
             reasoning = CoreReasoning.LOW_PREDICTED_LOW_BASAL
         ),
         CoreInsight(
@@ -353,7 +367,7 @@ fun createSampleCoreInsights(baseTimeMs: Long = System.currentTimeMillis()): Lis
             cr = 10.0,
             actionBolus = null,
             actionTempBasalPercent = 0,
-            actionTempBasalDuration = Minutes(30),
+            actionTempBasalDuration = Minutes(60),
             reasoning = CoreReasoning.LOW_PREDICTED_CARBS_SUGGESTION
         )
     )
