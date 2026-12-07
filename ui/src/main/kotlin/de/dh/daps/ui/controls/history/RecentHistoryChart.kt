@@ -353,10 +353,23 @@ fun RecentHistoryAndImpactChart(
                 fullXRange: ClosedFloatingPointRange<Double>,
                 maxLabelWidth: Float
             ): List<Double> {
-                val spacing = 60.0
+                val visibleSpan = visibleXRange.endInclusive - visibleXRange.start
+                val visibleHours = if (visibleSpan > 0.0) visibleSpan / 60.0 else 4.0
+                val spacing = when {
+                    visibleHours <= 5.0 -> 60.0
+                    visibleHours <= 10.0 -> 120.0
+                    visibleHours <= 16.0 -> 180.0
+                    visibleHours <= 22.0 -> 240.0
+                    else -> 360.0
+                }
                 val startOffset = synchronized(sharedCalendar) {
                     sharedCalendar.timeInMillis = diagramData.baseTimestamp
-                    (spacing - ((sharedCalendar.get(Calendar.HOUR_OF_DAY) * 60 + sharedCalendar.get(Calendar.MINUTE)) % spacing)) % spacing
+                    val hour = sharedCalendar.get(Calendar.HOUR_OF_DAY)
+                    val minute = sharedCalendar.get(Calendar.MINUTE)
+                    val minuteOfDay = hour * 60 + minute
+                    val spacingInt = spacing.toInt()
+                    val rem = minuteOfDay % spacingInt
+                    if (rem == 0) 0.0 else (spacingInt - rem).toDouble()
                 }
                 val values = mutableListOf<Double>()
                 var curr = startOffset

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -95,7 +96,7 @@ fun HistoryContent(
     var showMenu by remember { mutableStateOf(value = false) }
     var showDisplaySettingsDialog by rememberSaveable { mutableStateOf(value = false) }
     var selectedTimestamp by rememberSaveable(historyUiState.dayOffset, stateSaver = TimestampSaver) {
-        mutableStateOf<Timestamp?>(value = null)
+        mutableStateOf(value = null)
     }
 
     val handleTimestampSelected: (Timestamp) -> Unit = remember(historyUiState.dataSignature) {
@@ -423,14 +424,18 @@ private fun HistoryLandscapeContent(
                     controlledState = chartState,
                     selectedTimestamp = selectedTimestamp,
                     onTimestampSelected = onTimestampSelected,
-                    modifier = Modifier.weight(2f)
+                    modifier = Modifier
+                        .weight(2f)
+                        .fillMaxHeight()
                 )
 
                 CoreDecisionsList(
                     insights = historyUiState.coreInsights,
                     selectedTimestamp = selectedTimestamp,
                     onInsightSelected = onInsightSelected,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
             }
         } else {
