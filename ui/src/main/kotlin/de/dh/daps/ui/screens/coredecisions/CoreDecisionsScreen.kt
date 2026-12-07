@@ -252,7 +252,7 @@ fun CoreDecisionsContent(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
-                        .padding(vertical = 8.dp)
+                        .padding(top = 68.dp, bottom = 8.dp)
                 )
             }
         }
