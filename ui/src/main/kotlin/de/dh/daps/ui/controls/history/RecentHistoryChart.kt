@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,6 +25,10 @@ import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.CartesianMeasuringContext
+import com.patrykandpatrick.vico.compose.cartesian.Scroll
+import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
+import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
+import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
@@ -37,6 +42,8 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.Position
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
@@ -231,21 +238,45 @@ data class RecentHistoryAndImpactDiagramData(
     }
 }
 
+/**
+ * State of the RecentHistory-Chart to observe and control the visible range.
+ */
+@Stable
+class SimpleBgHistoryChartState(
+    val scrollState: VicoScrollState,
+    val zoomState: VicoZoomState
+)
+
+@Composable
+fun rememberSimpleBgHistoryChartState(
+    initialShowHours: Double
+): SimpleBgHistoryChartState {
+    val scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
+
+    val initialZoom = remember(initialShowHours) { Zoom.x(initialShowHours * 60.0) }
+    val minZoom = remember { Zoom.x(HistoryDiagramData.MAX_SHOW_HOURS * 60.0) }
+    val maxZoom = remember { Zoom.x(HistoryDiagramData.MIN_SHOW_HOURS * 60.0) }
+
+    val zoomState = rememberVicoZoomState(
+        initialZoom = initialZoom,
+        minZoom = minZoom,
+        maxZoom = maxZoom
+    )
+    return remember(scrollState, zoomState) {
+        SimpleBgHistoryChartState(scrollState, zoomState)
+    }
+}
+
 @Composable
 fun RecentHistoryAndImpactChart(
     diagramData: RecentHistoryAndImpactDiagramData,
-    controlledState: BgHistoryChartState,
+    controlledState: SimpleBgHistoryChartState,
     modifier: Modifier = Modifier,
     onChartClick: (() -> Unit)? = null,
     showInsulin: Boolean = true,
     showCarbs: Boolean = true
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(diagramData.minX, diagramData.maxX) {
-        controlledState.minX = diagramData.minX
-        controlledState.maxX = diagramData.maxX
-    }
 
     LaunchedEffect(diagramData.dataSignature, showInsulin, showCarbs) {
         modelProducer.runTransaction {
@@ -563,6 +594,27 @@ fun RecentHistoryAndImpactChart(
     }
 }
 
+@Composable
+fun RecentHistoryAndImpactChartOrDefault(
+    diagramData: RecentHistoryAndImpactDiagramData?,
+    modifier: Modifier = Modifier,
+    onChartClick: (() -> Unit)? = null,
+    state: SimpleBgHistoryChartState? = null,
+    showInsulin: Boolean = true,
+    showCarbs: Boolean = true
+) {
+    val controlledState = state ?: rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
+    val data = diagramData ?: remember { RecentHistoryAndImpactDiagramData.empty() }
+    RecentHistoryAndImpactChart(
+        diagramData = data,
+        modifier = modifier,
+        onChartClick = onChartClick,
+        controlledState = controlledState,
+        showInsulin = showInsulin,
+        showCarbs = showCarbs
+    )
+}
+
 fun createSampleRecentHistoryAndImpactDiagramData(): RecentHistoryAndImpactDiagramData {
     val readings = createSampleReadings(120, 5)
     val baseTs = readings.first().timestamp.ms
@@ -596,27 +648,6 @@ fun createSampleRecentHistoryAndImpactDiagramData(): RecentHistoryAndImpactDiagr
     )!!.let { it.copy(dataSignature = "impact_${it.dataSignature}") }
 }
 
-@Composable
-fun RecentHistoryAndImpactChartOrDefault(
-    diagramData: RecentHistoryAndImpactDiagramData?,
-    modifier: Modifier = Modifier,
-    onChartClick: (() -> Unit)? = null,
-    state: BgHistoryChartState? = null,
-    showInsulin: Boolean = true,
-    showCarbs: Boolean = true
-) {
-    val controlledState = state ?: rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
-    val data = diagramData ?: remember { RecentHistoryAndImpactDiagramData.empty() }
-    RecentHistoryAndImpactChart(
-        diagramData = data,
-        modifier = modifier,
-        onChartClick = onChartClick,
-        controlledState = controlledState,
-        showInsulin = showInsulin,
-        showCarbs = showCarbs
-    )
-}
-
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun RecentHistoryAndImpactChartPreview() {
@@ -624,7 +655,7 @@ fun RecentHistoryAndImpactChartPreview() {
     AppPreview {
         RecentHistoryAndImpactChart(
             diagramData = diagramData,
-            controlledState = rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
+            controlledState = rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
             modifier = Modifier.height(300.dp)
         )
     }
@@ -636,7 +667,7 @@ fun RecentHistoryAndImpactChartDefaultPreview() {
     AppPreview {
         RecentHistoryAndImpactChartOrDefault(
             diagramData = null,
-            state = rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
+            state = rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
             modifier = Modifier.height(300.dp)
         )
     }

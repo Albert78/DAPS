@@ -82,7 +82,7 @@ import de.dh.daps.ui.controls.apscontrol.ApsControlCard
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactChartOrDefault
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
-import de.dh.daps.ui.controls.history.rememberBgHistoryChartState
+import de.dh.daps.ui.controls.history.rememberSimpleBgHistoryChartState
 import de.dh.daps.ui.controls.state.CurrentBgUiState
 import de.dh.daps.ui.controls.state.CurrentStateView
 import de.dh.daps.ui.controls.state.SystemViewModel
@@ -278,7 +278,7 @@ fun DashboardContent(
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val chartState = rememberBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
+                val chartState = rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
                 if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {
