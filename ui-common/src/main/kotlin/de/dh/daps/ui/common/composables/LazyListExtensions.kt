@@ -4,23 +4,26 @@ import androidx.compose.foundation.lazy.LazyListState
 import kotlin.math.abs
 
 /**
- * Animates scrolling to the [targetIndex]. If the distance from current position is larger than
+ * Animates scrolling to the [index]. If the distance from current position is larger than
  * [threshold], it first instantly jumps to an intermediate position near the target before
  * animating the remaining distance.
  */
 suspend fun LazyListState.animateScrollToItemFast(
-    targetIndex: Int,
-    threshold: Int = 10
+    index: Int,
+    scrollOffset: Int = 0,
+    threshold: Int = 10,
 ) {
+    val validIndex = index.coerceAtLeast(0)
     val currentIndex = firstVisibleItemIndex
-    val distance = targetIndex - currentIndex
+    val distance = validIndex - currentIndex
     if (abs(distance) > threshold) {
         val intermediateIndex = if (distance > 0) {
-            (targetIndex - threshold).coerceAtLeast(currentIndex)
+            (validIndex - threshold).coerceAtLeast(currentIndex)
         } else {
-            (targetIndex + threshold).coerceAtMost(currentIndex)
+            (validIndex + threshold).coerceAtMost(currentIndex)
         }
-        scrollToItem(intermediateIndex)
+        val validIntermediate = intermediateIndex.coerceAtLeast(0)
+        scrollToItem(validIntermediate, scrollOffset)
     }
-    animateScrollToItem(targetIndex)
+    animateScrollToItem(validIndex, scrollOffset)
 }

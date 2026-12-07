@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,8 +61,6 @@ import de.dh.daps.ui.controls.history.BgOverviewChart
 import de.dh.daps.ui.controls.history.HistoryDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
 import de.dh.daps.ui.controls.history.rememberBgHistoryChartState
-import de.dh.daps.ui.screens.coredecisions.CoreDecisionsContent
-import de.dh.daps.ui.screens.coredecisions.CoreDecisionsUiState
 
 @Composable
 fun HistoryScreen(
@@ -342,17 +341,16 @@ private fun HistoryPortraitContent(
                 diagramData = diagramData,
                 showMarkers = true,
                 controlledState = chartState,
-                modifier = Modifier.weight(1f)
+                modifier = if (historyUiState.showCoreInsights) Modifier.height(200.dp) else Modifier.weight(1.0f)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             if (historyUiState.showCoreInsights) {
-                CoreDecisionsContent(
-                    uiState = CoreDecisionsUiState(coreInsights = historyUiState.coreInsights),
+                CoreDecisionsList(
+                    insights = historyUiState.coreInsights,
                     selectedTimestamp = selectedTimestamp,
                     onInsightSelected = onInsightSelected,
-                    onNavigateUp = null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -401,11 +399,10 @@ private fun HistoryLandscapeContent(
                     modifier = Modifier.weight(2f)
                 )
 
-                CoreDecisionsContent(
-                    uiState = CoreDecisionsUiState(coreInsights = historyUiState.coreInsights),
+                CoreDecisionsList(
+                    insights = historyUiState.coreInsights,
                     selectedTimestamp = selectedTimestamp,
                     onInsightSelected = onInsightSelected,
-                    onNavigateUp = null,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -458,6 +455,7 @@ fun createSampleHistoryUiState(
         isLoading = false,
         isError = false,
         readings = readings,
+        coreInsights = if (showCoreInsights) createSampleCoreInsights(endMs) else emptyList(),
         showCoreInsights = showCoreInsights,
         dayOffset = dayOffset,
         startTimestampMs = startMs,
