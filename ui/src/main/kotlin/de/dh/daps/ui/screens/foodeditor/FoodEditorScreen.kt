@@ -74,10 +74,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.common.ID_UNDEFINED
+import de.dh.daps.common.domain.model.data.CarbsUnit
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
+import de.dh.daps.ui.common.formatters.carbsUnitLabel
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.util.OrientedImage
@@ -409,14 +411,21 @@ fun FoodEditorContent(
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                // Carbs Grams Field
+                // Carbs Field
                 OutlinedTextField(
                     value = uiState.carbsGrams,
                     onValueChange = onCarbsGramsChanged,
-                    label = { Text(stringResource(id = R.string.food_editor_carbs_grams_label)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                id = R.string.food_editor_carbs_label,
+                                carbsUnitLabel(uiState.carbsUnit)
+                            )
+                        )
+                    },
                     isError = uiState.carbsError,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
+                        keyboardType = if (uiState.carbsUnit == CarbsUnit.KE) KeyboardType.Decimal else KeyboardType.Number,
                         imeAction = ImeAction.Next
                     ),
                     singleLine = true,

@@ -437,7 +437,6 @@
     <string name="delete_meal_type_message">Möchtest du den Mahlzeitentyp „%1$s“ wirklich löschen?</string>
     <string name="cd_add_meal_type">Mahlzeitentyp hinzufügen</string>
     <string name="cd_add_meal">Mahlzeit hinzufügen</string>
-    <string name="meal_entry_grams_format">%1$.1f g KH</string>
 
     <string name="x_ie_insulin_already_administered">Für diese Mahlzeit wurden bereits %1$s I.E. Insulin abgegeben.</string>
     <string name="x_ie_insulin_administered">Für diese Mahlzeit wurden %1$s I.E. Insulin abgegeben.</string>
@@ -475,6 +474,7 @@
     <string name="food_editor_portion_size_label">Portionsgröße</string>
     <string name="food_editor_portion_size_placeholder">z. B. 1 volle Schale oder 1 Riegel</string>
     <string name="food_editor_carbs_grams_label">Kohlenhydrate (g)</string>
+    <string name="food_editor_carbs_label">Kohlenhydrate (%1$s)</string>
     <string name="food_editor_food_type_label">Nahrungstyp (Resorption)</string>
     <string name="food_editor_meal_type_none">Keine Auswahl</string>
     <string name="food_editor_category_label">Kategorie</string>
@@ -505,7 +505,6 @@
     <string name="food_library_sort_carbs_desc">Kohlenhydrate (absteigend)</string>
     <string name="food_library_sort_category_asc">Kategorie</string>
     <string name="food_library_sort_favorites_first">Favoriten zuerst</string>
-    <string name="food_library_carbs_format">%1$s KH</string>
 
     <string name="insulin_history_screen_title">Insulin-Historie</string>
     <string name="menu_insulin_history_label">Insulin-Historie</string>

@@ -573,6 +573,27 @@ fun carbsValue(
 
 /**
  * Composable UI function.
+ * Formats a carbohydrate value for badges (e.g. food library list items), returning "15 g KH" for GRAMS or "1.5 KE" for KE.
+ *
+ * @example carbsBadgeValue(15.0) -> "15 g KH" (with CarbsUnit.GRAMS)
+ * @example carbsBadgeValue(15.0) -> "1.5 KE" (with CarbsUnit.KE)
+ */
+@Composable
+fun carbsBadgeValue(
+    valueInGrams: Double?,
+    unit: CarbsUnit = LocalCarbsUnit.current,
+    default: String = "-"
+): String {
+    if (valueInGrams == null) return default
+    val formatted = carbsValue(valueInGrams, unit = unit, default = default)
+    return when (unit) {
+        CarbsUnit.GRAMS -> "$formatted KH"
+        CarbsUnit.KE -> formatted
+    }
+}
+
+/**
+ * Composable UI function.
  * Returns the unit label for KE ("KE") in Compose UI components.
  *
  * @example carbsKeUnitLabel() -> "KE"

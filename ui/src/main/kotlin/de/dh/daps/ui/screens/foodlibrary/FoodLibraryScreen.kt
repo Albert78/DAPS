@@ -75,7 +75,7 @@ import de.dh.daps.common.domain.model.therapy.getDefaultFoodItems
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
-import de.dh.daps.ui.common.formatters.carbsGramsValue
+import de.dh.daps.ui.common.formatters.carbsBadgeValue
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.common.R as CommonR
@@ -493,7 +493,7 @@ fun FoodItemCard(
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = stringResource(id = R.string.food_library_carbs_format, carbsGramsValue(item.carbsGrams)),
+                            text = carbsBadgeValue(item.carbsGrams),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,

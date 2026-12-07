@@ -6,14 +6,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import de.dh.daps.common.ID_UNDEFINED
+import de.dh.daps.common.domain.model.data.CarbsUnit
 import de.dh.daps.common.domain.model.food.FoodItem
 import de.dh.daps.common.domain.model.therapy.MealType
 import de.dh.daps.core.SystemRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class FoodEditorUiState(
     val id: Long = ID_UNDEFINED,
@@ -21,6 +24,7 @@ data class FoodEditorUiState(
     val description: String = "",
     val portionSize: String = "",
     val carbsGrams: String = "",
+    val carbsUnit: CarbsUnit = CarbsUnit.GRAMS,
     val selectedMealTypeId: String? = null,
     val category: String = "",
     val notes: String = "",
@@ -43,6 +47,7 @@ class FoodEditorViewModel(
 
     private val foodRepository = registry.foodRepository
     private val treatmentRepository = registry.treatmentRepository
+    private val appPreferencesRepository = registry.appPreferencesRepository
 
     private val _uiState = MutableStateFlow(FoodEditorUiState())
     val uiState: StateFlow<FoodEditorUiState> = _uiState.asStateFlow()
@@ -53,7 +58,12 @@ class FoodEditorViewModel(
             val targetId = foodId?.takeIf { it != ID_UNDEFINED }
 
             if (targetId != null) {
-                foodRepository.observeFoodItemById(targetId).collect { existingItem ->
+                combine(
+                    foodRepository.observeFoodItemById(targetId),
+                    appPreferencesRepository.carbsUnit
+                ) { existingItem, unit ->
+                    existingItem to unit
+                }.collect { (existingItem, unit) ->
                     if (existingItem != null) {
                         _uiState.update { current ->
                             if (current.isLoading) {
@@ -62,7 +72,8 @@ class FoodEditorViewModel(
                                     name = existingItem.name,
                                     description = existingItem.description,
                                     portionSize = existingItem.portionSize,
-                                    carbsGrams = if (existingItem.carbsGrams == 0.0) "" else existingItem.carbsGrams.toLong().toString(),
+                                    carbsGrams = formatCarbsForInput(existingItem.carbsGrams, unit),
+                                    carbsUnit = unit,
                                     selectedMealTypeId = existingItem.mealTypeId,
                                     category = existingItem.category,
                                     notes = existingItem.notes,
@@ -72,17 +83,23 @@ class FoodEditorViewModel(
                                     isLoading = false
                                 )
                             } else {
-                                current.copy(imagePaths = existingItem.imagePaths)
+                                current.copy(
+                                    imagePaths = existingItem.imagePaths,
+                                    carbsUnit = unit
+                                )
                             }
                         }
                     }
                 }
             } else {
-                _uiState.update {
-                    FoodEditorUiState(
-                        availableMealTypes = mealTypes,
-                        isLoading = false
-                    )
+                appPreferencesRepository.carbsUnit.collect { unit ->
+                    _uiState.update { current ->
+                        current.copy(
+                            carbsUnit = unit,
+                            availableMealTypes = mealTypes,
+                            isLoading = false
+                        )
+                    }
                 }
             }
         }
@@ -101,8 +118,24 @@ class FoodEditorViewModel(
     }
 
     fun onCarbsGramsChanged(carbs: String) {
-        val digitsOnly = carbs.filter { it.isDigit() }
-        _uiState.value = _uiState.value.copy(carbsGrams = digitsOnly, carbsError = false)
+        val currentUnit = _uiState.value.carbsUnit
+        val filtered = when (currentUnit) {
+            CarbsUnit.GRAMS -> carbs.filter { it.isDigit() }
+            CarbsUnit.KE -> {
+                val sb = StringBuilder()
+                var hasSeparator = false
+                for (ch in carbs) {
+                    if (ch.isDigit()) {
+                        sb.append(ch)
+                    } else if ((ch == '.' || ch == ',') && !hasSeparator) {
+                        sb.append(ch)
+                        hasSeparator = true
+                    }
+                }
+                sb.toString()
+            }
+        }
+        _uiState.value = _uiState.value.copy(carbsGrams = filtered, carbsError = false)
     }
 
     fun onMealTypeSelected(mealTypeId: String?) {
@@ -164,14 +197,21 @@ class FoodEditorViewModel(
     fun saveFoodItem(onSuccess: () -> Unit) {
         val currentState = _uiState.value
         val trimmedName = currentState.name.trim()
-        val parsedCarbs = currentState.carbsGrams.trim().toLongOrNull()?.toDouble()
+        val sanitizedCarbs = currentState.carbsGrams.trim().replace(',', '.')
+        val rawCarbsNumber = sanitizedCarbs.toDoubleOrNull()
+        val parsedCarbsGrams = if (rawCarbsNumber != null && rawCarbsNumber >= 0.0) {
+            when (currentState.carbsUnit) {
+                CarbsUnit.GRAMS -> rawCarbsNumber
+                CarbsUnit.KE -> rawCarbsNumber * 10.0
+            }
+        } else null
 
         var hasError = false
         if (trimmedName.isEmpty()) {
             _uiState.value = _uiState.value.copy(nameError = true)
             hasError = true
         }
-        if (parsedCarbs == null || parsedCarbs < 0.0) {
+        if (parsedCarbsGrams == null) {
             _uiState.value = _uiState.value.copy(carbsError = true)
             hasError = true
         }
@@ -186,7 +226,7 @@ class FoodEditorViewModel(
                 name = trimmedName,
                 description = currentState.description.trim(),
                 portionSize = currentState.portionSize.trim(),
-                carbsGrams = parsedCarbs!!,
+                carbsGrams = parsedCarbsGrams!!,
                 mealTypeId = currentState.selectedMealTypeId,
                 category = currentState.category.trim(),
                 notes = currentState.notes.trim(),
@@ -207,6 +247,21 @@ class FoodEditorViewModel(
         viewModelScope.launch {
             foodRepository.deleteFoodItem(id)
             onSuccess()
+        }
+    }
+
+    private fun formatCarbsForInput(carbsGrams: Double, unit: CarbsUnit): String {
+        if (carbsGrams == 0.0) return ""
+        return when (unit) {
+            CarbsUnit.GRAMS -> {
+                if (carbsGrams % 1.0 == 0.0) carbsGrams.toLong().toString()
+                else carbsGrams.toString()
+            }
+            CarbsUnit.KE -> {
+                val ke = carbsGrams / 10.0
+                if (ke % 1.0 == 0.0) ke.toLong().toString()
+                else String.format(Locale.US, "%.1f", ke)
+            }
         }
     }
 
