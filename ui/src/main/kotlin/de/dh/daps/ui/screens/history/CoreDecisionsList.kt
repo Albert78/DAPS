@@ -320,7 +320,7 @@ fun createSampleCoreInsights(baseTimeMs: Long = System.currentTimeMillis()): Lis
             isf = BgDelta.fromMgDl(40.0),
             cr = 10.0,
             actionBolus = null,
-            actionTempBasalPercent = 140,
+            actionTempBasalPercent = 90,
             actionTempBasalDuration = Minutes(30),
             reasoning = CoreReasoning.NORMAL_CONDITION_SAFETY_BASAL
         ),

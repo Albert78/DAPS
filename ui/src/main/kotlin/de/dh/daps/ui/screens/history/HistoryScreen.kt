@@ -173,15 +173,7 @@ fun HistoryContent(
             } else {
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
-                val diagramData = remember(
-                    historyUiState.readings,
-                    historyUiState.insulinApplications,
-                    historyUiState.meals,
-                    historyUiState.isLatestDay,
-                    historyUiState.endTimestampMs,
-                    glucoseUnit,
-                    carbsUnit
-                ) {
+                val diagramData = remember(historyUiState.dataSignature, glucoseUnit, carbsUnit) {
                     HistoryDiagramData.create(
                         readings = historyUiState.readings,
                         glucoseUnit = glucoseUnit,

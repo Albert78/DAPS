@@ -42,7 +42,19 @@ data class HistoryUiState(
     val canNavigatePrevious: Boolean = true,
     val canNavigateNext: Boolean = false,
     val isLatestDay: Boolean = true
-)
+) {
+    val dataSignature: Any get() {
+        val firstBg = readings.firstOrNull()?.timestamp?.ms ?: 0L
+        val lastBg = readings.lastOrNull()?.timestamp?.ms ?: 0L
+        val firstInsulin = insulinApplications.firstOrNull()?.timestamp?.ms ?: 0L
+        val lastInsulin = insulinApplications.lastOrNull()?.timestamp?.ms ?: 0L
+        val firstMeal = meals.firstOrNull()?.timestamp?.ms ?: 0L
+        val lastMeal = meals.lastOrNull()?.timestamp?.ms ?: 0L
+        val firstInsight = coreInsights.firstOrNull()?.timestamp?.ms ?: 0L
+        val lastInsight = coreInsights.lastOrNull()?.timestamp?.ms ?: 0L
+        return "${readings.size}_${firstBg}_${lastBg}_${insulinApplications.size}_${firstInsulin}_${lastInsulin}_${meals.size}_${firstMeal}_${lastMeal}_${coreInsights.size}_${firstInsight}_${lastInsight}_${dayOffset}_${isLatestDay}_${showCoreInsights}"
+    }
+}
 
 /**
  * ViewModel for blood glucose history.
