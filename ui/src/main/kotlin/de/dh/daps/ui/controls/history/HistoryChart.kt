@@ -390,7 +390,7 @@ fun BgHistoryChart(
     controlledState.maxX = diagramData.maxX
 
     val layerBoundsRef = remember { object { var bounds: Rect = Rect.Zero } }
-    var initialScrollToEndDone by remember(diagramData.dataSignature) { mutableStateOf(false) }
+    var initialScrollToEndDone by remember { mutableStateOf(false) }
 
     LaunchedEffect(diagramData.dataSignature, showInsulin, showCarbs) {
         modelProducer.runTransaction {
