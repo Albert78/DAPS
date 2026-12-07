@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dh.daps.common.domain.model.data.BgDelta
@@ -40,6 +42,7 @@ import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.core.aps.CoreReasoning
+import de.dh.daps.core.aps.displayName
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.FastScrollbar
 import de.dh.daps.ui.common.composables.animateScrollToItemFast
@@ -166,7 +169,7 @@ fun InsightCard(
     onClick: (() -> Unit)? = null
 ) {
     val locale = LocalLocale.current.platformLocale
-    val dateTimeFormat = remember(locale) { SimpleDateFormat("HH:mm:ss", locale) }
+    val dateTimeFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
     val glucoseUnit = LocalGlucoseUnit.current
     val unitMgDl = stringResource(CommonR.string.glucose_unit_mgdl)
     val unitMmol = stringResource(CommonR.string.glucose_unit_mmol)
@@ -210,25 +213,29 @@ fun InsightCard(
         elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(
                     text = dateTimeFormat.format(Date(insight.timestamp.ms)),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                 )
-                Spacer(Modifier.width(4.dp).weight(1f))
                 Text(
-                    text = insight.reasoning.name,
+                    text = insight.reasoning.displayName,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (insight.reasoning == CoreReasoning.INTERNAL_ERROR) Color.Red else MaterialTheme.colorScheme.secondary
+                    color = if (insight.reasoning == CoreReasoning.INTERNAL_ERROR) Color.Red else MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp)
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                MetricItem(stringResource(id = R.string.core_insight_label_bg), "${glucoseValue(insight.bgFiltered, glucoseUnit)} ${stringResource(
-                    CommonR.string.bg_raw_format, glucoseValue(insight.bgOriginal, glucoseUnit))}")
+                MetricItem(stringResource(id = R.string.core_insight_label_bg), glucoseValue(insight.bgFiltered, glucoseUnit))
                 Spacer(modifier = Modifier.width(16.dp))
                 MetricItem(stringResource(id = R.string.core_insight_label_iob), insulinValue(insight.futureActiveInsulin))
                 Spacer(modifier = Modifier.width(16.dp))
@@ -239,14 +246,14 @@ fun InsightCard(
                 MetricItem(stringResource(id = R.string.core_insight_label_pred_peak), "${glucoseValue(insight.predictedBgAtCorrection, glucoseUnit)} $unitStr")
                 Spacer(modifier = Modifier.width(16.dp))
                 MetricItem(stringResource(id = R.string.core_insight_label_dev), devStr)
-                Spacer(modifier = Modifier.width(16.dp))
-                MetricItem(stringResource(id = R.string.core_insight_label_target), "${glucoseValue(insight.targetBg, glucoseUnit)} $unitStr")
             }
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 MetricItem(stringResource(id = R.string.core_insight_label_isf), isfValue(insight.isf, glucoseUnit))
                 Spacer(modifier = Modifier.width(16.dp))
                 MetricItem(stringResource(id = R.string.core_insight_label_cr), crValue(insight.cr))
+                Spacer(modifier = Modifier.width(16.dp))
+                MetricItem(stringResource(id = R.string.core_insight_label_target), "${glucoseValue(insight.targetBg, glucoseUnit)} $unitStr")
             }
 
             val actionText = when {

@@ -38,6 +38,13 @@ enum class CoreReasoning {
     INTERNAL_ERROR
 }
 
+val CORE_REASONING_DISPLAY_NAMES: Map<CoreReasoning, String> = CoreReasoning.entries.associateWith {
+    it.name.replace("_", "_\u200B")
+}
+
+val CoreReasoning.displayName: String
+    get() = CORE_REASONING_DISPLAY_NAMES[this] ?: name.replace("_", "_\u200B")
+
 data class CoreInsight(
     val timestamp: Timestamp,
     val bgOriginal: BgValue,

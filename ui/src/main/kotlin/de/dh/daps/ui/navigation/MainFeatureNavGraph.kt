@@ -71,6 +71,7 @@ import de.dh.daps.core.SystemRegistry
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.treatmentlock.TreatmentLockScreen
 import de.dh.daps.ui.common.treatmentlock.TreatmentLockViewModel
+import de.dh.daps.ui.common.util.AutoPhysicalScreenOrientation
 import de.dh.daps.ui.common.util.LockScreenOrientation
 import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
 import de.dh.daps.ui.controls.state.SystemViewModel
@@ -760,7 +761,7 @@ class MainFeatureNavGraph(
         if (baseEntry != null) {
             return if (key is HistoryRoute) {
                 NavEntry(key) {
-                    LockScreenOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR)
+                    AutoPhysicalScreenOrientation()
                     baseEntry.Content()
                 }
             } else { // All other screens are locked to portrait orientation

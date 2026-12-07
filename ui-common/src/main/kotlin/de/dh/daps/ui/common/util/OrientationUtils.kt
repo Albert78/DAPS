@@ -3,6 +3,7 @@ package de.dh.daps.ui.common.util
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.hardware.SensorManager
 import android.view.OrientationEventListener
@@ -62,18 +63,29 @@ fun rememberPhysicalOrientation(): Int? {
 }
 
 /**
- * Temporarily locks or sets the requested orientation on the host Activity,
- * restoring the previous requested orientation when disposing.
+ * Automatically adjusts the host Activity orientation based on physical device orientation
+ * via hardware accelerometer sensor, regardless of whether system Auto-Rotate setting is enabled or disabled.
+ */
+@Composable
+fun AutoPhysicalScreenOrientation() {
+    val physicalOrientation = rememberPhysicalOrientation()
+    val requestedOrientation = when (physicalOrientation) {
+        Configuration.ORIENTATION_LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        Configuration.ORIENTATION_PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
+    LockScreenOrientation(requestedOrientation)
+}
+
+/**
+ * Sets the requested orientation on the host Activity.
  */
 @Composable
 fun LockScreenOrientation(requestedOrientation: Int) {
     val context = LocalContext.current
     DisposableEffect(requestedOrientation) {
         val activity = context.findActivity() ?: return@DisposableEffect onDispose {}
-        val originalOrientation = activity.requestedOrientation
         activity.requestedOrientation = requestedOrientation
-        onDispose {
-            activity.requestedOrientation = originalOrientation
-        }
+        onDispose {}
     }
 }
