@@ -3,7 +3,6 @@ package de.dh.daps.ui.screens.history
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,13 +60,7 @@ import de.dh.daps.ui.common.formatters.glucoseValue
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfValue
 import de.dh.daps.ui.common.theme.AppPreview
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Date
 import kotlin.math.abs
 import de.dh.daps.common.R as CommonR
@@ -80,53 +72,9 @@ fun CoreDecisionsList(
     selectedTimestamp: Timestamp? = null,
     onInsightSelected: ((CoreInsight) -> Unit)? = null,
 ) {
-    val coroutineScope = rememberCoroutineScope()
     val locale = LocalLocale.current.platformLocale
     val badgeFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern("dd.MM. HH:00", locale)
-    }
-
-    val groupedEntries = remember(insights) {
-        insights.groupBy { insight ->
-            Instant.ofEpochMilli(insight.timestamp.ms)
-                .atZone(ZoneId.systemDefault())
-                .toLocalDateTime()
-                .truncatedTo(ChronoUnit.HOURS)
-        }
-    }
-    val hoursList = remember(groupedEntries) {
-        groupedEntries.keys.toList()
-    }
-    val hourHeaderIndices = remember(groupedEntries) {
-        val map = mutableMapOf<LocalDateTime, Int>()
-        var currentIndex = 0
-        groupedEntries.forEach { (hour, entries) ->
-            map[hour] = currentIndex
-            currentIndex += 1 + entries.size
-        }
-        map
-    }
-    val itemIndexToHour = remember(groupedEntries) {
-        val list = mutableListOf<LocalDateTime>()
-        groupedEntries.forEach { (hour, entries) ->
-            list.add(hour)
-            entries.forEach { _ ->
-                list.add(hour)
-            }
-        }
-        list
-    }
-    val insightIndexMap = remember(groupedEntries) {
-        val map = mutableMapOf<Long, Int>()
-        var currentIndex = 0
-        groupedEntries.forEach { (_, entries) ->
-            currentIndex += 1
-            entries.forEach { insight ->
-                map[insight.timestamp.ms] = currentIndex
-                currentIndex += 1
-            }
-        }
-        map
+        SimpleDateFormat("HH:mm", locale)
     }
 
     val closestInsight = remember(selectedTimestamp, insights) {
@@ -141,8 +89,8 @@ fun CoreDecisionsList(
 
     LaunchedEffect(selectedInsightTimestamp) {
         if (selectedInsightTimestamp != null) {
-            val targetIndex = insightIndexMap[selectedInsightTimestamp]
-            if (targetIndex != null && targetIndex >= 0) {
+            val targetIndex = insights.indexOfFirst { it.timestamp.ms == selectedInsightTimestamp }
+            if (targetIndex >= 0) {
                 val layoutInfo = listState.layoutInfo
                 val viewportHeight = layoutInfo.viewportSize.height
                 val scrollOffset = -(viewportHeight / 3)
@@ -202,49 +150,15 @@ fun CoreDecisionsList(
                         topIconPadding = 48.dp
                     )
             ) {
-                groupedEntries.entries.forEachIndexed { index, (hour, entries) ->
-                    val previousHour = if (index > 0) hoursList[index - 1] else null
-                    val nextHour = if (index < hoursList.size - 1) hoursList[index + 1] else null
-
-                    val onPreviousClick: (() -> Unit)? = previousHour?.let { targetHour ->
-                        {
-                            hourHeaderIndices[targetHour]?.let { targetIndex ->
-                                coroutineScope.launch {
-                                    listState.animateScrollToItemFast(targetIndex)
-                                }
-                            }
-                        }
-                    }
-
-                    val onNextClick: (() -> Unit)? = nextHour?.let { targetHour ->
-                        {
-                            hourHeaderIndices[targetHour]?.let { targetIndex ->
-                                coroutineScope.launch {
-                                    listState.animateScrollToItemFast(targetIndex)
-                                }
-                            }
-                        }
-                    }
-
-                    stickyHeader {
-                        HourHeader(
-                            hour = hour,
-                            count = entries.size,
-                            onPreviousHourClick = onPreviousClick,
-                            onNextHourClick = onNextClick
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    items(entries, key = { it.timestamp.ms }) { insight ->
-                        val isSelected = insight.timestamp.ms == selectedInsightTimestamp
-                        InsightCard(
-                            insight = insight,
-                            isSelected = isSelected,
-                            onClick = { onInsightSelected?.invoke(insight) },
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+                items(insights, key = { it.timestamp.ms }) { insight ->
+                    val isSelected = insight.timestamp.ms == selectedInsightTimestamp
+                    InsightCard(
+                        insight = insight,
+                        isSelected = isSelected,
+                        onClick = { onInsightSelected?.invoke(insight) },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
                 item {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -254,81 +168,15 @@ fun CoreDecisionsList(
             FastScrollbar(
                 listState = listState,
                 getBadgeText = { index ->
-                    itemIndexToHour.getOrNull(index)?.format(badgeFormatter)
+                    insights.getOrNull(index)?.let { insight ->
+                        badgeFormatter.format(Date(insight.timestamp.ms))
+                    }
                 },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
                     .padding(top = 68.dp, bottom = 8.dp)
             )
-        }
-    }
-}
-
-@Composable
-fun HourHeader(
-    hour: LocalDateTime,
-    count: Int,
-    onPreviousHourClick: (() -> Unit)? = null,
-    onNextHourClick: (() -> Unit)? = null
-) {
-    val locale = LocalLocale.current.platformLocale
-    val dateFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE, dd. MMMM yyyy", locale) }
-    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
-
-    val dateStr = remember(hour, dateFormatter) { hour.format(dateFormatter) }
-    val startTimeStr = remember(hour, timeFormatter) { hour.format(timeFormatter) }
-    val endTimeStr = remember(hour, timeFormatter) { hour.plusHours(1).format(timeFormatter) }
-
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = dateStr,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "$startTimeStr – $endTimeStr Uhr ($count)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { onPreviousHourClick?.invoke() },
-                    enabled = onPreviousHourClick != null
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowUp,
-                        contentDescription = stringResource(id = R.string.cd_history_nav_previous_hour)
-                    )
-                }
-                IconButton(
-                    onClick = { onNextHourClick?.invoke() },
-                    enabled = onNextHourClick != null
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = stringResource(id = R.string.cd_history_nav_next_hour)
-                    )
-                }
-            }
         }
     }
 }
