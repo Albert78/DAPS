@@ -275,7 +275,6 @@ fun BgHistoryChart(
     highBgThreshold: Double = 170.0,
     lowBgColor: Color = RedA700.copy(alpha = 0.2f),
     highBgColor: Color = DeepOrangeA700.copy(alpha = 0.3f),
-    showMarkers: Boolean = false,
     showInsulin: Boolean = true,
     showCarbs: Boolean = true,
     onChartClick: (() -> Unit)? = null,
@@ -544,30 +543,6 @@ fun BgHistoryChart(
         pointProvider = null
     )
 
-    val mgdlStr = stringResource(CommonR.string.glucose_unit_mgdl)
-    val mmolStr = stringResource(CommonR.string.glucose_unit_mmol)
-
-    val marker = if (showMarkers) rememberDefaultCartesianMarker(
-        label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
-        valueFormatter = DefaultCartesianMarker.ValueFormatter { _, targets ->
-            val target = targets.firstOrNull() ?: return@ValueFormatter ""
-            val time = synchronized(sharedCalendar) {
-                sharedCalendar.timeInMillis = diagramData.baseTimestamp + target.x.toLong() * MS_PER_MINUTE
-                String.format(Locale.getDefault(), "%02d:%02d", sharedCalendar.get(Calendar.HOUR_OF_DAY), sharedCalendar.get(Calendar.MINUTE))
-            }
-            val bgValue = (target as? LineCartesianLayerMarkerTarget)?.points?.firstOrNull()?.entry?.y ?: 0.0
-            val unitStr = if (diagramData.glucoseUnit == GlucoseUnit.MG_DL) mgdlStr else mmolStr
-            if (bgValue == 0.0) time else {
-                val formattedValue = if (diagramData.glucoseUnit == GlucoseUnit.MG_DL) {
-                    bgValue.toInt().toString()
-                } else {
-                    String.format(Locale.getDefault(), "%.1f", bgValue)
-                }
-                "$time | $formattedValue $unitStr"
-            }
-        }
-    ) else null
-
     val lowBgBox = rememberShapeComponent(fill = Fill(lowBgColor))
     val highBgBox = rememberShapeComponent(fill = Fill(highBgColor))
 
@@ -667,7 +642,6 @@ fun BgHistoryChart(
                     valueFormatter = xAxisValueFormatter,
                     itemPlacer = xItemPlacer
                 ),
-                marker = marker,
                 decorations = decorations,
             ),
             modelProducer = modelProducer,

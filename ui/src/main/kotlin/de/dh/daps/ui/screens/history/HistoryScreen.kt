@@ -334,7 +334,6 @@ private fun HistoryPortraitContent(
         if (diagramData != null) {
             BgHistoryChart(
                 diagramData = diagramData,
-                showMarkers = true,
                 controlledState = chartState,
                 modifier = if (historyUiState.showCoreInsights) Modifier.height(200.dp) else Modifier.weight(1.0f)
             )
@@ -389,7 +388,6 @@ private fun HistoryLandscapeContent(
             ) {
                 BgHistoryChart(
                     diagramData = diagramData,
-                    showMarkers = true,
                     controlledState = chartState,
                     modifier = Modifier.weight(2f)
                 )
@@ -407,7 +405,6 @@ private fun HistoryLandscapeContent(
             ) {
                 BgHistoryChart(
                     diagramData = diagramData,
-                    showMarkers = true,
                     controlledState = chartState,
                     modifier = Modifier.weight(1f)
                 )
