@@ -173,15 +173,25 @@ fun HistoryContent(
             } else {
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
-                val diagramData = HistoryDiagramData.create(
-                    readings = historyUiState.readings,
-                    glucoseUnit = glucoseUnit,
-                    carbsUnit = carbsUnit,
-                    insulinApplications = historyUiState.insulinApplications,
-                    meals = historyUiState.meals,
-                    isLatestDay = historyUiState.isLatestDay,
-                    endTimestampMs = historyUiState.endTimestampMs
-                )
+                val diagramData = remember(
+                    historyUiState.readings,
+                    historyUiState.insulinApplications,
+                    historyUiState.meals,
+                    historyUiState.isLatestDay,
+                    historyUiState.endTimestampMs,
+                    glucoseUnit,
+                    carbsUnit
+                ) {
+                    HistoryDiagramData.create(
+                        readings = historyUiState.readings,
+                        glucoseUnit = glucoseUnit,
+                        carbsUnit = carbsUnit,
+                        insulinApplications = historyUiState.insulinApplications,
+                        meals = historyUiState.meals,
+                        isLatestDay = historyUiState.isLatestDay,
+                        endTimestampMs = historyUiState.endTimestampMs
+                    )
+                }
 
                 if (isLandscape) {
                     HistoryLandscapeContent(

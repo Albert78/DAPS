@@ -96,7 +96,10 @@ data class RecentHistoryAndImpactDiagramData(
     val dataSignature: Any
 ) {
     companion object {
-        private const val INITIAL_SHOW_HOURS = 4.0
+        const val INITIAL_SHOW_HOURS = 4.0
+
+        const val MIN_SHOW_HOURS = 1.0
+        const val MAX_SHOW_HOURS = 26.0
 
         fun create(
             readings: List<BgReading>,
@@ -254,8 +257,8 @@ fun rememberSimpleBgHistoryChartState(
     val scrollState = rememberVicoScrollState(initialScroll = Scroll.Absolute.End)
 
     val initialZoom = remember(initialShowHours) { Zoom.x(initialShowHours * 60.0) }
-    val minZoom = remember { Zoom.x(HistoryDiagramData.MAX_SHOW_HOURS * 60.0) }
-    val maxZoom = remember { Zoom.x(HistoryDiagramData.MIN_SHOW_HOURS * 60.0) }
+    val minZoom = remember { Zoom.x(RecentHistoryAndImpactDiagramData.MAX_SHOW_HOURS * 60.0) }
+    val maxZoom = remember { Zoom.x(RecentHistoryAndImpactDiagramData.MIN_SHOW_HOURS * 60.0) }
 
     val zoomState = rememberVicoZoomState(
         initialZoom = initialZoom,
@@ -603,7 +606,7 @@ fun RecentHistoryAndImpactChartOrDefault(
     showInsulin: Boolean = true,
     showCarbs: Boolean = true
 ) {
-    val controlledState = state ?: rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
+    val controlledState = state ?: rememberSimpleBgHistoryChartState(initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS)
     val data = diagramData ?: remember { RecentHistoryAndImpactDiagramData.empty() }
     RecentHistoryAndImpactChart(
         diagramData = data,
@@ -655,7 +658,7 @@ fun RecentHistoryAndImpactChartPreview() {
     AppPreview {
         RecentHistoryAndImpactChart(
             diagramData = diagramData,
-            controlledState = rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
+            controlledState = rememberSimpleBgHistoryChartState(initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS),
             modifier = Modifier.height(300.dp)
         )
     }
@@ -667,7 +670,7 @@ fun RecentHistoryAndImpactChartDefaultPreview() {
     AppPreview {
         RecentHistoryAndImpactChartOrDefault(
             diagramData = null,
-            state = rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT),
+            state = rememberSimpleBgHistoryChartState(initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS),
             modifier = Modifier.height(300.dp)
         )
     }

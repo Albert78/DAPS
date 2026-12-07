@@ -44,7 +44,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.dh.daps.common.domain.model.alarm.ActiveAlarm
 import de.dh.daps.common.domain.model.alarm.ActiveAlarmGroup
-import de.dh.daps.ui.common.titleResId
 import de.dh.daps.common.domain.model.alarm.AlarmSeverity
 import de.dh.daps.common.domain.model.alarm.AlarmType
 import de.dh.daps.common.domain.model.data.BgReading
@@ -65,20 +64,23 @@ import de.dh.daps.core.orchestration.ActiveRecommendations
 import de.dh.daps.core.orchestration.ApsRecommendation
 import de.dh.daps.ui.R
 import de.dh.daps.ui.activities.AlarmActivity
-import de.dh.daps.ui.common.formatters.LocalCarbsUnit
-import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
-import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.composables.ExpandableInfoCard
 import de.dh.daps.ui.common.composables.NormalButton
 import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.composables.WarningBanner
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.executeRecommendationAction
+import de.dh.daps.ui.common.formatters.LocalCarbsUnit
+import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
+import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.formatDuration
 import de.dh.daps.ui.common.getBolusRecommendationText
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.theme.ExtendedTheme
+import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.controls.apscontrol.ApsControlCard
+import de.dh.daps.ui.controls.apscontrol.ApsControlUiState
+import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactChartOrDefault
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
@@ -91,9 +93,6 @@ import de.dh.daps.ui.screens.fullscreenalerts.getAlarmTypeTitle
 import de.dh.daps.ui.screens.permissions.PermissionStatus
 import de.dh.daps.ui.screens.permissions.PermissionsUiModel
 import de.dh.daps.ui.screens.permissions.PermissionsViewModel
-import de.dh.daps.ui.controls.apscontrol.ApsControlUiState
-import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
-import de.dh.daps.ui.controls.history.HistoryDiagramData
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -278,7 +277,7 @@ fun DashboardContent(
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val chartState = rememberSimpleBgHistoryChartState(initialShowHours = HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT)
+                val chartState = rememberSimpleBgHistoryChartState(initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS)
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
                 if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {

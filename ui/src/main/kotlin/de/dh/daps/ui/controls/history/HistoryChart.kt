@@ -1,6 +1,8 @@
 package de.dh.daps.ui.controls.history
 
 import android.content.res.Configuration
+import android.graphics.DashPathEffect
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -19,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -360,7 +363,7 @@ fun BgHistoryChart(
     controlledState.minX = diagramData.minX
     controlledState.maxX = diagramData.maxX
 
-    var layerBounds by remember { mutableStateOf(Rect.Zero) }
+    val layerBoundsRef = remember { object { var bounds: Rect = Rect.Zero } }
     var initialScrollToEndDone by remember(diagramData.dataSignature) { mutableStateOf(false) }
 
     LaunchedEffect(diagramData.dataSignature, showInsulin, showCarbs) {
@@ -630,6 +633,21 @@ fun BgHistoryChart(
         controlledState,
         primaryColor
     ) {
+        val primaryArgb = primaryColor.toArgb()
+        val linePaint = Paint().apply {
+            color = primaryArgb
+            strokeWidth = 3f
+            style = Paint.Style.STROKE
+            pathEffect = DashPathEffect(floatArrayOf(12f, 8f), 0f)
+            isAntiAlias = true
+        }
+        val trianglePaint = Paint().apply {
+            color = primaryArgb
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        }
+        val trianglePath = android.graphics.Path()
+
         object : Decoration {
             override fun drawOverLayers(context: CartesianDrawingContext) {
                 if (selectedTimestamp == null) return
@@ -653,28 +671,16 @@ fun BgHistoryChart(
                     context.canvas.withSave {
                         context.canvas.clipRect(bounds)
 
-                        val linePaint = android.graphics.Paint().apply {
-                            color = primaryColor.toArgb()
-                            strokeWidth = 3f
-                            style = android.graphics.Paint.Style.STROKE
-                            pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
-                            isAntiAlias = true
-                        }
                         nativeCanvas.drawLine(pixelX, bounds.top, pixelX, bounds.bottom, linePaint)
 
                         val triangleHeight = 24f
                         val triangleHalfWidth = 14f
-                        val trianglePath = android.graphics.Path().apply {
-                            moveTo(pixelX - triangleHalfWidth, bounds.top)
-                            lineTo(pixelX + triangleHalfWidth, bounds.top)
-                            lineTo(pixelX, bounds.top + triangleHeight)
-                            close()
-                        }
-                        val trianglePaint = android.graphics.Paint().apply {
-                            color = primaryColor.toArgb()
-                            style = android.graphics.Paint.Style.FILL
-                            isAntiAlias = true
-                        }
+                        trianglePath.reset()
+                        trianglePath.moveTo(pixelX - triangleHalfWidth, bounds.top)
+                        trianglePath.lineTo(pixelX + triangleHalfWidth, bounds.top)
+                        trianglePath.lineTo(pixelX, bounds.top + triangleHeight)
+                        trianglePath.close()
+
                         nativeCanvas.drawPath(trianglePath, trianglePaint)
                     }
                 }
@@ -695,9 +701,7 @@ fun BgHistoryChart(
                     if (controlledState.layerWidth != context.layerBounds.width) {
                         controlledState.layerWidth = context.layerBounds.width
                     }
-                    if (layerBounds != context.layerBounds) {
-                        layerBounds = context.layerBounds
-                    }
+                    layerBoundsRef.bounds = context.layerBounds
 
                     context.canvas.withSave {
                         context.canvas.clipRect(context.layerBounds)
@@ -790,11 +794,12 @@ fun BgHistoryChart(
                 .weight(1f)
                 .pointerInput(controlledState, diagramData, onTimestampSelected, onChartClick) {
                     detectTapGestures { offset ->
-                        if (onTimestampSelected != null && layerBounds.width > 0f) {
+                        val bounds = layerBoundsRef.bounds
+                        if (onTimestampSelected != null && bounds.width > 0f) {
                             val tapX = offset.x
-                            if (tapX >= layerBounds.left && tapX <= layerBounds.right) {
-                                val relativeX = tapX - layerBounds.left
-                                val totalWidthPx = controlledState.scrollState.maxValue + layerBounds.width
+                            if (tapX >= bounds.left && tapX <= bounds.right) {
+                                val relativeX = tapX - bounds.left
+                                val totalWidthPx = controlledState.scrollState.maxValue + bounds.width
                                 if (totalWidthPx > 0f) {
                                     val totalXRange = controlledState.maxX - controlledState.minX
                                     val tappedX = controlledState.minX + ((controlledState.scrollState.value + relativeX) / totalWidthPx) * totalXRange

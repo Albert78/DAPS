@@ -110,6 +110,14 @@ fun CoreDecisionsList(
                 )
             }
         } else {
+            val getBadgeText: (Int) -> String? = remember(insights, badgeFormatter) {
+                { index ->
+                    insights.getOrNull(index)?.let { insight ->
+                        badgeFormatter.format(Date(insight.timestamp.ms))
+                    }
+                }
+            }
+
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -122,10 +130,15 @@ fun CoreDecisionsList(
             ) {
                 items(insights, key = { it.timestamp.ms }) { insight ->
                     val isSelected = insight.timestamp.ms == selectedInsightTimestamp
+                    val onClick = remember(insight, onInsightSelected) {
+                        if (onInsightSelected != null) {
+                            { onInsightSelected(insight) }
+                        } else null
+                    }
                     InsightCard(
                         insight = insight,
                         isSelected = isSelected,
-                        onClick = { onInsightSelected?.invoke(insight) },
+                        onClick = onClick,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -137,11 +150,7 @@ fun CoreDecisionsList(
 
             FastScrollbar(
                 listState = listState,
-                getBadgeText = { index ->
-                    insights.getOrNull(index)?.let { insight ->
-                        badgeFormatter.format(Date(insight.timestamp.ms))
-                    }
-                },
+                getBadgeText = getBadgeText,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
@@ -161,23 +170,35 @@ fun InsightCard(
     val locale = LocalLocale.current.platformLocale
     val dateTimeFormat = remember(locale) { SimpleDateFormat("HH:mm:ss", locale) }
     val glucoseUnit = LocalGlucoseUnit.current
-    val unitStr = when (glucoseUnit) {
-        GlucoseUnit.MG_DL -> stringResource(CommonR.string.glucose_unit_mgdl)
-        GlucoseUnit.MMOL -> stringResource(CommonR.string.glucose_unit_mmol)
+    val unitMgDl = stringResource(CommonR.string.glucose_unit_mgdl)
+    val unitMmol = stringResource(CommonR.string.glucose_unit_mmol)
+    val unitStr = remember(glucoseUnit, unitMgDl, unitMmol) {
+        when (glucoseUnit) {
+            GlucoseUnit.MG_DL -> unitMgDl
+            GlucoseUnit.MMOL -> unitMmol
+        }
     }
     val devStr = when (glucoseUnit) {
         GlucoseUnit.MG_DL -> String.format(locale, "%+.1f", insight.deviationPerTick.mgdl)
         GlucoseUnit.MMOL -> String.format(locale, "%+.2f", insight.deviationPerTick.mmol)
     }
 
-    val cardBorder = if (isSelected) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-    } else null
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryContainerColor = MaterialTheme.colorScheme.primaryContainer
+    val defaultContainerColor = CardDefaults.cardColors().containerColor
 
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-    } else {
-        CardDefaults.cardColors().containerColor
+    val cardBorder = remember(isSelected, primaryColor) {
+        if (isSelected) {
+            BorderStroke(2.dp, primaryColor)
+        } else null
+    }
+
+    val containerColor = remember(isSelected, primaryContainerColor, defaultContainerColor) {
+        if (isSelected) {
+            primaryContainerColor.copy(alpha = 0.25f)
+        } else {
+            defaultContainerColor
+        }
     }
 
     Card(
