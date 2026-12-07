@@ -58,6 +58,7 @@ import de.dh.daps.ui.controls.history.BgOverviewChart
 import de.dh.daps.ui.controls.history.HistoryDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
 import de.dh.daps.ui.controls.history.rememberBgHistoryChartState
+import kotlin.math.abs
 
 @Composable
 fun HistoryScreen(
@@ -86,7 +87,14 @@ fun HistoryContent(
 
     var showMenu by remember { mutableStateOf(value = false) }
     var showDisplaySettingsDialog by rememberSaveable { mutableStateOf(value = false) }
-    var selectedTimestamp by remember { mutableStateOf<Timestamp?>(value = null) }
+    var selectedTimestamp by remember(historyUiState.dayOffset) { mutableStateOf<Timestamp?>(value = null) }
+
+    val handleTimestampSelected: (Timestamp) -> Unit = remember(historyUiState.coreInsights) {
+        { timestamp ->
+            val closestInsight = historyUiState.coreInsights.minByOrNull { abs(it.timestamp.ms - timestamp.ms) }
+            selectedTimestamp = closestInsight?.timestamp ?: timestamp
+        }
+    }
 
     val initialShowHours = if (isLandscape) {
         HistoryDiagramData.INITIAL_SHOW_HOURS_LANDSCAPE
@@ -181,6 +189,7 @@ fun HistoryContent(
                         diagramData = diagramData,
                         chartState = chartState,
                         selectedTimestamp = selectedTimestamp,
+                        onTimestampSelected = handleTimestampSelected,
                         onInsightSelected = { insight -> selectedTimestamp = insight.timestamp }
                     )
                 } else {
@@ -191,6 +200,7 @@ fun HistoryContent(
                         onPreviousDayClick = onPreviousDayClick,
                         onNextDayClick = onNextDayClick,
                         selectedTimestamp = selectedTimestamp,
+                        onTimestampSelected = handleTimestampSelected,
                         onInsightSelected = { insight -> selectedTimestamp = insight.timestamp }
                     )
                 }
@@ -314,6 +324,7 @@ private fun HistoryPortraitContent(
     onPreviousDayClick: () -> Unit,
     onNextDayClick: () -> Unit,
     selectedTimestamp: Timestamp?,
+    onTimestampSelected: (Timestamp) -> Unit,
     onInsightSelected: (CoreInsight) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -334,6 +345,8 @@ private fun HistoryPortraitContent(
             BgHistoryChart(
                 diagramData = diagramData,
                 controlledState = chartState,
+                selectedTimestamp = if (historyUiState.showCoreInsights) selectedTimestamp else null,
+                onTimestampSelected = if (historyUiState.showCoreInsights) onTimestampSelected else null,
                 modifier = if (historyUiState.showCoreInsights) Modifier.height(200.dp) else Modifier.weight(1.0f)
             )
 
@@ -377,6 +390,7 @@ private fun HistoryLandscapeContent(
     diagramData: HistoryDiagramData?,
     chartState: BgHistoryChartState,
     selectedTimestamp: Timestamp?,
+    onTimestampSelected: (Timestamp) -> Unit,
     onInsightSelected: (CoreInsight) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -388,6 +402,8 @@ private fun HistoryLandscapeContent(
                 BgHistoryChart(
                     diagramData = diagramData,
                     controlledState = chartState,
+                    selectedTimestamp = selectedTimestamp,
+                    onTimestampSelected = onTimestampSelected,
                     modifier = Modifier.weight(2f)
                 )
 

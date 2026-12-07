@@ -16,21 +16,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,35 +85,13 @@ fun CoreDecisionsList(
             if (targetIndex >= 0) {
                 val layoutInfo = listState.layoutInfo
                 val viewportHeight = layoutInfo.viewportSize.height
-                val scrollOffset = -(viewportHeight / 3)
+                val visibleItem = layoutInfo.visibleItemsInfo.find { it.index == targetIndex }
+                val itemHeight = visibleItem?.size ?: (viewportHeight / 4)
+                val scrollOffset = -(viewportHeight / 2 - itemHeight / 2)
                 listState.animateScrollToItemFast(
                     index = targetIndex,
                     scrollOffset = scrollOffset
                 )
-            }
-        }
-    }
-
-    val centerInsightTimestamp by remember {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
-
-            layoutInfo.visibleItemsInfo
-                .filter { itemInfo -> itemInfo.key is Long }
-                .minByOrNull { itemInfo ->
-                    val itemCenter = itemInfo.offset + (itemInfo.size / 2)
-                    abs(itemCenter - viewportCenter)
-                }
-                ?.key as? Long
-        }
-    }
-
-    LaunchedEffect(centerInsightTimestamp, listState.isScrollInProgress) {
-        if (listState.isScrollInProgress && centerInsightTimestamp != null) {
-            val insight = insights.find { it.timestamp.ms == centerInsightTimestamp }
-            if (insight != null) {
-                onInsightSelected?.invoke(insight)
             }
         }
     }

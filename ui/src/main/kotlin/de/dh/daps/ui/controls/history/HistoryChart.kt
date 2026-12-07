@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.withSave
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -347,6 +350,8 @@ fun BgHistoryChart(
     highBgColor: Color = DeepOrangeA700.copy(alpha = 0.3f),
     showInsulin: Boolean = true,
     showCarbs: Boolean = true,
+    selectedTimestamp: Timestamp? = null,
+    onTimestampSelected: ((Timestamp) -> Unit)? = null,
     onChartClick: (() -> Unit)? = null,
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
@@ -355,6 +360,7 @@ fun BgHistoryChart(
     controlledState.minX = diagramData.minX
     controlledState.maxX = diagramData.maxX
 
+    var layerBounds by remember { mutableStateOf(Rect.Zero) }
     var initialScrollToEndDone by remember(diagramData.dataSignature) { mutableStateOf(false) }
 
     LaunchedEffect(diagramData.dataSignature, showInsulin, showCarbs) {
@@ -616,7 +622,67 @@ fun BgHistoryChart(
     val lowBgBox = rememberShapeComponent(fill = Fill(lowBgColor))
     val highBgBox = rememberShapeComponent(fill = Fill(highBgColor))
 
-    val decorations = remember(lowBgThreshold, highBgThreshold, lowBgBox, highBgBox, controlledState) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    val selectionDecoration = remember(
+        selectedTimestamp,
+        diagramData.baseTimestamp,
+        controlledState,
+        primaryColor
+    ) {
+        object : Decoration {
+            override fun drawOverLayers(context: CartesianDrawingContext) {
+                if (selectedTimestamp == null) return
+                val bounds = context.layerBounds
+                val width = bounds.width
+                if (width <= 0f) return
+
+                val totalXRange = controlledState.maxX - controlledState.minX
+                if (totalXRange <= 0.0) return
+
+                val selectedX = (selectedTimestamp.ms - diagramData.baseTimestamp).toDouble() / MS_PER_MINUTE
+                val scrollValue = controlledState.scrollState.value
+                val totalWidthPx = controlledState.scrollState.maxValue + width
+                if (totalWidthPx <= 0f) return
+
+                val pixelX = bounds.left + ((selectedX - controlledState.minX) / totalXRange * totalWidthPx).toFloat() - scrollValue
+
+                if (pixelX >= bounds.left && pixelX <= bounds.right) {
+                    val nativeCanvas = context.canvas.nativeCanvas
+
+                    context.canvas.withSave {
+                        context.canvas.clipRect(bounds)
+
+                        val linePaint = android.graphics.Paint().apply {
+                            color = primaryColor.toArgb()
+                            strokeWidth = 3f
+                            style = android.graphics.Paint.Style.STROKE
+                            pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
+                            isAntiAlias = true
+                        }
+                        nativeCanvas.drawLine(pixelX, bounds.top, pixelX, bounds.bottom, linePaint)
+
+                        val triangleHeight = 24f
+                        val triangleHalfWidth = 14f
+                        val trianglePath = android.graphics.Path().apply {
+                            moveTo(pixelX - triangleHalfWidth, bounds.top)
+                            lineTo(pixelX + triangleHalfWidth, bounds.top)
+                            lineTo(pixelX, bounds.top + triangleHeight)
+                            close()
+                        }
+                        val trianglePaint = android.graphics.Paint().apply {
+                            color = primaryColor.toArgb()
+                            style = android.graphics.Paint.Style.FILL
+                            isAntiAlias = true
+                        }
+                        nativeCanvas.drawPath(trianglePath, trianglePaint)
+                    }
+                }
+            }
+        }
+    }
+
+    val decorations = remember(lowBgThreshold, highBgThreshold, lowBgBox, highBgBox, controlledState, selectionDecoration) {
         listOf(
             // Low BG range
             HorizontalBox(y = { 0.0..lowBgThreshold }, box = lowBgBox),
@@ -628,6 +694,9 @@ fun BgHistoryChart(
                     // Side effect: Report drawing width to the state
                     if (controlledState.layerWidth != context.layerBounds.width) {
                         controlledState.layerWidth = context.layerBounds.width
+                    }
+                    if (layerBounds != context.layerBounds) {
+                        layerBounds = context.layerBounds
                     }
 
                     context.canvas.withSave {
@@ -643,7 +712,7 @@ fun BgHistoryChart(
                     }
                 }
             }
-        }
+        } + listOf(selectionDecoration)
     }
 
     val ieLabel = stringResource(R.string.history_impact_ie_label)
@@ -719,12 +788,24 @@ fun BgHistoryChart(
             zoomState = controlledState.zoomState,
             modifier = Modifier
                 .weight(1f)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = onChartClick != null,
-                    onClick = { onChartClick?.invoke() }
-                ),
+                .pointerInput(controlledState, diagramData, onTimestampSelected, onChartClick) {
+                    detectTapGestures { offset ->
+                        if (onTimestampSelected != null && layerBounds.width > 0f) {
+                            val tapX = offset.x
+                            if (tapX >= layerBounds.left && tapX <= layerBounds.right) {
+                                val relativeX = tapX - layerBounds.left
+                                val totalWidthPx = controlledState.scrollState.maxValue + layerBounds.width
+                                if (totalWidthPx > 0f) {
+                                    val totalXRange = controlledState.maxX - controlledState.minX
+                                    val tappedX = controlledState.minX + ((controlledState.scrollState.value + relativeX) / totalWidthPx) * totalXRange
+                                    val tappedTimestampMs = (diagramData.baseTimestamp + tappedX * MS_PER_MINUTE).toLong()
+                                    onTimestampSelected(Timestamp(tappedTimestampMs))
+                                }
+                            }
+                        }
+                        onChartClick?.invoke()
+                    }
+                },
         )
     }
 }
