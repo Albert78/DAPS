@@ -80,11 +80,11 @@ import de.dh.daps.ui.screens.alertprofiles.AlertProfilesScreen
 import de.dh.daps.ui.screens.alertprofiles.AlertProfilesViewModel
 import de.dh.daps.ui.screens.appdata.AppDataScreen
 import de.dh.daps.ui.screens.appdata.AppDataViewModel
+import de.dh.daps.ui.screens.coredecisions.CoreDecisionsScreen
+import de.dh.daps.ui.screens.coredecisions.CoreDecisionsViewModel
 import de.dh.daps.ui.screens.dashboard.DashboardScreen
 import de.dh.daps.ui.screens.dashboard.DashboardViewModel
 import de.dh.daps.ui.screens.dashboard.RecentHistoryViewModel
-import de.dh.daps.ui.screens.coredecisions.CoreDecisionsScreen
-import de.dh.daps.ui.screens.coredecisions.CoreDecisionsViewModel
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupScreen
 import de.dh.daps.ui.screens.driversetup.GlucoseSourceSetupViewModel
 import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
@@ -96,6 +96,7 @@ import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
 import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailScreen
 import de.dh.daps.ui.screens.foodlibrary.FoodPhotosDetailViewModel
 import de.dh.daps.ui.screens.history.HistoryScreen
+import de.dh.daps.ui.screens.history.HistoryViewModel
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorScreen
@@ -273,8 +274,8 @@ class MainFeatureNavGraph(
             }
 
             is HistoryRoute -> NavEntry(key) {
-                val historyVM: de.dh.daps.ui.screens.history.HistoryViewModel =
-                    viewModel(factory = de.dh.daps.ui.screens.history.HistoryViewModel.Companion.Factory(registry))
+                val historyVM: HistoryViewModel =
+                    viewModel(factory = HistoryViewModel.Companion.Factory(registry))
 
                 HistoryScreen(
                     historyViewModel = historyVM

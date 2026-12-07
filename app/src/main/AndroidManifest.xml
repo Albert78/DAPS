@@ -50,7 +50,6 @@
 
         <activity
             android:name=".ui.activities.MainActivity"
-            android:screenOrientation="portrait"
             android:exported="true"
             android:launchMode="singleInstance"
             android:windowSoftInputMode="adjustResize">
