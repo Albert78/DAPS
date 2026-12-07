@@ -17,6 +17,12 @@ interface SystemMetricsDao {
     @Query("SELECT * FROM core_insights ORDER BY timestamp DESC")
     fun observeAll(): Flow<List<CoreInsightEntity>>
 
+    @Query("SELECT * FROM core_insights WHERE timestamp >= :from AND timestamp <= :to ORDER BY timestamp ASC")
+    fun observeInsightsRange(from: Long, to: Long): Flow<List<CoreInsightEntity>>
+
+    @Query("SELECT * FROM core_insights WHERE timestamp >= :since ORDER BY timestamp ASC")
+    fun observeInsightsSince(since: Long): Flow<List<CoreInsightEntity>>
+
     @Query("SELECT * FROM core_insights ORDER BY timestamp ASC")
     suspend fun getAllCoreInsights(): List<CoreInsightEntity>
 

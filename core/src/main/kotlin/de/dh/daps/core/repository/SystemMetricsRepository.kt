@@ -29,6 +29,18 @@ class SystemMetricsRepository(private val appDatabase: AppDatabase) {
         }
     }
 
+    fun observeInsightsRange(from: Timestamp, to: Timestamp): Flow<List<CoreInsight>> {
+        return dao.observeInsightsRange(from.ms, to.ms).map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
+    fun observeInsightsSince(since: Timestamp): Flow<List<CoreInsight>> {
+        return dao.observeInsightsSince(since.ms).map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
     suspend fun pruneOldInsights(olderThan: Timestamp) {
         dao.pruneOlderThan(olderThan.ms)
         dao.pruneWakeupMetricsOlderThan(olderThan.ms)

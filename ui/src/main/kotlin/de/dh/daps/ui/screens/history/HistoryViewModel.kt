@@ -108,7 +108,11 @@ class HistoryViewModel(
                 treatmentRepository.observeMealsRange(startTimestamp, endTimestamp).distinctUntilChanged()
             }
 
-            val insightsFlow = systemMetricsRepository.observeInsights().distinctUntilChanged()
+            val insightsFlow = if (dayOffset == 0) {
+                systemMetricsRepository.observeInsightsSince(startTimestamp).distinctUntilChanged()
+            } else {
+                systemMetricsRepository.observeInsightsRange(startTimestamp, endTimestamp).distinctUntilChanged()
+            }
 
             combine(
                 bgFlow,
