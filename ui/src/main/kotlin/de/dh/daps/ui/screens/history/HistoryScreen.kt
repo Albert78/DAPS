@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
@@ -47,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dh.daps.common.R as CommonR
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.ui.R
@@ -66,11 +68,13 @@ import kotlin.math.abs
 @Composable
 fun HistoryScreen(
     historyViewModel: HistoryViewModel,
+    onNavigateUp: () -> Unit = {},
 ) {
     val historyUiState by historyViewModel.historyUiState.collectAsState()
 
     HistoryContent(
         historyUiState = historyUiState,
+        onNavigateUp = onNavigateUp,
         onPreviousDayClick = { historyViewModel.navigatePreviousDay() },
         onNextDayClick = { historyViewModel.navigateNextDay() },
         onShowCoreInsightsChanged = historyViewModel::setShowCoreInsights
@@ -86,6 +90,7 @@ private val TimestampSaver = Saver<Timestamp?, Long>(
 @Composable
 fun HistoryContent(
     historyUiState: HistoryUiState,
+    onNavigateUp: () -> Unit = {},
     onPreviousDayClick: () -> Unit = {},
     onNextDayClick: () -> Unit = {},
     onShowCoreInsightsChanged: (Boolean) -> Unit = {}
@@ -144,6 +149,14 @@ fun HistoryContent(
                         }
                     } else {
                         screenTitle(stringResource(id = R.string.history_screen_title))()
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
+                        )
                     }
                 },
                 actions = {

@@ -279,7 +279,8 @@ class MainFeatureNavGraph(
                     viewModel(factory = HistoryViewModel.Companion.Factory(registry))
 
                 HistoryScreen(
-                    historyViewModel = historyVM
+                    historyViewModel = historyVM,
+                    onNavigateUp = { navViewModel.pop() }
                 )
             }
 
