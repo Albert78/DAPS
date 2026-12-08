@@ -1,6 +1,13 @@
 package de.dh.daps.ui.screens.foodlibrary
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,8 +32,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.BrokenImage
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,16 +64,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.ui.common.util.loadOrientedBitmap
+import java.io.File
 import de.dh.daps.common.R as CommonR
 
 @Composable
@@ -70,6 +85,19 @@ fun FoodPhotosDetailScreen(
     onNavigateUp: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+
+    val cropLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            pendingCropUri?.let { uri ->
+                viewModel.onPhotoCropped(uri)
+            }
+        }
+        pendingCropUri = null
+    }
 
     FoodPhotosDetailScreenContent(
         title = uiState.title,
@@ -83,6 +111,40 @@ fun FoodPhotosDetailScreen(
         onPreviousPhoto = viewModel::onPreviousPhoto,
         onMoveLeft = viewModel::onMovePhotoLeft,
         onMoveRight = viewModel::onMovePhotoRight,
+        onExportPhoto = {
+            val success = viewModel.exportCurrentPhotoToGallery()
+            val msgRes = if (success) R.string.food_photo_export_success else R.string.food_photo_export_failed
+            Toast.makeText(context, context.getString(msgRes), Toast.LENGTH_SHORT).show()
+        },
+        onCropPhoto = {
+            val currentPath = uiState.imagePaths.getOrNull(uiState.currentIndex) ?: return@FoodPhotosDetailScreenContent
+            val sourceFile = File(currentPath)
+            if (!sourceFile.exists()) return@FoodPhotosDetailScreenContent
+
+            val tempPair = viewModel.createTempCropPhotoUri() ?: return@FoodPhotosDetailScreenContent
+            val targetUri = tempPair.first
+            pendingCropUri = targetUri
+
+            val sourceUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                sourceFile
+            )
+
+            val intent = Intent("com.android.camera.action.CROP").apply {
+                setDataAndType(sourceUri, "image/*")
+                putExtra("crop", "true")
+                putExtra("output", targetUri)
+                putExtra("return-data", false)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+
+            try {
+                cropLauncher.launch(intent)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, context.getString(R.string.food_photo_crop_not_supported), Toast.LENGTH_SHORT).show()
+            }
+        },
         onDeletePhoto = { viewModel.onDeletePhoto(onAllPhotosDeleted = onNavigateUp) }
     )
 }
@@ -112,6 +174,8 @@ fun FoodPhotosDetailScreen(
         onPreviousPhoto = { if (currentIndex > 0) currentIndex-- },
         onMoveLeft = {},
         onMoveRight = {},
+        onExportPhoto = {},
+        onCropPhoto = {},
         onDeletePhoto = {}
     )
 }
@@ -130,9 +194,13 @@ private fun FoodPhotosDetailScreenContent(
     onPreviousPhoto: () -> Unit,
     onMoveLeft: () -> Unit,
     onMoveRight: () -> Unit,
+    onExportPhoto: () -> Unit,
+    onCropPhoto: () -> Unit,
     onDeletePhoto: () -> Unit
 ) {
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -174,33 +242,88 @@ private fun FoodPhotosDetailScreenContent(
                     }
                 },
                 actions = {
-                    if (isEditable && imagePaths.isNotEmpty()) {
-                        IconButton(
-                            onClick = onMoveLeft,
-                            enabled = currentIndex > 0
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
-                                contentDescription = stringResource(id = R.string.cd_food_photo_move_left)
-                            )
+                    if (imagePaths.isNotEmpty()) {
+                        if (isEditable) {
+                            IconButton(
+                                onClick = onMoveLeft,
+                                enabled = currentIndex > 0
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                    contentDescription = stringResource(id = R.string.cd_food_photo_move_left)
+                                )
+                            }
+                            IconButton(
+                                onClick = onMoveRight,
+                                enabled = currentIndex < imagePaths.size - 1
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                    contentDescription = stringResource(id = R.string.cd_food_photo_move_right)
+                                )
+                            }
                         }
-                        IconButton(
-                            onClick = onMoveRight,
-                            enabled = currentIndex < imagePaths.size - 1
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.NavigateNext,
-                                contentDescription = stringResource(id = R.string.cd_food_photo_move_right)
-                            )
-                        }
-                        IconButton(
-                            onClick = { showDeleteConfirmation = true }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(id = CommonR.string.action_delete),
-                                tint = MaterialTheme.colorScheme.error
-                            )
+
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(id = CommonR.string.cd_more_options)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(id = R.string.food_photo_action_export_gallery)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onExportPhoto()
+                                    }
+                                )
+                                if (isEditable) {
+                                    DropdownMenuItem(
+                                        text = { Text(text = stringResource(id = R.string.food_photo_action_crop)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Crop,
+                                                contentDescription = null
+                                            )
+                                        },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onCropPhoto()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(id = CommonR.string.action_delete),
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        },
+                                        onClick = {
+                                            menuExpanded = false
+                                            showDeleteConfirmation = true
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 },

@@ -83,6 +83,10 @@ class FoodRepository(
         return foodImageManager.createTempCameraPhotoUri()
     }
 
+    fun exportToGallery(imagePath: String?): Boolean {
+        return foodImageManager.exportToGallery(imagePath)
+    }
+
     fun deleteImage(imagePath: String?) {
         foodImageManager.deleteImage(imagePath)
     }

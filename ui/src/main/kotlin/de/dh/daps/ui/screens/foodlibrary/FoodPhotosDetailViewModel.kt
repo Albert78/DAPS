@@ -159,6 +159,42 @@ class FoodPhotosDetailViewModel(
         }
     }
 
+    fun exportCurrentPhotoToGallery(): Boolean {
+        val currentState = _uiState.value
+        val paths = currentState.imagePaths
+        val currentIdx = currentState.currentIndex
+        if (currentIdx in paths.indices) {
+            val currentPath = paths[currentIdx]
+            return foodRepository.exportToGallery(currentPath)
+        }
+        return false
+    }
+
+    fun createTempCropPhotoUri(): Pair<android.net.Uri, String>? {
+        return foodRepository.createTempCameraPhotoUri()
+    }
+
+    fun onPhotoCropped(croppedUri: android.net.Uri) {
+        val currentState = _uiState.value
+        if (!currentState.isEditable) return
+        val item = currentState.foodItem ?: return
+        val currentIdx = currentState.currentIndex
+        val paths = currentState.imagePaths.toMutableList()
+
+        if (currentIdx in paths.indices) {
+            val oldPath = paths[currentIdx]
+            viewModelScope.launch {
+                val newSavedPath = foodRepository.saveImage(croppedUri)
+                if (newSavedPath != null) {
+                    paths[currentIdx] = newSavedPath
+                    foodRepository.deleteImage(oldPath)
+                    val updatedItem = item.copy(imagePaths = paths)
+                    foodRepository.saveFoodItem(updatedItem)
+                }
+            }
+        }
+    }
+
     companion object {
         class Factory(
             private val registry: SystemRegistry,
