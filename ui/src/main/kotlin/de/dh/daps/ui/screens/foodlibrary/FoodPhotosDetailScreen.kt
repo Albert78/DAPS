@@ -2,9 +2,15 @@ package de.dh.daps.ui.screens.foodlibrary
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,7 +83,57 @@ import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.ui.common.util.loadOrientedBitmap
 import java.io.File
+import java.io.FileOutputStream
 import de.dh.daps.common.R as CommonR
+
+private fun processCropResult(
+    context: Context,
+    targetPath: String,
+    resultIntent: Intent?
+): Boolean {
+    val targetFile = File(targetPath)
+    if (targetFile.exists() && targetFile.length() > 0L) {
+        return true
+    }
+
+    val resultUri = resultIntent?.data
+    if (resultUri != null) {
+        try {
+            context.contentResolver.openInputStream(resultUri)?.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            if (targetFile.exists() && targetFile.length() > 0L) {
+                return true
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        resultIntent?.extras?.getParcelable("data", Bitmap::class.java)
+    } else {
+        @Suppress("DEPRECATION")
+        resultIntent?.extras?.getParcelable("data") as? Bitmap
+    } ?: (resultIntent?.extras?.get("data") as? Bitmap)
+
+    if (bitmap != null) {
+        try {
+            FileOutputStream(targetFile).use { output ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
+            }
+            if (targetFile.exists() && targetFile.length() > 0L) {
+                return true
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    return false
+}
 
 @Composable
 fun FoodPhotosDetailScreen(
@@ -87,16 +143,28 @@ fun FoodPhotosDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCropPath by remember { mutableStateOf<String?>(null) }
 
     val cropLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            pendingCropUri?.let { uri ->
-                viewModel.onPhotoCropped(uri)
+        val path = pendingCropPath
+        if (result.resultCode == Activity.RESULT_OK && path != null) {
+            val success = processCropResult(context, path, result.data)
+            if (success) {
+                viewModel.onPhotoCropped(path)
+            } else {
+                val file = File(path)
+                if (file.exists()) file.delete()
+            }
+        } else if (path != null) {
+            val file = File(path)
+            if (file.exists() && file.length() == 0L) {
+                file.delete()
             }
         }
         pendingCropUri = null
+        pendingCropPath = null
     }
 
     FoodPhotosDetailScreenContent(
@@ -123,7 +191,9 @@ fun FoodPhotosDetailScreen(
 
             val tempPair = viewModel.createTempCropPhotoUri() ?: return@FoodPhotosDetailScreenContent
             val targetUri = tempPair.first
+            val targetPath = tempPair.second
             pendingCropUri = targetUri
+            pendingCropPath = targetPath
 
             val sourceUri = FileProvider.getUriForFile(
                 context,
@@ -134,9 +204,19 @@ fun FoodPhotosDetailScreen(
             val intent = Intent("com.android.camera.action.CROP").apply {
                 setDataAndType(sourceUri, "image/*")
                 putExtra("crop", "true")
+                putExtra(MediaStore.EXTRA_OUTPUT, targetUri)
                 putExtra("output", targetUri)
+                putExtra("outputFormat", Bitmap.CompressFormat.JPEG.name)
                 putExtra("return-data", false)
+                clipData = ClipData.newRawUri("crop_output", targetUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+
+            val resInfoList = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            for (resolveInfo in resInfoList) {
+                val packageName = resolveInfo.activityInfo.packageName
+                context.grantUriPermission(packageName, targetUri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.grantUriPermission(packageName, sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
             try {

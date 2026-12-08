@@ -174,7 +174,7 @@ class FoodPhotosDetailViewModel(
         return foodRepository.createTempCameraPhotoUri()
     }
 
-    fun onPhotoCropped(croppedUri: android.net.Uri) {
+    fun onPhotoCropped(croppedPath: String) {
         val currentState = _uiState.value
         if (!currentState.isEditable) return
         val item = currentState.foodItem ?: return
@@ -182,15 +182,17 @@ class FoodPhotosDetailViewModel(
         val paths = currentState.imagePaths.toMutableList()
 
         if (currentIdx in paths.indices) {
+            val croppedFile = java.io.File(croppedPath)
+            if (!croppedFile.exists() || croppedFile.length() == 0L) return
+
             val oldPath = paths[currentIdx]
+            paths[currentIdx] = croppedPath
+
             viewModelScope.launch {
-                val newSavedPath = foodRepository.saveImage(croppedUri)
-                if (newSavedPath != null) {
-                    paths[currentIdx] = newSavedPath
-                    foodRepository.deleteImage(oldPath)
-                    val updatedItem = item.copy(imagePaths = paths)
-                    foodRepository.saveFoodItem(updatedItem)
-                }
+                foodRepository.deleteImage(oldPath)
+                val updatedItem = item.copy(imagePaths = paths)
+                foodRepository.saveFoodItem(updatedItem)
+                _uiState.update { it.copy(imagePaths = paths) }
             }
         }
     }
