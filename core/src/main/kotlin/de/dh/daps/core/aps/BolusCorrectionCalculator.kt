@@ -296,34 +296,65 @@ object BolusCalculationMath {
         // IMI < 0 means a negative wait time (delay) -> Bolus after meal.
         val defaultTimeFromMeal = if (imi.value >= 0) Minutes((-imi.value).toShort()) else Minutes(abs(imi.value.toInt()).toShort())
 
-        if (mealType == null) {
+        if (mealType == null || mealType.components.isEmpty()) {
             return listOf(
                 PlannedInsulin(amount = manualBolus, timeFromMeal = defaultTimeFromMeal)
             )
         }
 
-        val roundedAmounts = calculateComponentAmounts(manualBolus.iu, netCorrection.iu, mealType)
+        val firstPeakDelivery = mealType.components.first().peakMinutes - insulinType.peak
 
-        return mealType.components.mapIndexed { index, component ->
-            val amount = InsulinAmount(roundedAmounts[index])
-            val peakDelivery = component.peakMinutes - insulinType.peak
+        // If there is a positive BG correction AND the primary component is delayed (peakDelivery >= 0),
+        // we separate the correction into an immediate/pre-meal bolus at defaultTimeFromMeal.
+        // This ensures high BG is corrected immediately, while slow meal components (e.g. nuts) remain delayed.
+        val (correctionPart, mealBolusToDistribute, effectiveNetCorrection) = if (netCorrection > InsulinAmount.ZERO && firstPeakDelivery >= Minutes.ZERO) {
+            val corrAmount = kotlin.math.min(netCorrection.iu, manualBolus.iu)
+            val corr = InsulinAmount(round(corrAmount * 100.0) / 100.0)
+            val remainingMeal = manualBolus - corr
+            Triple(corr, remainingMeal, InsulinAmount.ZERO)
+        } else {
+            Triple(InsulinAmount.ZERO, manualBolus, netCorrection)
+        }
 
-            val finalDefaultTime = if (index == 0) {
-                if (defaultTimeFromMeal > Minutes.ZERO) {
-                    defaultTimeFromMeal
-                } else {
-                    min(defaultTimeFromMeal, peakDelivery)
-                }
-            } else {
-                defaultTimeFromMeal + peakDelivery
-            }
+        val resultPlan = mutableListOf<PlannedInsulin>()
 
-            PlannedInsulin(
-                amount = amount,
-                timeFromMeal = finalDefaultTime,
-                partWeight = if (mealType.components.size > 1) component.weight else null
+        if (correctionPart > InsulinAmount.ZERO) {
+            resultPlan.add(
+                PlannedInsulin(
+                    amount = correctionPart,
+                    timeFromMeal = defaultTimeFromMeal
+                )
             )
-        }.filter { it.amount > InsulinAmount.ZERO }
+        }
+
+        if (mealBolusToDistribute > InsulinAmount.ZERO) {
+            val roundedAmounts = calculateComponentAmounts(mealBolusToDistribute.iu, effectiveNetCorrection.iu, mealType)
+
+            val mealComponentsPlan = mealType.components.mapIndexed { index, component ->
+                val amount = InsulinAmount(roundedAmounts[index])
+                val peakDelivery = component.peakMinutes - insulinType.peak
+
+                val finalDefaultTime = if (index == 0 && peakDelivery < Minutes.ZERO) {
+                    if (defaultTimeFromMeal > Minutes.ZERO) {
+                        defaultTimeFromMeal
+                    } else {
+                        min(defaultTimeFromMeal, peakDelivery)
+                    }
+                } else {
+                    defaultTimeFromMeal + peakDelivery
+                }
+
+                PlannedInsulin(
+                    amount = amount,
+                    timeFromMeal = finalDefaultTime,
+                    partWeight = if (mealType.components.size > 1) component.weight else null
+                )
+            }.filter { it.amount > InsulinAmount.ZERO }
+
+            resultPlan.addAll(mealComponentsPlan)
+        }
+
+        return resultPlan
     }
 
     private fun calculateComponentAmounts(totalAmount: Double, correction: Double, mealType: MealType): DoubleArray {

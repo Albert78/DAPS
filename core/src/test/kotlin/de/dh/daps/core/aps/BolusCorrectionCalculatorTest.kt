@@ -151,4 +151,107 @@ class BolusCorrectionCalculatorTest {
         assertEquals(15.0, context.rescueCarbsGrams, 0.001)
         assertEquals(1.5, context.recommendedBolusAmount?.iu!!, 0.001)
     }
+
+    @Test
+    fun testDistributeInsulinPlanSlowMealNutsWithoutCorrection() {
+        val nutsMealType = de.dh.daps.common.domain.model.therapy.MealType(
+            id = "nuts",
+            name = "Nüsse",
+            components = listOf(
+                de.dh.daps.common.domain.model.therapy.CarbCurveComponentData(weight = 100, peakMinutes = Minutes(180))
+            ),
+            cat = Minutes.ofHours(6),
+            favoriteSortOrder = 0
+        )
+        val insulinType = de.dh.daps.common.domain.model.therapy.InsulinType(
+            id = "rapid",
+            name = "Rapid",
+            activeSubstance = "Lispro",
+            dia = Minutes.ofHours(5),
+            peak = Minutes(55)
+        )
+
+        val plan = BolusCalculationMath.distributeInsulinPlan(
+            manualBolus = InsulinAmount(2.0),
+            insulinType = insulinType,
+            netCorrection = InsulinAmount.ZERO,
+            mealType = nutsMealType,
+            imi = Minutes(0)
+        )
+
+        assertEquals(1, plan.size)
+        assertEquals(2.0, plan[0].amount.iu, 0.001)
+        // peakDelivery = 180 - 55 = +125 min
+        assertEquals(125, plan[0].timeFromMeal.value.toInt())
+    }
+
+    @Test
+    fun testDistributeInsulinPlanSlowMealNutsWithHighBgCorrection() {
+        val nutsMealType = de.dh.daps.common.domain.model.therapy.MealType(
+            id = "nuts",
+            name = "Nüsse",
+            components = listOf(
+                de.dh.daps.common.domain.model.therapy.CarbCurveComponentData(weight = 100, peakMinutes = Minutes(180))
+            ),
+            cat = Minutes.ofHours(6),
+            favoriteSortOrder = 0
+        )
+        val insulinType = de.dh.daps.common.domain.model.therapy.InsulinType(
+            id = "rapid",
+            name = "Rapid",
+            activeSubstance = "Lispro",
+            dia = Minutes.ofHours(5),
+            peak = Minutes(55)
+        )
+
+        val plan = BolusCalculationMath.distributeInsulinPlan(
+            manualBolus = InsulinAmount(2.5),
+            insulinType = insulinType,
+            netCorrection = InsulinAmount(1.5),
+            mealType = nutsMealType,
+            imi = Minutes(20) // imi = 20 -> defaultTimeFromMeal = -20 min
+        )
+
+        assertEquals(2, plan.size)
+        // Immediate correction part (1.5 U at -20 min)
+        assertEquals(1.5, plan[0].amount.iu, 0.001)
+        assertEquals(-20, plan[0].timeFromMeal.value.toInt())
+
+        // Delayed meal part for nuts (1.0 U at -20 + 125 = +105 min)
+        assertEquals(1.0, plan[1].amount.iu, 0.001)
+        assertEquals(105, plan[1].timeFromMeal.value.toInt())
+    }
+
+    @Test
+    fun testDistributeInsulinPlanFastMeal() {
+        val fastMealType = de.dh.daps.common.domain.model.therapy.MealType(
+            id = "fast",
+            name = "Fast",
+            components = listOf(
+                de.dh.daps.common.domain.model.therapy.CarbCurveComponentData(weight = 100, peakMinutes = Minutes(30))
+            ),
+            cat = Minutes(90),
+            favoriteSortOrder = 0
+        )
+        val insulinType = de.dh.daps.common.domain.model.therapy.InsulinType(
+            id = "rapid",
+            name = "Rapid",
+            activeSubstance = "Lispro",
+            dia = Minutes.ofHours(5),
+            peak = Minutes(55)
+        )
+
+        val plan = BolusCalculationMath.distributeInsulinPlan(
+            manualBolus = InsulinAmount(3.0),
+            insulinType = insulinType,
+            netCorrection = InsulinAmount.ZERO,
+            mealType = fastMealType,
+            imi = Minutes(0)
+        )
+
+        assertEquals(1, plan.size)
+        assertEquals(3.0, plan[0].amount.iu, 0.001)
+        // peakDelivery = 30 - 55 = -25 min
+        assertEquals(-25, plan[0].timeFromMeal.value.toInt())
+    }
 }
