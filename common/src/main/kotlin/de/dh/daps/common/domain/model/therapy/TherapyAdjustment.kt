@@ -12,4 +12,14 @@ data class TherapyAdjustment(
     val targetBgMgDl: Short? = null,
     val lowThresholdMgDl: Short? = null,
     val alertProfileOverrideId: Long? = null
-)
+) {
+    companion object {
+        val COMPARATOR_BY_EFFECT: Comparator<TherapyAdjustment> = compareBy(
+            { it.percentage },
+            { it.targetBgMgDl },
+            { it.lowThresholdMgDl },
+            { it.name },
+            { it.alertProfileOverrideId }
+        )
+    }
+}

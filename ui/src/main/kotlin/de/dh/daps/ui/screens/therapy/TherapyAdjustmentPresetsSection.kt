@@ -42,6 +42,10 @@ fun TherapyAdjustmentPresetsSection(
 ) {
     if (presets.isEmpty()) return
 
+    val sortedPresets = remember(presets) {
+        presets.sortedWith(TherapyAdjustment.COMPARATOR_BY_EFFECT)
+    }
+
     val displayStrategyInsulin = remember {
         ConfigurableDisplayStrategy(
             positiveColor = SoftRed,
@@ -78,7 +82,7 @@ fun TherapyAdjustmentPresetsSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            presets.forEach { preset ->
+            sortedPresets.forEach { preset ->
                 val isNeutral = preset.percentage == 0 &&
                         preset.targetBgMgDl == null &&
                         preset.lowThresholdMgDl == null &&

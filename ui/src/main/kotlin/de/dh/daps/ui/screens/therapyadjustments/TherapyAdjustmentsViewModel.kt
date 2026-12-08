@@ -23,7 +23,12 @@ class TherapyAdjustmentsViewModel(
     private val therapyManager = registry.therapyManager
 
     val uiState: StateFlow<TherapyAdjustmentsUiState> = therapyManager.allTherapyAdjustments
-        .map { TherapyAdjustmentsUiState(adjustments = it, isLoading = false) }
+        .map { adjustments ->
+            TherapyAdjustmentsUiState(
+                adjustments = adjustments.sortedWith(TherapyAdjustment.COMPARATOR_BY_EFFECT),
+                isLoading = false
+            )
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
