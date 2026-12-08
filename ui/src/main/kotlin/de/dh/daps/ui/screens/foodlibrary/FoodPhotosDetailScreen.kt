@@ -1,20 +1,10 @@
 package de.dh.daps.ui.screens.foodlibrary
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +16,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -37,7 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.BrokenImage
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -67,73 +62,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.util.OrientedImage
+import de.dh.daps.ui.common.util.loadOrientedAndroidBitmap
 import de.dh.daps.ui.common.util.loadOrientedBitmap
 import java.io.File
 import java.io.FileOutputStream
 import de.dh.daps.common.R as CommonR
-
-private fun processCropResult(
-    context: Context,
-    targetPath: String,
-    resultIntent: Intent?
-): Boolean {
-    val targetFile = File(targetPath)
-    if (targetFile.exists() && targetFile.length() > 0L) {
-        return true
-    }
-
-    val resultUri = resultIntent?.data
-    if (resultUri != null) {
-        try {
-            context.contentResolver.openInputStream(resultUri)?.use { input ->
-                FileOutputStream(targetFile).use { output ->
-                    input.copyTo(output)
-                }
-            }
-            if (targetFile.exists() && targetFile.length() > 0L) {
-                return true
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        resultIntent?.extras?.getParcelable("data", Bitmap::class.java)
-    } else {
-        @Suppress("DEPRECATION")
-        resultIntent?.extras?.getParcelable("data") as? Bitmap
-    } ?: (resultIntent?.extras?.get("data") as? Bitmap)
-
-    if (bitmap != null) {
-        try {
-            FileOutputStream(targetFile).use { output ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
-            }
-            if (targetFile.exists() && targetFile.length() > 0L) {
-                return true
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    return false
-}
 
 @Composable
 fun FoodPhotosDetailScreen(
@@ -142,30 +96,33 @@ fun FoodPhotosDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
-    var pendingCropPath by remember { mutableStateOf<String?>(null) }
+    var showCropDialog by remember { mutableStateOf(false) }
 
-    val cropLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val path = pendingCropPath
-        if (result.resultCode == Activity.RESULT_OK && path != null) {
-            val success = processCropResult(context, path, result.data)
-            if (success) {
-                viewModel.onPhotoCropped(path)
-            } else {
-                val file = File(path)
-                if (file.exists()) file.delete()
+    val currentPath = uiState.imagePaths.getOrNull(uiState.currentIndex)
+
+    if (showCropDialog && !currentPath.isNullOrEmpty()) {
+        FoodPhotoCropDialog(
+            imagePath = currentPath,
+            onDismissRequest = { showCropDialog = false },
+            onCropSaved = { croppedBitmap ->
+                val tempPair = viewModel.createTempCropPhotoUri()
+                if (tempPair != null) {
+                    val targetFile = File(tempPair.second)
+                    try {
+                        FileOutputStream(targetFile).use { out ->
+                            croppedBitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                        }
+                        viewModel.onPhotoCropped(targetFile.absolutePath)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+                showCropDialog = false
             }
-        } else if (path != null) {
-            val file = File(path)
-            if (file.exists() && file.length() == 0L) {
-                file.delete()
-            }
-        }
-        pendingCropUri = null
-        pendingCropPath = null
+        )
     }
+    val successMessage = stringResource(R.string.food_photo_export_success)
+    val failureMessage = stringResource(R.string.food_photo_export_failed)
 
     FoodPhotosDetailScreenContent(
         title = uiState.title,
@@ -181,53 +138,10 @@ fun FoodPhotosDetailScreen(
         onMoveRight = viewModel::onMovePhotoRight,
         onExportPhoto = {
             val success = viewModel.exportCurrentPhotoToGallery()
-            val msgRes = if (success) R.string.food_photo_export_success else R.string.food_photo_export_failed
-            Toast.makeText(context, context.getString(msgRes), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (success) successMessage else failureMessage, Toast.LENGTH_SHORT).show()
         },
         onCropPhoto = {
-            val currentPath = uiState.imagePaths.getOrNull(uiState.currentIndex) ?: return@FoodPhotosDetailScreenContent
-            val sourceFile = File(currentPath)
-            if (!sourceFile.exists()) return@FoodPhotosDetailScreenContent
-
-            val tempPair = viewModel.createTempCropPhotoUri() ?: return@FoodPhotosDetailScreenContent
-            val targetUri = tempPair.first
-            val targetPath = tempPair.second
-            pendingCropUri = targetUri
-            pendingCropPath = targetPath
-
-            val sourceUri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                sourceFile
-            )
-
-            val clipData = ClipData.newUri(context.contentResolver, "src", sourceUri).apply {
-                addItem(ClipData.Item(targetUri))
-            }
-
-            val intent = Intent("com.android.camera.action.CROP").apply {
-                setDataAndType(sourceUri, "image/*")
-                putExtra("crop", "true")
-                putExtra(MediaStore.EXTRA_OUTPUT, targetUri)
-                putExtra("output", targetUri)
-                putExtra("outputFormat", Bitmap.CompressFormat.JPEG.name)
-                putExtra("return-data", false)
-                this.clipData = clipData
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-
-            val resInfoList = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            for (resolveInfo in resInfoList) {
-                val packageName = resolveInfo.activityInfo.packageName
-                context.grantUriPermission(packageName, targetUri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                context.grantUriPermission(packageName, sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            try {
-                cropLauncher.launch(intent)
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, context.getString(R.string.food_photo_crop_not_supported), Toast.LENGTH_SHORT).show()
-            }
+            showCropDialog = true
         },
         onDeletePhoto = { viewModel.onDeletePhoto(onAllPhotosDeleted = onNavigateUp) }
     )
@@ -683,6 +597,189 @@ private fun ZoomableImageItem(
             }
         }
     }
+}
+
+@Composable
+private fun FoodPhotoCropDialog(
+    imagePath: String,
+    onDismissRequest: () -> Unit,
+    onCropSaved: (Bitmap) -> Unit
+) {
+    val initialBitmap = remember(imagePath) { loadOrientedAndroidBitmap(imagePath) }
+    if (initialBitmap == null) {
+        onDismissRequest()
+        return
+    }
+
+    var rotationDegrees by remember { mutableFloatStateOf(0f) }
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+
+    val currentBitmap = remember(initialBitmap, rotationDegrees) {
+        if (rotationDegrees % 360f != 0f) {
+            val matrix = android.graphics.Matrix().apply { postRotate(rotationDegrees) }
+            Bitmap.createBitmap(
+                initialBitmap, 0, 0, initialBitmap.width, initialBitmap.height, matrix, true
+            )
+        } else {
+            initialBitmap
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Black
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                val density = LocalDensity.current
+                val screenWidth = constraints.maxWidth.toFloat()
+                val screenHeight = constraints.maxHeight.toFloat()
+
+                val cropMargin = with(density) { 32.dp.toPx() }
+                val bottomReserved = with(density) { 200.dp.toPx() }
+                val topOffset = with(density) { 40.dp.toPx() }
+                val borderStrokePx = with(density) { 2.dp.toPx() }
+                val gridStrokePx = with(density) { 1.dp.toPx() }
+
+                val cropSize = minOf(screenWidth - cropMargin * 2, screenHeight - bottomReserved).coerceAtLeast(200f)
+                val cropLeft = (screenWidth - cropSize) / 2f
+                val cropTop = (screenHeight - cropSize) / 2f - topOffset
+                val cropRight = cropLeft + cropSize
+                val cropBottom = cropTop + cropSize
+
+                val imageBitmap = remember(currentBitmap) { currentBitmap.asImageBitmap() }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(0.5f, 5f)
+                                offset += pan
+                            }
+                        }
+                ) {
+                    Image(
+                        bitmap = imageBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
+                            }
+                    )
+
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val path = Path().apply {
+                            addRect(androidx.compose.ui.geometry.Rect(0f, 0f, screenWidth, screenHeight))
+                            addRect(androidx.compose.ui.geometry.Rect(cropLeft, cropTop, cropRight, cropBottom))
+                        }
+                        drawPath(
+                            path = path,
+                            color = Color.Black.copy(alpha = 0.65f)
+                        )
+                        drawRect(
+                            color = Color.White,
+                            topLeft = Offset(cropLeft, cropTop),
+                            size = Size(cropSize, cropSize),
+                            style = Stroke(width = borderStrokePx)
+                        )
+                        val third = cropSize / 3f
+                        drawLine(Color.White.copy(alpha = 0.4f), Offset(cropLeft + third, cropTop), Offset(cropLeft + third, cropBottom), strokeWidth = gridStrokePx)
+                        drawLine(Color.White.copy(alpha = 0.4f), Offset(cropLeft + third * 2, cropTop), Offset(cropLeft + third * 2, cropBottom), strokeWidth = gridStrokePx)
+                        drawLine(Color.White.copy(alpha = 0.4f), Offset(cropLeft, cropTop + third), Offset(cropRight, cropTop + third), strokeWidth = gridStrokePx)
+                        drawLine(Color.White.copy(alpha = 0.4f), Offset(cropLeft, cropTop + third * 2), Offset(cropRight, cropTop + third * 2), strokeWidth = gridStrokePx)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.85f))
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismissRequest) {
+                        Icon(Icons.Default.Close, contentDescription = "Abbrechen", tint = Color.White)
+                    }
+
+                    IconButton(onClick = {
+                        rotationDegrees = (rotationDegrees + 90f) % 360f
+                        scale = 1f
+                        offset = Offset.Zero
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = "Drehen", tint = Color.White)
+                    }
+
+                    IconButton(onClick = {
+                        val cropped = performBitmapCrop(
+                            bitmap = currentBitmap,
+                            scale = scale,
+                            offset = offset,
+                            screenWidth = screenWidth,
+                            screenHeight = screenHeight,
+                            cropLeft = cropLeft,
+                            cropTop = cropTop,
+                            cropSize = cropSize
+                        )
+                        onCropSaved(cropped)
+                    }) {
+                        Icon(Icons.Default.Check, contentDescription = "Speichern", tint = Color.Green)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun performBitmapCrop(
+    bitmap: Bitmap,
+    scale: Float,
+    offset: Offset,
+    screenWidth: Float,
+    screenHeight: Float,
+    cropLeft: Float,
+    cropTop: Float,
+    cropSize: Float
+): Bitmap {
+    val bw = bitmap.width.toFloat()
+    val bh = bitmap.height.toFloat()
+
+    val fitScale = minOf(screenWidth / bw, screenHeight / bh)
+    val displayedW = bw * fitScale
+    val displayedH = bh * fitScale
+
+    val displayedLeft = (screenWidth - displayedW) / 2f
+    val displayedTop = (screenHeight - displayedH) / 2f
+
+    val transformedLeft = displayedLeft + offset.x - (displayedW * (scale - 1f) / 2f)
+    val transformedTop = displayedTop + offset.y - (displayedH * (scale - 1f) / 2f)
+    val currentW = displayedW * scale
+    val currentH = displayedH * scale
+
+    val normX = ((cropLeft - transformedLeft) / currentW).coerceIn(0f, 0.99f)
+    val normY = ((cropTop - transformedTop) / currentH).coerceIn(0f, 0.99f)
+    val normW = (cropSize / currentW).coerceIn(0.01f, 1f - normX)
+    val normH = (cropSize / currentH).coerceIn(0.01f, 1f - normY)
+
+    val px = (normX * bw).toInt().coerceIn(0, bitmap.width - 1)
+    val py = (normY * bh).toInt().coerceIn(0, bitmap.height - 1)
+    val pw = (normW * bw).toInt().coerceIn(1, bitmap.width - px)
+    val ph = (normH * bh).toInt().coerceIn(1, bitmap.height - py)
+
+    return Bitmap.createBitmap(bitmap, px, py, pw, ph)
 }
 
 @Preview(showBackground = true, name = "Photo Detail - Light")
