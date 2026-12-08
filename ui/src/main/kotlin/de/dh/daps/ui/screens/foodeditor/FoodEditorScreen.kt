@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,8 +80,8 @@ import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
-import de.dh.daps.ui.common.formatters.carbsUnitLabel
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.carbsUnitLabel
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.util.OrientedImage
 import de.dh.daps.common.R as CommonR
@@ -207,7 +208,7 @@ fun FoodEditorContent(
     BackHandler(onBack = ::handleBack)
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetMultipleContents()
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
     ) { uris ->
         if (uris.isNotEmpty()) {
             onPhotosAdded(uris)
@@ -618,7 +619,11 @@ fun FoodEditorContent(
                     TextButton(
                         onClick = {
                             showAddPhotoOptionsDialog = false
-                            photoPickerLauncher.launch("image/*")
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
