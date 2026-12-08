@@ -201,6 +201,10 @@ fun FoodPhotosDetailScreen(
                 sourceFile
             )
 
+            val clipData = ClipData.newUri(context.contentResolver, "src", sourceUri).apply {
+                addItem(ClipData.Item(targetUri))
+            }
+
             val intent = Intent("com.android.camera.action.CROP").apply {
                 setDataAndType(sourceUri, "image/*")
                 putExtra("crop", "true")
@@ -208,7 +212,7 @@ fun FoodPhotosDetailScreen(
                 putExtra("output", targetUri)
                 putExtra("outputFormat", Bitmap.CompressFormat.JPEG.name)
                 putExtra("return-data", false)
-                clipData = ClipData.newRawUri("crop_output", targetUri)
+                this.clipData = clipData
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }
 
