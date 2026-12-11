@@ -84,7 +84,6 @@ import de.dh.daps.common.domain.model.therapy.InsulinType
 import de.dh.daps.common.domain.model.therapy.ProfileInsulinSetting
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.DefaultSteppingStrategy
-import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
 import de.dh.daps.ui.common.ValueDisplayStrategy
 import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.EditableValueStepper
@@ -94,6 +93,7 @@ import de.dh.daps.ui.common.composables.StepperDefaults
 import de.dh.daps.ui.common.composables.TimeHourSelector
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.isfUnitLabel
 import de.dh.daps.ui.common.theme.AppPreview
@@ -490,7 +490,7 @@ fun InsulinSettingsEditor(
         val buttonText = if (unconfiguredTypes.isNotEmpty()) {
             stringResource(id = R.string.insulin_profile_editor_add_insulin_setting, unconfiguredTypes.size)
         } else {
-            stringResource(id = R.string.insulin_profile_editor_all_insulins_configured)
+            stringResource(id = R.string.insulin_profile_editor_all_configured_insulins_configured)
         }
         val buttonIcon = if (unconfiguredTypes.isNotEmpty()) Icons.Default.Add else Icons.Default.Check
 
