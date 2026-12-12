@@ -90,7 +90,9 @@ fun CoreDecisionsList(
                 val layoutInfo = listState.layoutInfo
                 val viewportHeight = layoutInfo.viewportSize.height
                 val visibleItem = layoutInfo.visibleItemsInfo.find { it.index == targetIndex }
-                val itemHeight = visibleItem?.size ?: (viewportHeight / 4)
+                val itemHeight = visibleItem?.size // Correct size, not available yet if item is outside view
+                    ?: layoutInfo.visibleItemsInfo.firstOrNull()?.size // Fall back to size of visible item; the items are similar in size
+                    ?: (viewportHeight / 2) // Final fallback
                 val scrollOffset = -(viewportHeight / 2 - itemHeight / 2)
                 listState.animateScrollToItemFast(
                     index = targetIndex,
