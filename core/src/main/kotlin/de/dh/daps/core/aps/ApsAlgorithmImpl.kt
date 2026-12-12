@@ -582,12 +582,12 @@ class ApsAlgorithmImpl(
             // To calculate net IOB values, normal basal rates need to be subtracted.
             // It is not sufficient to just leave out the basal applications since applications
             // which differ from the normal rate (e.g. low basal) will reduce (or increase) our net IOB.
-            val iobNow = carbsInsulinCalculator.iob(
-                insulinDoses = activeDoses,
-                timestamp = now,
-                dia = dia,
-                peak = insulinPeak
-            )
+//            val iobNow = carbsInsulinCalculator.iob(
+//                insulinDoses = activeDoses,
+//                timestamp = now,
+//                dia = dia,
+//                peak = insulinPeak
+//            )
 
             val iobAtCorrection = carbsInsulinCalculator.iob(
                 insulinDoses = activeDoses,
@@ -625,6 +625,8 @@ class ApsAlgorithmImpl(
             val crAtCorrection = therapyManager.getCrFactor(evaluationTimestamp)
 
             insight = insight.copy(predictedBgAtCorrection = predictedBgAtCorrection)
+
+            val bgErrorNow = validFilteredBg - targetBg
             val rawBgErrorAtCorrection = predictedBgAtCorrection - targetBg // < 0 if too low
             val bgErrorAtCorrection = if (rawBgErrorAtCorrection.abs <= REDUCED_CORRECTION_DELTA) {
                 rawBgErrorAtCorrection * REDUCED_CORRECTION_FACTOR
@@ -652,28 +654,26 @@ class ApsAlgorithmImpl(
                 // Prediction is too low under normal basal influence;
                 // Either BG is falling, or, raising too slow -> Lower basal rate and defer meals
 
-                // cumulatedInsulinActivityUntilCorrection is what we expect to be active from past
-                // injections, with normal basal from now until peak, and without any new meal or correction treatments.
-                val cumulatedInsulinActivityUntilCorrection = iobNow - iobAtCorrection
-                val insulinEffectUntilCorrection = -convertToBgDeltaFromUnits(cumulatedInsulinActivityUntilCorrection, isfNow)
+//                // cumulatedInsulinActivityUntilCorrection is what we expect to be active from past
+//                // injections, with normal basal from now until peak, and without any new meal or correction treatments.
+//                val cumulatedInsulinActivityUntilCorrection = iobNow - iobAtCorrection
+//                val insulinEffectUntilCorrection = -convertToBgDeltaFromUnits(cumulatedInsulinActivityUntilCorrection, isfNow)
                 val normalBasalEffectUntilCorrection = -convertToBgDeltaFromUnits(cumulatedBasalActivityUntilCorrection, isfNow)
 
                 // All predictions are based on the assumption that we deliver normal basal. So
                 // to calculate the zero temp scenario, we just subtract the normal basal effect.
-                val lowTempBasalEffectUntilCorrection = insulinEffectUntilCorrection - normalBasalEffectUntilCorrection
-
-                if (bgErrorAtCorrection + lowTempBasalEffectUntilCorrection < ZERO_TEMP_BASAL_TRIGGER) {
+                if (bgErrorAtCorrection - normalBasalEffectUntilCorrection < ZERO_TEMP_BASAL_TRIGGER) {
                     // Even 0% basal cannot prevent reaching ZERO_TEMP_BASAL_TRIGGER, so zero-temp is required.
 
                     // Primary driver / sub-reason:
                     // 1) low BG baseline / falling trend: bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER
                     // 2) too much active insulin / high IOB: active insulin effect pushes prediction under trigger
-                    return if (bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER) {
+                    return if (bgErrorNow > ZERO_TEMP_BASAL_TRIGGER && bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER) {
+                        CalculationResult.zeroTempTooMuchInsulin(duration = Minutes.ONE_HOUR).withMetrics(insight)
+                    } else {
                         // TODO: If we issue zero temp for a too long time, this could be dangerous. Issue a small amount
                         // of basal if we had zero temp for a long time?
                         CalculationResult.zeroTempLowBg(duration = Minutes.ONE_HOUR).withMetrics(insight)
-                    } else {
-                        CalculationResult.zeroTempTooMuchInsulin(duration = Minutes.ONE_HOUR).withMetrics(insight)
                     }
                 }
                 // Else go on with decreased basal
