@@ -49,6 +49,8 @@ class TimeServiceImplTest {
     private val fakeMetricsDao = object : SystemMetricsDao {
         override suspend fun insert(insight: CoreInsightEntity): Long = 0L
         override fun observeAll(): Flow<List<CoreInsightEntity>> = flowOf(emptyList())
+        override fun observeInsightsRange(from: Long, to: Long): Flow<List<CoreInsightEntity>> = flowOf(emptyList())
+        override fun observeInsightsSince(since: Long): Flow<List<CoreInsightEntity>> = flowOf(emptyList())
         override suspend fun getAllCoreInsights(): List<CoreInsightEntity> = emptyList()
         override suspend fun getLatest(limit: Int): List<CoreInsightEntity> = emptyList()
         override suspend fun pruneOlderThan(timestamp: Long) {}

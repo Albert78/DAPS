@@ -62,4 +62,21 @@ class BgTypeTest {
         assertEquals(val1, BgValue.min(val1, listOf(val2, BgValue.fromMgDl(150.0))))
         assertEquals(val2, BgValue.max(val1, listOf(val2, BgValue.fromMgDl(70.0))))
     }
+
+    @Test
+    fun testBgDeltaMinMax() {
+        val d1 = BgDelta.fromMgDl(-10.0)
+        val d2 = BgDelta.fromMgDl(20.0)
+
+        assertEquals(d1, d1.min(d2))
+        assertEquals(d1, d2.min(d1))
+        assertEquals(d2, d1.max(d2))
+        assertEquals(d2, d2.max(d1))
+
+        assertEquals(d1, de.dh.daps.common.domain.model.data.min(d1, d2))
+        assertEquals(d2, de.dh.daps.common.domain.model.data.max(d1, d2))
+
+        assertEquals(d1, BgDelta.min(d1, listOf(d2, BgDelta.fromMgDl(30.0))))
+        assertEquals(d2, BgDelta.max(d1, listOf(d2, BgDelta.fromMgDl(-15.0))))
+    }
 }

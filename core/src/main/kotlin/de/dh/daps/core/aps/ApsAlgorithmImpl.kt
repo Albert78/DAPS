@@ -643,7 +643,7 @@ class ApsAlgorithmImpl(
                 val normalBasalEffectUntilCorrection = -convertToBgDeltaFromUnits(cumulatedBasalActivityUntilCorrection, isfNow)
 
                 // All predictions are based on the assumption that we deliver normal basal. So
-                // to calculate the low temp scenario, we just subtract the normal basal effect.
+                // to calculate the zero temp scenario, we just subtract the normal basal effect.
                 val lowTempBasalEffectUntilCorrection = insulinEffectUntilCorrection - normalBasalEffectUntilCorrection
 
                 if (bgErrorAtCorrection + lowTempBasalEffectUntilCorrection < ZERO_TEMP_BASAL_TRIGGER) {
@@ -757,6 +757,7 @@ class ApsAlgorithmImpl(
             val futureInsulin = netIobAtCorrection + dueMealBolusAmount + sumFutureDeferredBoluses
             if (futureInsulin + InsulinAmount.EPSILON >= insulinEquivalentOfCarbsAtCorrection + bgErrorCorrectionUnits) {
                 // Meals and BG error are covered by IOB/planned boluses.
+                // This means we probably have enough insulin on board, even for deferred meal parts --> Wait for insulin to act.
                 // Return to normal basal rate and wait for insulin/carbs to act.
                 return if (dueDeferredBoluses.isEmpty()) {
                     CalculationResult.normalSafetyBasal().withMetrics(insight)

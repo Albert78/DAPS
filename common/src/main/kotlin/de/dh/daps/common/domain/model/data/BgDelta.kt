@@ -38,6 +38,14 @@ value class BgDelta(val scaled: Short): Comparable<BgDelta> {
             GlucoseUnit.MMOL -> String.format(Locale.getDefault(), "%.1f", mmol)
         }
 
+    fun max(other: BgDelta): BgDelta = if (this >= other) this else other
+    fun min(other: BgDelta): BgDelta = if (this <= other) this else other
+
+    fun coerceAtLeast(minimumValue: BgDelta): BgDelta = if (this < minimumValue) minimumValue else this
+    fun coerceAtMost(maximumValue: BgDelta): BgDelta = if (this > maximumValue) maximumValue else this
+    fun coerceIn(minimumValue: BgDelta, maximumValue: BgDelta): BgDelta =
+        this.coerceAtLeast(minimumValue).coerceAtMost(maximumValue)
+
     fun toDiff(glucoseUnit: GlucoseUnit): String {
         if (scaled == 0.toShort()) {
             return "\u00B10" // Plus/minus 0
@@ -50,6 +58,30 @@ value class BgDelta(val scaled: Short): Comparable<BgDelta> {
 
     companion object {
         val ZERO: BgDelta = BgDelta.fromMgDl(0)
+
+        fun max(a: BgDelta, b: BgDelta): BgDelta = if (a >= b) a else b
+
+        fun max(first: BgDelta, others: Iterable<BgDelta>): BgDelta {
+            var result = first
+            for (other in others) {
+                if (other > result) {
+                    result = other
+                }
+            }
+            return result
+        }
+
+        fun min(a: BgDelta, b: BgDelta): BgDelta = if (a <= b) a else b
+
+        fun min(first: BgDelta, others: Iterable<BgDelta>): BgDelta {
+            var result = first
+            for (other in others) {
+                if (other < result) {
+                    result = other
+                }
+            }
+            return result
+        }
 
         fun fromMgDl(value: Short): BgDelta = fromMgDl(value.toInt())
 
@@ -72,3 +104,6 @@ value class BgDelta(val scaled: Short): Comparable<BgDelta> {
 }
 
 operator fun Double.times(delta: BgDelta) = delta * this
+
+fun max(a: BgDelta, b: BgDelta): BgDelta = BgDelta.max(a, b)
+fun min(a: BgDelta, b: BgDelta): BgDelta = BgDelta.min(a, b)
