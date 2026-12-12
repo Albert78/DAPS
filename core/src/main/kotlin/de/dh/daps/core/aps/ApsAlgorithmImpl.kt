@@ -9,6 +9,7 @@ import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Tick
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.data.max
 import de.dh.daps.common.domain.model.engine.Timeline
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.FAST_KE_DEFAULT_PEAK
@@ -613,7 +614,7 @@ class ApsAlgorithmImpl(
                 futureActiveCarbs = futureActiveCarbsAtCorrection
             )
 
-            val tickStateAtCorrectionValues = predictionModel.withTickState(nowTick + correctionTicks) {
+            val tickStateAtCorrectionValues = predictionModel.withTickState(correctionTick) {
                 it.assumedBg to it.cumulatedBasalActivity
             } ?: return CalculationResult.safetyBasal().withMetrics(insight)
 
@@ -633,7 +634,22 @@ class ApsAlgorithmImpl(
 
             // Low protection for "lower than target" situations
             if (bgErrorAtCorrection < LOW_TEMP_BASAL_TRIGGER) {
-                // Prediction is too low under normal basal;
+                // If we're already raising and in safe region, return to normal basal to avoid later basal deficit
+                val isAlreadyRaising = predictionModel.findNext(
+                    startAt = correctionTick,
+                    until = correctionTick.plusMinutes(20),
+                    predicate = { state ->
+                        state.assumedBg.isValid() &&
+                        state.assumedBg - targetBg > max(bgErrorAtCorrection, RAISING_RETURN_TO_NORMAL_BASAL_TRIGGER)
+                    },
+                    block = { true }
+                ) ?: false
+
+                if (isAlreadyRaising) {
+                    return CalculationResult.normalSafetyBasal(CoreReasoning.LOW_RECOVERY_STABLE).withMetrics(insight)
+                }
+
+                // Prediction is too low under normal basal influence;
                 // Either BG is falling, or, raising too slow -> Lower basal rate and defer meals
 
                 // cumulatedInsulinActivityUntilCorrection is what we expect to be active from past
@@ -647,11 +663,14 @@ class ApsAlgorithmImpl(
                 val lowTempBasalEffectUntilCorrection = insulinEffectUntilCorrection - normalBasalEffectUntilCorrection
 
                 if (bgErrorAtCorrection + lowTempBasalEffectUntilCorrection < ZERO_TEMP_BASAL_TRIGGER) {
-                    // Prediction is too low, Zero-temp is required because 0% basal cannot prevent reaching ZERO_TEMP_BASAL_TRIGGER.
+                    // Even 0% basal cannot prevent reaching ZERO_TEMP_BASAL_TRIGGER, so zero-temp is required.
+
                     // Primary driver / sub-reason:
                     // 1) low BG baseline / falling trend: bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER
                     // 2) too much active insulin / high IOB: active insulin effect pushes prediction under trigger
                     return if (bgErrorAtCorrection < ZERO_TEMP_BASAL_TRIGGER) {
+                        // TODO: If we issue zero temp for a too long time, this could be dangerous. Issue a small amount
+                        // of basal if we had zero temp for a long time?
                         CalculationResult.zeroTempLowBg(duration = Minutes.ONE_HOUR).withMetrics(insight)
                     } else {
                         CalculationResult.zeroTempTooMuchInsulin(duration = Minutes.ONE_HOUR).withMetrics(insight)
