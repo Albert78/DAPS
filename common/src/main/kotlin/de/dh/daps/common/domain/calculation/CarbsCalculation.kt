@@ -45,8 +45,14 @@ data class CarbCurveComponent(
         require(decayMinutes >= 0.0) { "decayMinutes must be >= 0" }
     }
 
-    private val alpha = 2.0
-    private val beta = peakMinutes / alpha
+    private val p = peakMinutes
+    private val betaRise = p / 2.0
+    private val betaDecay = if (decayMinutes > 0.0) decayMinutes / 2.0 else betaRise
+
+    private val eMinus2 = exp(-2.0)
+    private val areaRise = (p * p * p) * (0.25 - 1.25 * eMinus2)
+    private val areaDecay = (p * p) * eMinus2 * betaDecay
+    private val areaTotal = areaRise + areaDecay
 
     /**
      * Normalized absorption activity at [timeSinceMealMinutes].
@@ -57,27 +63,31 @@ data class CarbCurveComponent(
         val t = timeSinceMealMinutes - delayMinutes
         if (t <= 0.0) return 0.0
 
-        // Gamma(alpha=2) normalized PDF (Probability Density Function, here: Current absorption rate):
-        // g(t) = t^2 / (2 * beta^3) * exp(-t / beta)
-        return (t * t) /
-                (2.0 * beta * beta * beta) *
-                exp(-t / beta)
+        val unnormalized = if (t <= p) {
+            t * t * exp(-t / betaRise)
+        } else {
+            (p * p) * eMinus2 * exp(-(t - p) / betaDecay)
+        }
+
+        return unnormalized / areaTotal
     }
 
     /**
      * Cumulative absorbed fraction in [0,1].
-     * Closed form CDF (Cumulative Distribution Function) for alpha=2.
+     * Closed form CDF (Cumulative Distribution Function).
      */
     fun absorbedFraction(timeSinceMealMinutes: Double): Double {
         val t = timeSinceMealMinutes - delayMinutes
         if (t <= 0.0) return 0.0
 
-        val x = t / beta
+        val unnormalizedCdf = if (t <= p) {
+            val term = t * t + 2.0 * betaRise * t + 2.0 * betaRise * betaRise
+            2.0 * betaRise * betaRise * betaRise - betaRise * exp(-t / betaRise) * term
+        } else {
+            areaRise + (p * p) * eMinus2 * betaDecay * (1.0 - exp(-(t - p) / betaDecay))
+        }
 
-        // CDF for Gamma(k=3, theta=beta)
-        val cdf = 1.0 - exp(-x) * (1.0 + x + 0.5 * x * x)
-
-        return cdf.coerceIn(0.0, 1.0)
+        return (unnormalizedCdf / areaTotal).coerceIn(0.0, 1.0)
     }
 }
 

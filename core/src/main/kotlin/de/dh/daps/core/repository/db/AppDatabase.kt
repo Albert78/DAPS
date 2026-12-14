@@ -7,6 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import de.dh.daps.common.ID_MEAL_FAST
+import de.dh.daps.common.ID_MEAL_HIGH_FAT
+import de.dh.daps.common.ID_MEAL_SLOW
+import de.dh.daps.common.ID_MEAL_STANDARD
 import de.dh.daps.core.repository.db.dao.AlertProfileDao
 import de.dh.daps.core.repository.db.dao.FoodDao
 import de.dh.daps.core.repository.db.dao.MetabolicEventsDao
@@ -119,6 +123,34 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            UPDATE `meal_type` 
+            SET `curve_components` = '[(weight=100;peak=25;delay=0;decay=45)]', `cat` = 120 
+            WHERE `id` = '$ID_MEAL_FAST'
+        """.trimIndent())
+
+        db.execSQL("""
+            UPDATE `meal_type` 
+            SET `curve_components` = '[(weight=70;peak=75;delay=0;decay=90);(weight=30;peak=150;delay=30;decay=150)]', `cat` = 360 
+            WHERE `id` = '$ID_MEAL_STANDARD'
+        """.trimIndent())
+
+        db.execSQL("""
+            UPDATE `meal_type` 
+            SET `curve_components` = '[(weight=35;peak=60;delay=15;decay=90);(weight=65;peak=240;delay=60;decay=240)]', `cat` = 540 
+            WHERE `id` = '$ID_MEAL_HIGH_FAT'
+        """.trimIndent())
+
+        db.execSQL("""
+            UPDATE `meal_type` 
+            SET `curve_components` = '[(weight=40;peak=120;delay=15;decay=150);(weight=60;peak=300;delay=45;decay=300)]', `cat` = 600 
+            WHERE `id` = '$ID_MEAL_SLOW'
+        """.trimIndent())
+    }
+}
+
 @Database(entities = [
     // Providers
     SensorTypeEntity::class,
@@ -145,7 +177,7 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     WakeupMetricEntity::class,
     TickMetricEntity::class,
     RetentionSettingsEntity::class
-], version = 6)
+], version = 7)
 @TypeConverters(
     DbTypeConverters::class
 )
@@ -161,7 +193,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun foodDao(): FoodDao
 
     companion object {
-        const val CURRENT_DATABASE_VERSION = "6.0"
+        const val CURRENT_DATABASE_VERSION = "7.0"
         private const val DATABASE_NAME = "ApsDatabase.db"
         private const val LOG_DB_STATEMENTS = false
 
@@ -177,7 +209,7 @@ abstract class AppDatabase : RoomDatabase() {
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
                     if (LOG_DB_STATEMENTS) {
                         dbBuilder.setQueryCallback({ sqlQuery, bindArgs ->

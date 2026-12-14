@@ -62,4 +62,21 @@ class CarbsCalculationTest {
         org.junit.Assert.assertEquals(15.toShort(), data.delayMinutes.value)
         org.junit.Assert.assertEquals(45.toShort(), data.decayMinutes.value)
     }
+
+    @Test
+    fun testDecayMinutesCompressesDecayPhaseAndMaintainsUnitArea() {
+        val standardComponent = CarbCurveComponent(peakMinutes = 30.0, delayMinutes = 0.0, decayMinutes = 0.0)
+        val compressedComponent = CarbCurveComponent(peakMinutes = 30.0, delayMinutes = 0.0, decayMinutes = 15.0)
+
+        // At peak (t = 30), both components reach peak
+        assertTrue(standardComponent.normalizedActivity(30.0) > 0.0)
+        assertTrue(compressedComponent.normalizedActivity(30.0) > 0.0)
+
+        // In decay phase (t = 60), compressed component (decay = 15 min) decays faster than standard (decay ~ 30 min)
+        assertTrue(compressedComponent.normalizedActivity(60.0) < standardComponent.normalizedActivity(60.0))
+
+        // Absorbed fraction at infinity reaches 1.0 (100%) for both
+        org.junit.Assert.assertEquals(1.0, standardComponent.absorbedFraction(1000.0), 1e-4)
+        org.junit.Assert.assertEquals(1.0, compressedComponent.absorbedFraction(1000.0), 1e-4)
+    }
 }
