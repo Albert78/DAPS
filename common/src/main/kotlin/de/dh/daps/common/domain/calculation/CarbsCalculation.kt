@@ -35,10 +35,14 @@ import kotlin.math.exp
  * beta = peakMinutes / alpha
  */
 data class CarbCurveComponent(
-    val peakMinutes: Double
+    val peakMinutes: Double,
+    val delayMinutes: Double = 0.0,
+    val decayMinutes: Double = 0.0
 ) {
     init {
         require(peakMinutes > 0.0) { "peakMinutes must be > 0" }
+        require(delayMinutes >= 0.0) { "delayMinutes must be >= 0" }
+        require(decayMinutes >= 0.0) { "decayMinutes must be >= 0" }
     }
 
     private val alpha = 2.0
@@ -50,9 +54,8 @@ data class CarbCurveComponent(
      * Integral over [0, inf] = 1
      */
     fun normalizedActivity(timeSinceMealMinutes: Double): Double {
-        if (timeSinceMealMinutes <= 0.0) return 0.0
-
-        val t = timeSinceMealMinutes
+        val t = timeSinceMealMinutes - delayMinutes
+        if (t <= 0.0) return 0.0
 
         // Gamma(alpha=2) normalized PDF (Probability Density Function, here: Current absorption rate):
         // g(t) = t^2 / (2 * beta^3) * exp(-t / beta)
@@ -66,9 +69,9 @@ data class CarbCurveComponent(
      * Closed form CDF (Cumulative Distribution Function) for alpha=2.
      */
     fun absorbedFraction(timeSinceMealMinutes: Double): Double {
-        if (timeSinceMealMinutes <= 0.0) return 0.0
+        val t = timeSinceMealMinutes - delayMinutes
+        if (t <= 0.0) return 0.0
 
-        val t = timeSinceMealMinutes
         val x = t / beta
 
         // CDF for Gamma(k=3, theta=beta)
@@ -102,8 +105,11 @@ class SampledCarbsCalculationCache(
             val intervalStartTime = index * sampleIntervalSize.value
             var result = 0.0
             for (cccd in mealType.components) {
-                val ccc =
-                    CarbCurveComponent(cccd.peakMinutes.value.toDouble())
+                val ccc = CarbCurveComponent(
+                    peakMinutes = cccd.peakMinutes.value.toDouble(),
+                    delayMinutes = cccd.delayMinutes.value.toDouble(),
+                    decayMinutes = cccd.decayMinutes.value.toDouble()
+                )
                 result += ccc.absorbedFraction(intervalStartTime.toDouble()) * (cccd.weight / 100.0)
             }
             result

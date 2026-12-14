@@ -409,47 +409,91 @@ fun ComponentItem(
     onDelete: () -> Unit
 ) {
     FramedCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        Column(
             modifier = Modifier
                 .padding(8.dp)
                 .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = if (component.weight == 0) "" else component.weight.toString(),
-                onValueChange = { newVal ->
-                    if (newVal.all { it.isDigit() }) {
-                        val weight = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.weight)
-                        onUpdate(component.copy(weight = weight))
-                    }
-                },
-                label = { Text(stringResource(R.string.meal_type_weight_label)) },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = if (component.weight == 0) "" else component.weight.toString(),
+                    onValueChange = { newVal ->
+                        if (newVal.all { it.isDigit() }) {
+                            val weight = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.weight)
+                            onUpdate(component.copy(weight = weight))
+                        }
+                    },
+                    label = { Text(stringResource(R.string.meal_type_weight_label)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    )
                 )
-            )
-            OutlinedTextField(
-                value = if (component.peakMinutes.value == 0.toShort()) "" else component.peakMinutes.value.toString(),
-                onValueChange = { newVal ->
-                    if (newVal.all { it.isDigit() }) {
-                        val peak = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.peakMinutes.value.toInt())
-                        onUpdate(component.copy(peakMinutes = Minutes(peak.toShort())))
-                    }
-                },
-                label = { Text(stringResource(R.string.meal_type_peak_label)) },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
+                OutlinedTextField(
+                    value = if (component.peakMinutes.value == 0.toShort()) "" else component.peakMinutes.value.toString(),
+                    onValueChange = { newVal ->
+                        if (newVal.all { it.isDigit() }) {
+                            val peak = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.peakMinutes.value.toInt())
+                            onUpdate(component.copy(peakMinutes = Minutes(peak.toShort())))
+                        }
+                    },
+                    label = { Text(stringResource(R.string.meal_type_peak_label)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    )
                 )
-            )
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Löschen")
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Löschen")
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = if (component.delayMinutes.value == 0.toShort()) "" else component.delayMinutes.value.toString(),
+                    onValueChange = { newVal ->
+                        if (newVal.all { it.isDigit() }) {
+                            val delay = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.delayMinutes.value.toInt())
+                            onUpdate(component.copy(delayMinutes = Minutes(delay.toShort())))
+                        }
+                    },
+                    label = { Text(stringResource(R.string.meal_type_delay_label)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    )
+                )
+                OutlinedTextField(
+                    value = if (component.decayMinutes.value == 0.toShort()) "" else component.decayMinutes.value.toString(),
+                    onValueChange = { newVal ->
+                        if (newVal.all { it.isDigit() }) {
+                            val decay = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.decayMinutes.value.toInt())
+                            onUpdate(component.copy(decayMinutes = Minutes(decay.toShort())))
+                        }
+                    },
+                    label = { Text(stringResource(R.string.meal_type_decay_label)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    )
+                )
+                Spacer(modifier = Modifier.width(48.dp))
             }
         }
     }

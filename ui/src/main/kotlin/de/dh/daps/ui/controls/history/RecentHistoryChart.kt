@@ -162,7 +162,11 @@ data class RecentHistoryAndImpactDiagramData(
             // Optimization: Pre-calculate meal curves
             val mealCurves = meals.map { it.mealType }.distinct().associateWith { mealType ->
                 mealType.components.map { comp ->
-                    CarbCurveComponent(comp.peakMinutes.value.toDouble()) to comp.weight.toDouble() / 100.0
+                    CarbCurveComponent(
+                        peakMinutes = comp.peakMinutes.value.toDouble(),
+                        delayMinutes = comp.delayMinutes.value.toDouble(),
+                        decayMinutes = comp.decayMinutes.value.toDouble()
+                    ) to comp.weight.toDouble() / 100.0
                 }
             }
 

@@ -152,7 +152,11 @@ class BodyModel(
             val now = Timestamp.now()
             return meals.sumOf { meal ->
                 meal.mealType.components.sumOf { comp ->
-                    val curve = CarbCurveComponent(comp.peakMinutes.value.toDouble())
+                    val curve = CarbCurveComponent(
+                        peakMinutes = comp.peakMinutes.value.toDouble(),
+                        delayMinutes = comp.delayMinutes.value.toDouble(),
+                        decayMinutes = comp.decayMinutes.value.toDouble()
+                    )
                     val timeSinceMeal = (now - meal.timestamp) / 60000.0
                     meal.carbGrams * (comp.weight / 100.0) * (1.0 - curve.absorbedFraction(timeSinceMeal)).coerceAtLeast(0.0)
                 }
@@ -515,7 +519,11 @@ class BodyModel(
             val timeEnd = (end - meal.timestamp) / 60000.0
 
             for (comp in type.components) {
-                val curve = CarbCurveComponent(comp.peakMinutes.value.toDouble())
+                val curve = CarbCurveComponent(
+                    peakMinutes = comp.peakMinutes.value.toDouble(),
+                    delayMinutes = comp.delayMinutes.value.toDouble(),
+                    decayMinutes = comp.decayMinutes.value.toDouble()
+                )
                 val fStart = curve.absorbedFraction(timeStart)
                 val fEnd = curve.absorbedFraction(timeEnd)
                 // Weights are stored as integers (e.g. 70 for 70%)

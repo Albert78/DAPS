@@ -13,7 +13,7 @@ import kotlin.math.abs
  */
 data class CarbCurveComponentData(
     /**
-     * Weight of this component, the sum of all weights for a meal must be 1.
+     * Weight of this component, the sum of all weights for a meal must be 100.
      */
     val weight: Int,
 
@@ -21,9 +21,22 @@ data class CarbCurveComponentData(
      * The peak of the carb activity for this component.
      */
     val peakMinutes: Minutes,
+
+    /**
+     * Start delay of carb activity for this component.
+     */
+    val delayMinutes: Minutes = Minutes(0),
+
+    /**
+     * Decay duration of carb activity for this component.
+     */
+    val decayMinutes: Minutes = Minutes(0),
 ) {
     init {
-        require(weight >= 0.0) { "weight must be >= 0" }
+        require(weight >= 0) { "weight must be >= 0" }
+        require(peakMinutes.value >= 0) { "peakMinutes must be >= 0" }
+        require(delayMinutes.value >= 0) { "delayMinutes must be >= 0" }
+        require(decayMinutes.value >= 0) { "decayMinutes must be >= 0" }
     }
 }
 
