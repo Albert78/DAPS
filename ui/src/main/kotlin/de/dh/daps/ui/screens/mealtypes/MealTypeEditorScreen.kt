@@ -64,12 +64,13 @@ import de.dh.daps.ui.common.composables.MealTypeIcon
 import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.RoundOutlinedButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
-import de.dh.daps.ui.common.composables.getStandardMealTypeLabel
+import de.dh.daps.ui.common.composables.getStandardMealTypeDisplayName
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.theme.AppPreview
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import de.dh.daps.common.R as CommonR
+import de.dh.daps.ui.common.R as UiCommonR
 
 private data class InitialMealTypeValues(
     val id: String?,
@@ -249,16 +250,21 @@ fun MealTypeEditorContent(
                             }
                         }
 
-                        val standardLabel = previewMealType.getStandardMealTypeLabel()
-                        if (standardLabel != null) {
-                            Text(
-                                text = standardLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    hyphens = Hyphens.Auto
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
+                        val standardDisplayName = previewMealType.getStandardMealTypeDisplayName()
+                        if (standardDisplayName != null) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(UiCommonR.string.meal_type_standard_label),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = standardDisplayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         } else {
                             Spacer(modifier = Modifier.width(8.dp))
 

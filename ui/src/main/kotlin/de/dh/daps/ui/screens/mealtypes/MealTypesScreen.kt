@@ -3,6 +3,7 @@ package de.dh.daps.ui.screens.mealtypes
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -244,33 +245,37 @@ fun MealTypeItem(
             )
         },
         trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                        contentDescription = stringResource(id = R.string.cd_favorite_toggle),
-                        tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                            contentDescription = stringResource(id = R.string.cd_favorite_toggle),
+                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onDelete, enabled = !mealType.isStandardMealType()) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(id = CommonR.string.action_delete)
+                        )
+                    }
                 }
                 if (isFavorite) {
-                    IconButton(onClick = onMoveUp, enabled = canMoveUp) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = stringResource(id = CommonR.string.cd_move_up)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = stringResource(id = CommonR.string.cd_move_up)
+                            )
+                        }
+                        IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = stringResource(id = CommonR.string.cd_move_down)
+                            )
+                        }
                     }
-                    IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = stringResource(id = CommonR.string.cd_move_down)
-                        )
-                    }
-                }
-                IconButton(onClick = onDelete, enabled = !mealType.isStandardMealType()) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(id = CommonR.string.action_delete)
-                    )
                 }
             }
         },
@@ -281,7 +286,7 @@ fun MealTypeItem(
 @Composable
 private fun getPreviewMealTypes(): List<MealType> = getDefaultMealTypes(LocalContext.current)
 
-@Preview(showBackground = true, name = "With 3 Items - Light Mode")
+@Preview(showBackground = true, name = "With Items - Light Mode")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With 3 Items - Dark Mode")
 @Composable
 fun MealTypesWithItemsPreview() {

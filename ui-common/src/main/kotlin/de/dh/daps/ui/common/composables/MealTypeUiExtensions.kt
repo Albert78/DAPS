@@ -11,7 +11,6 @@ import de.dh.daps.common.ID_MEAL_HIGH_FAT
 import de.dh.daps.common.ID_MEAL_SLOW
 import de.dh.daps.common.ID_MEAL_STANDARD
 import de.dh.daps.common.domain.model.therapy.MealType
-import de.dh.daps.ui.common.R
 import de.dh.daps.ui.common.icons.BadgedStarIcon
 import de.dh.daps.ui.common.icons.Icon_Meal_Custom
 import de.dh.daps.ui.common.icons.Icon_Meal_Fast
@@ -28,11 +27,11 @@ fun MealType.isStandardMealType(): Boolean {
 }
 
 /**
- * Returns a display label for built-in standard meal types (e.g. "Standardmahlzeittyp Schnelle Kohlenhydrate"),
+ * Returns the display name for built-in standard meal types (e.g. "Schnelle Kohlenhydrate"),
  * or null if this [MealType] is a custom meal type.
  */
 @Composable
-fun MealType.getStandardMealTypeLabel(): String? {
+fun MealType.getStandardMealTypeDisplayName(): String? {
     if (!isStandardMealType()) return null
     val standardName = when (id) {
         ID_MEAL_FAST -> stringResource(CommonR.string.meal_type_fast_carbs_name)
@@ -41,8 +40,7 @@ fun MealType.getStandardMealTypeLabel(): String? {
         ID_MEAL_SLOW -> stringResource(CommonR.string.meal_type_slow_meal_name)
         else -> name
     }
-    val displayName = name.ifBlank { standardName }
-    return stringResource(R.string.meal_type_standard_label_format, displayName)
+    return name.ifBlank { standardName }
 }
 
 /**
