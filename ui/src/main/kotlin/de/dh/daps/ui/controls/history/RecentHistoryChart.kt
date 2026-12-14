@@ -133,11 +133,13 @@ data class RecentHistoryAndImpactDiagramData(
                 .maxOrNull()
 
             val baseEndTs = (((lastReadingTs + MS_PER_HOUR / 2) / MS_PER_HOUR) + 1) * MS_PER_HOUR
-            val endTs = if (lastFutureEntryTs != null) {
+            val rawEndTs = if (lastFutureEntryTs != null) {
                 maxOf(baseEndTs, minOf(now + 3 * MS_PER_HOUR, lastFutureEntryTs))
             } else {
                 baseEndTs
             }
+            // Round endTs up to the next full hour so graph lines and X-axis ticks align to full hours
+            val endTs = ((rawEndTs + MS_PER_HOUR - 1) / MS_PER_HOUR) * MS_PER_HOUR
             val maxX = ((endTs - baseTimestamp).toDouble() / MS_PER_MINUTE)
                 .coerceAtLeast(INITIAL_SHOW_HOURS * 60.0)
 
@@ -377,7 +379,8 @@ fun RecentHistoryAndImpactChart(
                 }
                 val values = mutableListOf<Double>()
                 var curr = startOffset
-                while (curr <= fullXRange.endInclusive) {
+                val maxAllowedX = fullXRange.endInclusive - (spacing * 0.3)
+                while (curr <= maxAllowedX) {
                     if (curr >= fullXRange.start) values.add(curr)
                     curr += spacing
                 }
@@ -560,11 +563,13 @@ fun RecentHistoryAndImpactChart(
 
         CartesianChartHost(
             chart = rememberCartesianChart(
+                // BG graph
                 rememberLineCartesianLayer(
                     lineProvider = LineCartesianLayer.LineProvider.series(bgLine),
                     rangeProvider = rangeProvider,
                     verticalAxisPosition = Axis.Position.Vertical.Start
                 ),
+                // Carbs and insulin graph
                 rememberLineCartesianLayer(
                     lineProvider = LineCartesianLayer.LineProvider.series(insulinLine, carbLine),
                     rangeProvider = remember(diagramData.minX, diagramData.maxX) {
