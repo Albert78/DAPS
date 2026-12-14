@@ -3,6 +3,7 @@ package de.dh.daps.ui.screens.insulinprofile
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -174,7 +175,8 @@ fun InsulinProfileList(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .contentScrollIndicator(listState)
+                        .contentScrollIndicator(listState),
+                    contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     items(uiState.profiles.size) { index ->
                         val profile = uiState.profiles[index]

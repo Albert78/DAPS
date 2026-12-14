@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -142,7 +143,8 @@ fun MealTypesContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .contentScrollIndicator(listState)
+                    .contentScrollIndicator(listState),
+                contentPadding = PaddingValues(bottom = 88.dp)
             ) {
                 if (favorites.isNotEmpty()) {
                     item(key = "header_favorites") {

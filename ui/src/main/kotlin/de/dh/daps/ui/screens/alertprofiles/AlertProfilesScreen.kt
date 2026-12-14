@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -152,8 +153,8 @@ fun AlertProfilesContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .contentScrollIndicator(listState)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .contentScrollIndicator(listState),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(uiState.profiles, key = { it.id }) { profile ->

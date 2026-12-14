@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -181,7 +182,8 @@ fun InsulinTypesContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .contentScrollIndicator(listState)
+                    .contentScrollIndicator(listState),
+                contentPadding = PaddingValues(bottom = 88.dp)
             ) {
                 items(uiState.insulinTypes) { insulinType ->
                     val isInUse = uiState.isTypeInUse(insulinType)
