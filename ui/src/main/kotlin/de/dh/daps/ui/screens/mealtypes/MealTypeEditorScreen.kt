@@ -75,7 +75,7 @@ private data class InitialMealTypeValues(
     val id: String?,
     val name: String,
     val symbol: String?,
-    val cat: String,
+    val catInput: String,
     val components: List<CarbCurveComponentData>
 )
 
@@ -90,7 +90,7 @@ fun MealTypeEditorScreen(
         uiState = uiState,
         onNameChange = viewModel::onNameChange,
         onSymbolChange = viewModel::onSymbolChange,
-        onCatChange = viewModel::onCatChange,
+        onCatInputChange = viewModel::onCatInputChange,
         onComponentsChange = viewModel::onComponentsChange,
         onSave = { viewModel.save(onNavigateUp) },
         onNavigateUp = onNavigateUp
@@ -103,7 +103,7 @@ fun MealTypeEditorContent(
     uiState: MealTypeEditorUiState,
     onNameChange: (String) -> Unit,
     onSymbolChange: (String) -> Unit,
-    onCatChange: (String) -> Unit,
+    onCatInputChange: (String) -> Unit,
     onComponentsChange: (List<CarbCurveComponentData>) -> Unit,
     onSave: () -> Unit,
     onNavigateUp: () -> Unit
@@ -116,7 +116,7 @@ fun MealTypeEditorContent(
                 id = uiState.id,
                 name = uiState.name,
                 symbol = uiState.symbol,
-                cat = uiState.cat,
+                catInput = uiState.catInput,
                 components = uiState.components
             )
         } else null
@@ -125,7 +125,7 @@ fun MealTypeEditorContent(
     val hasChanges = remember(
         uiState.name,
         uiState.symbol,
-        uiState.cat,
+        uiState.catInput,
         uiState.components,
         initialValues
     ) {
@@ -133,7 +133,7 @@ fun MealTypeEditorContent(
         else {
             uiState.name != initialValues.name ||
                     uiState.symbol != initialValues.symbol ||
-                    uiState.cat != initialValues.cat ||
+                    uiState.catInput != initialValues.catInput ||
                     uiState.components != initialValues.components
         }
     }
@@ -296,11 +296,18 @@ fun MealTypeEditorContent(
             }
 
             item {
+                MealTypeCarbAbsorptionChart(
+                    cat = uiState.catMinutes ?: 180,
+                    components = uiState.components
+                )
+            }
+
+            item {
                 OutlinedTextField(
-                    value = uiState.cat,
+                    value = uiState.catInput,
                     onValueChange = { newVal ->
                         if (newVal.all { it.isDigit() }) {
-                            onCatChange(newVal)
+                            onCatInputChange(newVal)
                         }
                     },
                     label = { Text(stringResource(R.string.meal_type_cat_label)) },
@@ -456,7 +463,7 @@ fun MealTypeEditorPreview() {
         MealTypeEditorContent(
             uiState = MealTypeEditorUiState(
                 name = "Normale Mahlzeit",
-                cat = "180",
+                catInput = "180",
                 components = listOf(
                     CarbCurveComponentData(60, Minutes(30)),
                     CarbCurveComponentData(40, Minutes(90))
@@ -464,7 +471,7 @@ fun MealTypeEditorPreview() {
             ),
             onNameChange = {},
             onSymbolChange = {},
-            onCatChange = {},
+            onCatInputChange = {},
             onComponentsChange = {},
             onSave = {},
             onNavigateUp = {}
@@ -481,7 +488,7 @@ fun StandardMealTypeEditorPreview() {
             uiState = MealTypeEditorUiState(
                 id = ID_MEAL_STANDARD,
                 name = "Standard Mahlzeit",
-                cat = "240",
+                catInput = "240",
                 components = listOf(
                     CarbCurveComponentData(70, Minutes(75)),
                     CarbCurveComponentData(30, Minutes(150))
@@ -489,7 +496,7 @@ fun StandardMealTypeEditorPreview() {
             ),
             onNameChange = {},
             onSymbolChange = {},
-            onCatChange = {},
+            onCatInputChange = {},
             onComponentsChange = {},
             onSave = {},
             onNavigateUp = {}

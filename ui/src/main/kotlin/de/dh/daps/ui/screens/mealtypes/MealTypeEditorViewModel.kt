@@ -20,16 +20,19 @@ data class MealTypeEditorUiState(
     val id: String? = null,
     val name: String = "",
     val symbol: String? = null,
-    val cat: String = "180",
+    val catInput: String = "180",
     val components: List<CarbCurveComponentData> = listOf(CarbCurveComponentData(100, Minutes(30))),
     val favoriteSortOrder: Int? = null,
     val isSaving: Boolean = false,
     val isLoading: Boolean = false
 ) {
+    val catMinutes: Int?
+        get() = catInput.toIntOrNull()?.takeIf { it > 0 }
+
     val isValid: Boolean
         get() {
             val nameValid = name.isNotBlank()
-            val catValid = (cat.toIntOrNull() ?: 0) > 0
+            val catValid = catMinutes != null
             val componentsValid = components.isNotEmpty()
             val weightSum = components.sumOf { it.weight }
             val sumValid = abs(weightSum - 100) == 0
@@ -62,7 +65,7 @@ class MealTypeEditorViewModel(
                         id = mealType.id,
                         name = mealType.name,
                         symbol = mealType.symbol,
-                        cat = mealType.cat.value.toString(),
+                        catInput = mealType.cat.value.toString(),
                         components = mealType.components,
                         favoriteSortOrder = mealType.favoriteSortOrder,
                         isLoading = false
@@ -83,8 +86,8 @@ class MealTypeEditorViewModel(
         _uiState.update { it.copy(symbol = singleChar.ifBlank { null }) }
     }
 
-    fun onCatChange(cat: String) {
-        _uiState.update { it.copy(cat = cat) }
+    fun onCatInputChange(catInput: String) {
+        _uiState.update { it.copy(catInput = catInput) }
     }
 
     fun onComponentsChange(components: List<CarbCurveComponentData>) {
@@ -93,6 +96,7 @@ class MealTypeEditorViewModel(
 
     fun save(onSuccess: () -> Unit) {
         val state = _uiState.value
+        val catVal = state.catMinutes ?: return
         if (!state.isValid) return
 
         viewModelScope.launch {
@@ -102,7 +106,7 @@ class MealTypeEditorViewModel(
                 id = state.id ?: UUID.randomUUID().toString(),
                 name = state.name,
                 symbol = state.symbol,
-                cat = Minutes((state.cat.toIntOrNull() ?: 180).toShort()),
+                cat = Minutes(catVal.toShort()),
                 components = state.components,
                 favoriteSortOrder = favoriteSortOrder
             )
