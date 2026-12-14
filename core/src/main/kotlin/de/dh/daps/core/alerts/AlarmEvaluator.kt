@@ -66,7 +66,8 @@ class AlarmEvaluator(
     private var lastInput: EvaluationInput? = null
 
     private var evaluationJob: Job? = null
-    private var gracePeriodJob: Job? = null
+    private var pumpResumeGracePeriodJob: Job? = null
+    private var coreAlgorithmGracePeriodJob: Job? = null
     private var maintenanceTimeoutJob: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -112,8 +113,10 @@ class AlarmEvaluator(
     fun stop() {
         evaluationJob?.cancel()
         evaluationJob = null
-        gracePeriodJob?.cancel()
-        gracePeriodJob = null
+        pumpResumeGracePeriodJob?.cancel()
+        pumpResumeGracePeriodJob = null
+        coreAlgorithmGracePeriodJob?.cancel()
+        coreAlgorithmGracePeriodJob = null
         maintenanceTimeoutJob?.cancel()
         maintenanceTimeoutJob = null
         _activeAlarms.value = emptySet()
@@ -132,8 +135,10 @@ class AlarmEvaluator(
 
     private suspend fun evaluate(input: EvaluationInput) {
         lastInput = input
-        gracePeriodJob?.cancel()
-        gracePeriodJob = null
+        pumpResumeGracePeriodJob?.cancel()
+        pumpResumeGracePeriodJob = null
+        coreAlgorithmGracePeriodJob?.cancel()
+        coreAlgorithmGracePeriodJob = null
         maintenanceTimeoutJob?.cancel()
         maintenanceTimeoutJob = null
 
@@ -163,20 +168,9 @@ class AlarmEvaluator(
         // on the physical device. During this transient phase, the pump remains reported as suspended (`PumpIssue.Inoperative`)
         // until the status update arrives. To prevent false alarm flashing on the UI, we grant a grace period
         // (PUMP_RESUME_GRACE_PERIOD_MS) during which the PUMP_SUSPENDED alarm is suppressed.
+        // Similarly, CORE_ALGORITHM_INACTIVE is granted a grace period (CORE_ALGORITHM_INACTIVE_RESUME_GRACE_PERIOD_MS)
+        // after resume before alarming, to allow time for core cycles to execute.
         val now = Timestamp.now()
-        val isWithinResumeGracePeriod = input.resumeRequestedAt?.let { ts ->
-            now < ts.plusMs(PUMP_RESUME_GRACE_PERIOD_MS)
-        } ?: false
-
-        if (input.apsMode != ApsMode.Suspend && input.resumeRequestedAt != null) {
-            val remainingMs = PUMP_RESUME_GRACE_PERIOD_MS - (now.ms - input.resumeRequestedAt.ms)
-            if (remainingMs > 0 && input.apsIssues.any { it is ApsIssue.Pump && it.issue is PumpIssue.Inoperative }) {
-                gracePeriodJob = scope.launch {
-                    delay(remainingMs.milliseconds)
-                    evaluate(input)
-                }
-            }
-        }
 
         input.apsIssues.forEach { issue ->
             when (issue) {
@@ -185,7 +179,19 @@ class AlarmEvaluator(
                 is ApsIssue.Pump -> {
                     when (issue.issue) {
                         is PumpIssue.Inoperative -> {
-                            if (input.apsMode != ApsMode.Suspend && !isWithinResumeGracePeriod && !input.isMaintenanceMode) {
+                            val isResumeGraceActive = if (input.apsMode != ApsMode.Suspend && input.resumeRequestedAt != null) {
+                                val elapsedMs = now.ms - input.resumeRequestedAt.ms
+                                val remainingMs = PUMP_RESUME_GRACE_PERIOD_MS - elapsedMs
+                                if (remainingMs > 0) {
+                                    pumpResumeGracePeriodJob = scope.launch {
+                                        delay(remainingMs.milliseconds)
+                                        evaluate(input)
+                                    }
+                                    true
+                                } else false
+                            } else false
+
+                            if (!isResumeGraceActive && input.apsMode != ApsMode.Suspend && !input.isMaintenanceMode) {
                                 activeSet.add(AlarmType.PUMP_SUSPENDED)
                             }
                         }
@@ -230,7 +236,23 @@ class AlarmEvaluator(
                 }
                 is ApsIssue.Core -> {
                     when (issue.issue) {
-                        is CoreIssue.AlgorithmInactive -> activeSet.add(AlarmType.CORE_ALGORITHM_INACTIVE)
+                        is CoreIssue.AlgorithmInactive -> {
+                            val isResumeGraceActive = if (input.apsMode != ApsMode.Suspend && input.resumeRequestedAt != null) {
+                                val elapsedMs = now.ms - input.resumeRequestedAt.ms
+                                val remainingMs = CORE_ALGORITHM_INACTIVE_RESUME_GRACE_PERIOD_MS - elapsedMs
+                                if (remainingMs > 0) {
+                                    coreAlgorithmGracePeriodJob = scope.launch {
+                                        delay(remainingMs.milliseconds)
+                                        evaluate(input)
+                                    }
+                                    true
+                                } else false
+                            } else false
+
+                            if (!isResumeGraceActive) {
+                                activeSet.add(AlarmType.CORE_ALGORITHM_INACTIVE)
+                            }
+                        }
                         else -> {}
                     }
                 }
@@ -380,6 +402,7 @@ class AlarmEvaluator(
         const val LOW_THRESHOLD_MGDL = 70.0
         const val HIGH_THRESHOLD_MGDL = 250.0
         const val PUMP_RESUME_GRACE_PERIOD_MS = 10_000L
+        const val CORE_ALGORITHM_INACTIVE_RESUME_GRACE_PERIOD_MS = 8 * 60 * 1000L
 
         const val PUMP_MAINTENANCE_TIMEOUT_MS = 15 * 60 * 1000L
     }
