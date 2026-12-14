@@ -127,27 +127,86 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("""
             UPDATE `meal_type` 
-            SET `curve_components` = '[(weight=100;peak=25;delay=0;decay=45)]', `cat` = 120 
+            SET `curve_components` = '[(weight=100;peak=25;riseTau=12;decayTau=45)]', `cat` = 120 
             WHERE `id` = '$ID_MEAL_FAST'
         """.trimIndent())
 
         db.execSQL("""
             UPDATE `meal_type` 
-            SET `curve_components` = '[(weight=70;peak=75;delay=0;decay=90);(weight=30;peak=150;delay=30;decay=150)]', `cat` = 360 
+            SET `curve_components` = '[(weight=70;peak=75;riseTau=25;decayTau=65);(weight=30;peak=150;riseTau=50;decayTau=105)]', `cat` = 360 
             WHERE `id` = '$ID_MEAL_STANDARD'
         """.trimIndent())
 
         db.execSQL("""
             UPDATE `meal_type` 
-            SET `curve_components` = '[(weight=35;peak=60;delay=15;decay=90);(weight=65;peak=240;delay=60;decay=240)]', `cat` = 540 
+            SET `curve_components` = '[(weight=35;peak=60;riseTau=20;decayTau=60);(weight=65;peak=240;riseTau=80;decayTau=150)]', `cat` = 540 
             WHERE `id` = '$ID_MEAL_HIGH_FAT'
         """.trimIndent())
 
         db.execSQL("""
             UPDATE `meal_type` 
-            SET `curve_components` = '[(weight=40;peak=120;delay=15;decay=150);(weight=60;peak=300;delay=45;decay=300)]', `cat` = 600 
+            SET `curve_components` = '[(weight=40;peak=120;riseTau=40;decayTau=75);(weight=60;peak=300;riseTau=100;decayTau=150)]', `cat` = 600 
             WHERE `id` = '$ID_MEAL_SLOW'
         """.trimIndent())
+
+        // Migrate any custom user-created meal types
+        val cursor = db.query(
+            "SELECT id, curve_components, cat FROM `meal_type` WHERE `id` NOT IN ('$ID_MEAL_FAST', '$ID_MEAL_STANDARD', '$ID_MEAL_HIGH_FAT', '$ID_MEAL_SLOW')"
+        )
+        cursor.use {
+            val idIdx = cursor.getColumnIndex("id")
+            val componentsIdx = cursor.getColumnIndex("curve_components")
+            val catIdx = cursor.getColumnIndex("cat")
+
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(idIdx)
+                val rawComponents = cursor.getString(componentsIdx) ?: ""
+                val cat = if (catIdx != -1 && !cursor.isNull(catIdx)) cursor.getInt(catIdx) else 180
+
+                val updatedComponents = migrateCustomMealTypeComponents(rawComponents, cat)
+                db.execSQL(
+                    "UPDATE `meal_type` SET `curve_components` = ? WHERE `id` = ?",
+                    arrayOf(updatedComponents, id)
+                )
+            }
+        }
+    }
+
+    private fun migrateCustomMealTypeComponents(rawComponents: String, cat: Int): String {
+        val componentsStr = rawComponents.removeSurrounding("[", "]")
+        if (componentsStr.isBlank()) return rawComponents
+
+        val list = componentsStr.split(");(").map { componentStr ->
+            val cleanStr = componentStr.removePrefix("(").removeSuffix(")")
+            val props = cleanStr.split(";").associate {
+                val parts = it.split("=")
+                if (parts.size == 2) parts[0] to parts[1] else "" to ""
+            }
+
+            val peak = props["peak"]?.toIntOrNull() ?: 30
+
+            // Derive riseTau if missing/zero: in the middle of peakMinutes (peak / 2)
+            var riseTau = props["riseTau"]?.toIntOrNull() ?: 0
+            if (riseTau <= 0) {
+                riseTau = (peak / 2).coerceIn(1, maxOf(1, peak - 1))
+            }
+
+            // Derive decayTau if missing/zero: based on remaining absorption time (cat - peak) / 2
+            var decayTau = props["decayTau"]?.toIntOrNull() ?: 0
+            if (decayTau <= 0) {
+                decayTau = if (cat > peak) {
+                    ((cat - peak) / 2).coerceAtLeast(15)
+                } else {
+                    maxOf(45, peak)
+                }
+            }
+
+            val weight = props["weight"]?.toIntOrNull() ?: 100
+
+            "(weight=$weight;peak=$peak;riseTau=$riseTau;decayTau=$decayTau)"
+        }
+
+        return list.joinToString(";", prefix = "[", postfix = "]")
     }
 }
 

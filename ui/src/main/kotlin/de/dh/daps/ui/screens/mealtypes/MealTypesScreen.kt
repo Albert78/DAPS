@@ -278,13 +278,16 @@ fun MealTypeItem(
     )
 }
 
-@Preview(showBackground = true, name = "Empty - Light Mode")
-@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Empty - Dark Mode")
 @Composable
-fun MealTypesEmptyPreview() {
+private fun getPreviewMealTypes(): List<MealType> = getDefaultMealTypes(LocalContext.current)
+
+@Preview(showBackground = true, name = "With 3 Items - Light Mode")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With 3 Items - Dark Mode")
+@Composable
+fun MealTypesWithItemsPreview() {
     AppPreview {
         MealTypesContent(
-            uiState = MealTypesUiState(),
+            uiState = MealTypesUiState(mealTypes = getPreviewMealTypes()),
             onToggleFavorite = {},
             onDeleteMealType = {},
             onMoveMealTypeUp = {},
@@ -296,16 +299,13 @@ fun MealTypesEmptyPreview() {
     }
 }
 
+@Preview(showBackground = true, name = "Empty - Light Mode")
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Empty - Dark Mode")
 @Composable
-private fun getPreviewMealTypes(): List<MealType> = getDefaultMealTypes(LocalContext.current)
-
-@Preview(showBackground = true, name = "With 3 Items - Light Mode")
-@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With 3 Items - Dark Mode")
-@Composable
-fun MealTypesWithItemsPreview() {
+fun MealTypesEmptyPreview() {
     AppPreview {
         MealTypesContent(
-            uiState = MealTypesUiState(mealTypes = getPreviewMealTypes()),
+            uiState = MealTypesUiState(),
             onToggleFavorite = {},
             onDeleteMealType = {},
             onMoveMealTypeUp = {},

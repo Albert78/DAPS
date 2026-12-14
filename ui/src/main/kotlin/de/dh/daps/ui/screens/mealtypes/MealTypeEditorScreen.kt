@@ -462,14 +462,14 @@ fun ComponentItem(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
-                    value = if (component.delayMinutes.value == 0.toShort()) "" else component.delayMinutes.value.toString(),
+                    value = if (component.riseTau.value == 0.toShort()) "" else component.riseTau.value.toString(),
                     onValueChange = { newVal ->
                         if (newVal.all { it.isDigit() }) {
-                            val delay = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.delayMinutes.value.toInt())
-                            onUpdate(component.copy(delayMinutes = Minutes(delay.toShort())))
+                            val rise = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.riseTau.value.toInt())
+                            onUpdate(component.copy(riseTau = Minutes(rise.toShort())))
                         }
                     },
-                    label = { Text(stringResource(R.string.meal_type_delay_label)) },
+                    label = { Text(stringResource(R.string.meal_type_rise_tau_label)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -478,14 +478,14 @@ fun ComponentItem(
                     )
                 )
                 OutlinedTextField(
-                    value = if (component.decayMinutes.value == 0.toShort()) "" else component.decayMinutes.value.toString(),
+                    value = if (component.decayTau.value == 0.toShort()) "" else component.decayTau.value.toString(),
                     onValueChange = { newVal ->
                         if (newVal.all { it.isDigit() }) {
-                            val decay = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.decayMinutes.value.toInt())
-                            onUpdate(component.copy(decayMinutes = Minutes(decay.toShort())))
+                            val decay = if (newVal.isEmpty()) 0 else (newVal.toIntOrNull() ?: component.decayTau.value.toInt())
+                            onUpdate(component.copy(decayTau = Minutes(decay.toShort())))
                         }
                     },
-                    label = { Text(stringResource(R.string.meal_type_decay_label)) },
+                    label = { Text(stringResource(R.string.meal_type_decay_tau_label)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(

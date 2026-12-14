@@ -66,7 +66,7 @@ fun getDefaultFastMealType(context: Context): MealType = MealType(
     id = ID_MEAL_FAST,
     name = context.getString(R.string.meal_type_fast_carbs_name),
     components = listOf(
-        CarbCurveComponentData(weight = 100, peakMinutes = FAST_KE_DEFAULT_PEAK, delayMinutes = Minutes(0), decayMinutes = Minutes(45))
+        CarbCurveComponentData(weight = 100, peakMinutes = FAST_KE_DEFAULT_PEAK, riseTau = Minutes(12), decayTau = Minutes(45))
     ),
     cat = Minutes(120),
     favoriteSortOrder = 0
@@ -76,8 +76,8 @@ fun getDefaultStandardMealType(context: Context): MealType = MealType(
     id = ID_MEAL_STANDARD,
     name = context.getString(R.string.meal_type_standard_meal_name),
     components = listOf(
-        CarbCurveComponentData(weight = 70, peakMinutes = Minutes(75), delayMinutes = Minutes(0), decayMinutes = Minutes(90)),
-        CarbCurveComponentData(weight = 30, peakMinutes = Minutes(150), delayMinutes = Minutes(30), decayMinutes = Minutes(150))
+        CarbCurveComponentData(weight = 70, peakMinutes = Minutes(75), riseTau = Minutes(25), decayTau = Minutes(65)),
+        CarbCurveComponentData(weight = 30, peakMinutes = Minutes(150), riseTau = Minutes(50), decayTau = Minutes(105))
     ),
     cat = Minutes.ofHours(6),
     favoriteSortOrder = 1
@@ -87,8 +87,8 @@ fun getDefaultHighFatMealType(context: Context): MealType = MealType(
     id = ID_MEAL_HIGH_FAT,
     name = context.getString(R.string.meal_type_high_fat_meal_name),
     components = listOf(
-        CarbCurveComponentData(weight = 35, peakMinutes = Minutes(60), delayMinutes = Minutes(15), decayMinutes = Minutes(90)),
-        CarbCurveComponentData(weight = 65, peakMinutes = Minutes(240), delayMinutes = Minutes(60), decayMinutes = Minutes(240))
+        CarbCurveComponentData(weight = 35, peakMinutes = Minutes(60), riseTau = Minutes(20), decayTau = Minutes(60)),
+        CarbCurveComponentData(weight = 65, peakMinutes = Minutes(240), riseTau = Minutes(80), decayTau = Minutes(150))
     ),
     cat = Minutes.ofHours(9),
     favoriteSortOrder = 2
@@ -98,8 +98,8 @@ fun getDefaultSlowMealType(context: Context): MealType = MealType(
     id = ID_MEAL_SLOW,
     name = context.getString(R.string.meal_type_slow_meal_name),
     components = listOf(
-        CarbCurveComponentData(weight = 40, peakMinutes = Minutes(120), delayMinutes = Minutes(15), decayMinutes = Minutes(150)),
-        CarbCurveComponentData(weight = 60, peakMinutes = Minutes(300), delayMinutes = Minutes(45), decayMinutes = Minutes(300))
+        CarbCurveComponentData(weight = 40, peakMinutes = Minutes(120), riseTau = Minutes(40), decayTau = Minutes(75)),
+        CarbCurveComponentData(weight = 60, peakMinutes = Minutes(300), riseTau = Minutes(100), decayTau = Minutes(150))
     ),
     cat = Minutes.ofHours(10),
     favoriteSortOrder = 3

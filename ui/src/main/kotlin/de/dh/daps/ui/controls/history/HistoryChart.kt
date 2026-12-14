@@ -188,10 +188,10 @@ data class HistoryDiagramData(
 
             val mealCurves = meals.map { it.mealType }.distinct().associateWith { mealType ->
                 mealType.components.map { comp ->
-                    CarbCurveComponent(
+                    CarbCurveComponent.create(
                         peakMinutes = comp.peakMinutes.value.toDouble(),
-                        delayMinutes = comp.delayMinutes.value.toDouble(),
-                        decayMinutes = comp.decayMinutes.value.toDouble()
+                        riseTau = comp.riseTau.value.toDouble(),
+                        decayTau = comp.decayTau.value.toDouble()
                     ) to comp.weight.toDouble() / 100.0
                 }
             }

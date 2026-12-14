@@ -4,15 +4,15 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
 import de.dh.daps.common.domain.calculation.CarbCurveComponent
 import de.dh.daps.common.domain.calculation.InsulinCurve
+import de.dh.daps.common.domain.model.data.Block
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
-import de.dh.daps.common.domain.model.data.Block
+import de.dh.daps.common.domain.model.data.getAmountForMinute
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinOrigin
 import de.dh.daps.common.domain.model.therapy.InsulinType
 import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.common.domain.model.therapy.MealType
-import de.dh.daps.common.domain.model.data.getAmountForMinute
 import de.dh.daps.common.domain.model.therapy.getDefaultMealTypes
 import de.dh.daps.common.domain.model.therapy.getDefaultStandardMealType
 import de.dh.daps.plugin.simbody.SimBodyInsulinPump.Companion.SIM_PUMP_MIN_BOLUS_INCREMENT
@@ -152,10 +152,10 @@ class BodyModel(
             val now = Timestamp.now()
             return meals.sumOf { meal ->
                 meal.mealType.components.sumOf { comp ->
-                    val curve = CarbCurveComponent(
+                    val curve = CarbCurveComponent.create(
                         peakMinutes = comp.peakMinutes.value.toDouble(),
-                        delayMinutes = comp.delayMinutes.value.toDouble(),
-                        decayMinutes = comp.decayMinutes.value.toDouble()
+                        riseTau = comp.riseTau.value.toDouble(),
+                        decayTau = comp.decayTau.value.toDouble()
                     )
                     val timeSinceMeal = (now - meal.timestamp) / 60000.0
                     meal.carbGrams * (comp.weight / 100.0) * (1.0 - curve.absorbedFraction(timeSinceMeal)).coerceAtLeast(0.0)
@@ -519,10 +519,10 @@ class BodyModel(
             val timeEnd = (end - meal.timestamp) / 60000.0
 
             for (comp in type.components) {
-                val curve = CarbCurveComponent(
+                val curve = CarbCurveComponent.create(
                     peakMinutes = comp.peakMinutes.value.toDouble(),
-                    delayMinutes = comp.delayMinutes.value.toDouble(),
-                    decayMinutes = comp.decayMinutes.value.toDouble()
+                    riseTau = comp.riseTau.value.toDouble(),
+                    decayTau = comp.decayTau.value.toDouble()
                 )
                 val fStart = curve.absorbedFraction(timeStart)
                 val fEnd = curve.absorbedFraction(timeEnd)

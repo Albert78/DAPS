@@ -23,20 +23,20 @@ data class CarbCurveComponentData(
     val peakMinutes: Minutes,
 
     /**
-     * Start delay of carb activity for this component.
+     * Rise tau parameter of carb activity for this component.
      */
-    val delayMinutes: Minutes = Minutes(0),
+    val riseTau: Minutes = Minutes(0),
 
     /**
-     * Decay duration of carb activity for this component.
+     * Decay tau parameter of carb activity for this component.
      */
-    val decayMinutes: Minutes = Minutes(0),
+    val decayTau: Minutes = Minutes(0),
 ) {
     init {
         require(weight >= 0) { "weight must be >= 0" }
         require(peakMinutes.value >= 0) { "peakMinutes must be >= 0" }
-        require(delayMinutes.value >= 0) { "delayMinutes must be >= 0" }
-        require(decayMinutes.value >= 0) { "decayMinutes must be >= 0" }
+        require(riseTau.value >= 0) { "riseTau must be >= 0" }
+        require(decayTau.value >= 0) { "decayTau must be >= 0" }
     }
 }
 

@@ -83,10 +83,10 @@ fun MealTypeCarbAbsorptionChart(
             val totalWeight = validComponents.sumOf { it.weight }.toDouble()
             val weightScale = if (totalWeight > 0) 1.0 / 100.0 else 0.0
             val curvesWithWeight = validComponents.map { comp ->
-                CarbCurveComponent(
+                CarbCurveComponent.create(
                     peakMinutes = comp.peakMinutes.value.toDouble(),
-                    delayMinutes = comp.delayMinutes.value.toDouble(),
-                    decayMinutes = comp.decayMinutes.value.toDouble()
+                    riseTau = comp.riseTau.value.toDouble(),
+                    decayTau = comp.decayTau.value.toDouble()
                 ) to (comp.weight.toDouble() * weightScale)
             }
 

@@ -17,7 +17,7 @@ import de.dh.daps.core.repository.db.entities.MealTypeEntity
 // Meal Converters
 fun carbCurveComponentListToString(components: List<CarbCurveComponentData>): String {
     return components.joinToString(";", prefix = "[", postfix = "]") {
-        "(weight=${it.weight};peak=${it.peakMinutes.value};delay=${it.delayMinutes.value};decay=${it.decayMinutes.value})"
+        "(weight=${it.weight};peak=${it.peakMinutes.value};riseTau=${it.riseTau.value};decayTau=${it.decayTau.value})"
     }
 }
 
@@ -32,9 +32,9 @@ fun stringToCarbCurveComponentList(value: String): List<CarbCurveComponentData> 
         }
         val weight = props["weight"]?.toIntOrNull() ?: 0
         val peak = props["peak"]?.toShortOrNull() ?: 0
-        val delay = props["delay"]?.toShortOrNull() ?: 0
-        val decay = props["decay"]?.toShortOrNull() ?: 0
-        CarbCurveComponentData(weight, Minutes(peak), Minutes(delay), Minutes(decay))
+        val riseTau = props["riseTau"]?.toShortOrNull() ?: 0
+        val decayTau = props["decayTau"]?.toShortOrNull() ?: 0
+        CarbCurveComponentData(weight, Minutes(peak), Minutes(riseTau), Minutes(decayTau))
     }
 }
 

@@ -3,7 +3,9 @@ package de.dh.daps.common.domain.calculation
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.MealType
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.sqrt
 
 /**
  * One gamma-shaped meal absorption component.
@@ -34,7 +36,7 @@ import kotlin.math.exp
  *
  * beta = peakMinutes / alpha
  */
-data class CarbCurveComponent(
+data class CarbCurveComponent1(
     val peakMinutes: Double,
     val delayMinutes: Double = 0.0,
     val decayMinutes: Double = 0.0
@@ -91,6 +93,138 @@ data class CarbCurveComponent(
     }
 }
 
+class CarbCurveComponent private constructor(
+    val peakMinutes: Double,
+    val riseTau: Double,
+    val decayTau: Double
+) {
+    init {
+        require(peakMinutes > 0.0) { "peakMinutes must be > 0 (given value: $peakMinutes)" }
+        require(riseTau > 0.0 && riseTau < peakMinutes) { "riseTau must be > 0.0 && < peakMinutes (given value: $riseTau)" }
+        require(decayTau > 0.0) { "decayTau must be > 0.0 (given value: $decayTau)" }
+    }
+
+    private val peakFactor =
+        exp(-square(peakMinutes / riseTau))
+
+    // Area of the rising part
+    private val riseArea: Double =
+        (
+                sqrt(PI) / 2.0 * riseTau *
+                erf(peakMinutes / riseTau) -
+                peakMinutes * peakFactor
+        ) / (1.0 - peakFactor)
+
+    // Area of the falling part
+    private val decayArea: Double =
+        sqrt(PI) / 2.0 * decayTau
+
+    // Normalization factor
+    private val normalization: Double =
+        1.0 / (riseArea + decayArea)
+
+    /**
+     * Normalized absorption activity at [timeSinceMealMinutes].
+     * Unit: 1 / minute
+     * Integral over [0, inf] = 1
+     */
+    fun normalizedActivity(timeSinceMealMinutes: Double): Double {
+        if (timeSinceMealMinutes < 0.0) return 0.0
+
+        val rawValue = if (timeSinceMealMinutes <= peakMinutes) {
+            val x = (peakMinutes - timeSinceMealMinutes) / riseTau
+            (exp(-square(x)) - peakFactor) /
+                    (1.0 - peakFactor)
+        } else {
+            val x = (timeSinceMealMinutes - peakMinutes) / decayTau
+            exp(-square(x))
+        }
+
+        return rawValue * normalization
+    }
+
+    /**
+     * Returns the fraction of the total absorption
+     * that has occurred between 0 and t.
+     *
+     * Result is in the range [0, 1].
+     */
+    fun absorbedFraction(timeSinceMealMinutes: Double): Double {
+        if (timeSinceMealMinutes <= 0.0) return 0.0
+
+        val area = if (timeSinceMealMinutes <= peakMinutes) {
+            val x = (peakMinutes - timeSinceMealMinutes) / riseTau
+
+            val integral =
+                sqrt(PI) / 2.0 * riseTau *
+                        (erf(peakMinutes / riseTau) - erf(x)) -
+                        timeSinceMealMinutes * peakFactor
+
+            integral / (1.0 - peakFactor)
+        } else {
+            val rise = riseArea
+
+            val x = (timeSinceMealMinutes - peakMinutes) / decayTau
+
+            val decay =
+                sqrt(PI) / 2.0 * decayTau *
+                        erf(x)
+
+            rise + decay
+        }
+
+        return (area * normalization).coerceIn(0.0, 1.0)
+    }
+
+    companion object {
+        fun create(
+            peakMinutes: Double,
+            riseTau: Double = 0.0,
+            decayTau: Double = 0.0
+        ): CarbCurveComponent {
+            val sanitizedRiseTau = if (riseTau > 0.0 && riseTau < peakMinutes) {
+                riseTau
+            } else {
+                minOf(15.0, peakMinutes / 2.0)
+            }
+            val sanitizedDecayTau = if (decayTau > 0.0) {
+                decayTau
+            } else {
+                60.0
+            }
+            return CarbCurveComponent(
+                peakMinutes = peakMinutes,
+                riseTau = sanitizedRiseTau,
+                decayTau = sanitizedDecayTau
+            )
+        }
+
+        private fun square(x: Double) = x * x
+
+        /**
+         * Approximation of the error function (erf).
+         * Maximum absolute error approximately 1.5e-7.
+         */
+        fun erf(x: Double): Double {
+            val sign = if (x < 0.0) -1.0 else 1.0
+            val a = kotlin.math.abs(x)
+
+            val t = 1.0 / (1.0 + 0.3275911 * a)
+
+            val y = 1.0 - (
+                    ((((
+                            1.061405429 * t -
+                            1.453152027
+                            ) * t + 1.421413741) * t -
+                            0.284496736) * t +
+                            0.254829592) * t
+                    ) * exp(-a * a)
+
+            return sign * y
+        }
+    }
+}
+
 /**
  * Samples the carbs absorbed fraction functions for all discrete time intervals
  * in the carbs absorption time for different meal types and caches the calculation vectors to avoid repeating the
@@ -115,10 +249,10 @@ class SampledCarbsCalculationCache(
             val intervalStartTime = index * sampleIntervalSize.value
             var result = 0.0
             for (cccd in mealType.components) {
-                val ccc = CarbCurveComponent(
+                val ccc = CarbCurveComponent.create(
                     peakMinutes = cccd.peakMinutes.value.toDouble(),
-                    delayMinutes = cccd.delayMinutes.value.toDouble(),
-                    decayMinutes = cccd.decayMinutes.value.toDouble()
+                    riseTau = cccd.riseTau.value.toDouble(),
+                    decayTau = cccd.decayTau.value.toDouble()
                 )
                 result += ccc.absorbedFraction(intervalStartTime.toDouble()) * (cccd.weight / 100.0)
             }

@@ -3,6 +3,7 @@ package de.dh.daps.common.domain.calculation
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.therapy.CarbCurveComponentData
 import de.dh.daps.common.domain.model.therapy.MealType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,51 +33,80 @@ class CarbsCalculationTest {
     }
 
     @Test
-    fun testDelayMinutesShiftsAbsorptionStart() {
-        val componentWithoutDelay = CarbCurveComponent(peakMinutes = 30.0, delayMinutes = 0.0)
-        val componentWithDelay = CarbCurveComponent(peakMinutes = 30.0, delayMinutes = 15.0)
+    fun testRiseTauAffectsRisePhaseAndMaintainsUnitArea() {
+        val componentNarrowRise = CarbCurveComponent.create(peakMinutes = 30.0, riseTau = 5.0, decayTau = 60.0)
+        val componentWideRise = CarbCurveComponent.create(peakMinutes = 30.0, riseTau = 14.0, decayTau = 60.0)
 
-        // Before delay (t = 10 mins)
-        org.junit.Assert.assertEquals(0.0, componentWithDelay.normalizedActivity(10.0), 1e-6)
-        org.junit.Assert.assertEquals(0.0, componentWithDelay.absorbedFraction(10.0), 1e-6)
-        assertTrue(componentWithoutDelay.normalizedActivity(10.0) > 0.0)
+        // At t = 0, activity and absorbed fraction are zero
+        assertEquals(0.0, componentNarrowRise.normalizedActivity(0.0), 1e-6)
+        assertEquals(0.0, componentNarrowRise.absorbedFraction(0.0), 1e-6)
+        assertEquals(0.0, componentWideRise.normalizedActivity(0.0), 1e-6)
+        assertEquals(0.0, componentWideRise.absorbedFraction(0.0), 1e-6)
 
-        // After delay (t = 25 mins -> effective t = 10 mins)
-        org.junit.Assert.assertEquals(
-            componentWithoutDelay.normalizedActivity(10.0),
-            componentWithDelay.normalizedActivity(25.0),
-            1e-6
-        )
+        // During rise phase (e.g. t = 10 mins), narrower rise (riseTau = 5) has lower activity than wider rise (riseTau = 14)
+        assertTrue(componentNarrowRise.normalizedActivity(10.0) < componentWideRise.normalizedActivity(10.0))
+
+        // Absorbed fraction at infinity reaches 1.0 (100%) for both
+        assertEquals(1.0, componentNarrowRise.absorbedFraction(1000.0), 1e-4)
+        assertEquals(1.0, componentWideRise.absorbedFraction(1000.0), 1e-4)
     }
 
     @Test
-    fun testCarbCurveComponentDataWithDelayAndDecay() {
+    fun testCarbCurveComponentDataWithRiseTauAndDecayTau() {
         val data = CarbCurveComponentData(
             weight = 100,
             peakMinutes = Minutes(30),
-            delayMinutes = Minutes(15),
-            decayMinutes = Minutes(45)
+            riseTau = Minutes(15),
+            decayTau = Minutes(45)
         )
-        org.junit.Assert.assertEquals(100, data.weight)
-        org.junit.Assert.assertEquals(30.toShort(), data.peakMinutes.value)
-        org.junit.Assert.assertEquals(15.toShort(), data.delayMinutes.value)
-        org.junit.Assert.assertEquals(45.toShort(), data.decayMinutes.value)
+        assertEquals(100, data.weight)
+        assertEquals(30.toShort(), data.peakMinutes.value)
+        assertEquals(15.toShort(), data.riseTau.value)
+        assertEquals(45.toShort(), data.decayTau.value)
     }
 
     @Test
-    fun testDecayMinutesCompressesDecayPhaseAndMaintainsUnitArea() {
-        val standardComponent = CarbCurveComponent(peakMinutes = 30.0, delayMinutes = 0.0, decayMinutes = 0.0)
-        val compressedComponent = CarbCurveComponent(peakMinutes = 30.0, delayMinutes = 0.0, decayMinutes = 15.0)
+    fun testDecayTauCompressesDecayPhaseAndMaintainsUnitArea() {
+        val standardComponent = CarbCurveComponent.create(peakMinutes = 30.0, riseTau = 10.0, decayTau = 60.0)
+        val compressedComponent = CarbCurveComponent.create(peakMinutes = 30.0, riseTau = 10.0, decayTau = 30.0)
 
         // At peak (t = 30), both components reach peak
         assertTrue(standardComponent.normalizedActivity(30.0) > 0.0)
         assertTrue(compressedComponent.normalizedActivity(30.0) > 0.0)
 
-        // In decay phase (t = 60), compressed component (decay = 15 min) decays faster than standard (decay ~ 30 min)
+        // In decay phase (t = 60), compressed component (decayTau = 30) decays faster than standard (decayTau = 60)
         assertTrue(compressedComponent.normalizedActivity(60.0) < standardComponent.normalizedActivity(60.0))
 
         // Absorbed fraction at infinity reaches 1.0 (100%) for both
-        org.junit.Assert.assertEquals(1.0, standardComponent.absorbedFraction(1000.0), 1e-4)
-        org.junit.Assert.assertEquals(1.0, compressedComponent.absorbedFraction(1000.0), 1e-4)
+        assertEquals(1.0, standardComponent.absorbedFraction(1000.0), 1e-4)
+        assertEquals(1.0, compressedComponent.absorbedFraction(1000.0), 1e-4)
+    }
+
+    @Test
+    fun testCarbCurveComponentValidationAndDefaults() {
+        // Default parameters for large peakMinutes (e.g. 30)
+        val component30 = CarbCurveComponent.create(peakMinutes = 30.0)
+        assertEquals(15.0, component30.riseTau, 1e-6)
+        assertEquals(60.0, component30.decayTau, 1e-6)
+
+        // Default/fallback parameters when peakMinutes <= 15 (e.g. 10)
+        val component10 = CarbCurveComponent.create(peakMinutes = 10.0)
+        assertEquals(5.0, component10.riseTau, 1e-6)
+        assertEquals(60.0, component10.decayTau, 1e-6)
+
+        // Fallback when riseTau and decayTau are zero (e.g. from riseTau=0, decayTau=0)
+        val componentZero = CarbCurveComponent.create(peakMinutes = 30.0, riseTau = 0.0, decayTau = 0.0)
+        assertEquals(15.0, componentZero.riseTau, 1e-6)
+        assertEquals(60.0, componentZero.decayTau, 1e-6)
+
+        // Fallback when riseTau >= peakMinutes
+        val componentInvalidRise = CarbCurveComponent.create(peakMinutes = 10.0, riseTau = 15.0, decayTau = 0.0)
+        assertEquals(5.0, componentInvalidRise.riseTau, 1e-6)
+        assertEquals(60.0, componentInvalidRise.decayTau, 1e-6)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun testCarbCurveComponentInvalidPeakThrows() {
+        CarbCurveComponent.create(peakMinutes = 0.0)
     }
 }
