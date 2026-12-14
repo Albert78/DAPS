@@ -1,6 +1,7 @@
 package de.dh.daps.ui.screens.alertprofiles
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -79,6 +81,17 @@ sealed interface SoundPickerTarget {
     data class ReminderOverride(val reminderType: ReminderType) : SoundPickerTarget
 }
 
+private data class InitialProfileValues(
+    val name: String,
+    val isDefault: Boolean,
+    val alarmDefaults: Map<AlarmSeverity, AlertSignalConfig>,
+    val alarmOverrides: Map<AlarmType, AlertSignalConfig>,
+    val recommendationDefault: AlertSignalConfig,
+    val recommendationOverrides: Map<RecommendationType, AlertSignalConfig>,
+    val reminderDefault: AlertSignalConfig,
+    val reminderOverrides: Map<ReminderType, AlertSignalConfig>
+)
+
 @Composable
 fun AlertProfileEditorScreen(
     viewModel: AlertProfileEditorViewModel,
@@ -134,16 +147,56 @@ fun AlertProfileEditorContent(
     onSave: () -> Unit,
     onNavigateUp: () -> Unit
 ) {
-    var initialValues by remember { mutableStateOf<AlertProfileEditorUiState?>(null) }
-    if (initialValues == null && !uiState.isLoading) {
-        initialValues = uiState
-    }
-
-    val hasChanges = remember(uiState, initialValues) {
-        initialValues != null && uiState != initialValues
-    }
-
     var showDiscardConfirmation by remember { mutableStateOf(false) }
+
+    val initialValues = remember(uiState.isLoading) {
+        if (!uiState.isLoading) {
+            InitialProfileValues(
+                name = uiState.name,
+                isDefault = uiState.isDefault,
+                alarmDefaults = uiState.alarmDefaults,
+                alarmOverrides = uiState.alarmOverrides,
+                recommendationDefault = uiState.recommendationDefault,
+                recommendationOverrides = uiState.recommendationOverrides,
+                reminderDefault = uiState.reminderDefault,
+                reminderOverrides = uiState.reminderOverrides
+            )
+        } else null
+    }
+
+    val hasChanges = remember(
+        uiState.name,
+        uiState.isDefault,
+        uiState.alarmDefaults,
+        uiState.alarmOverrides,
+        uiState.recommendationDefault,
+        uiState.recommendationOverrides,
+        uiState.reminderDefault,
+        uiState.reminderOverrides,
+        initialValues
+    ) {
+        initialValues != null && (
+            uiState.name != initialValues.name ||
+                uiState.isDefault != initialValues.isDefault ||
+                uiState.alarmDefaults != initialValues.alarmDefaults ||
+                uiState.alarmOverrides != initialValues.alarmOverrides ||
+                uiState.recommendationDefault != initialValues.recommendationDefault ||
+                uiState.recommendationOverrides != initialValues.recommendationOverrides ||
+                uiState.reminderDefault != initialValues.reminderDefault ||
+                uiState.reminderOverrides != initialValues.reminderOverrides
+        )
+    }
+
+    fun handleBack() {
+        if (hasChanges) {
+            showDiscardConfirmation = true
+        } else {
+            onNavigateUp()
+        }
+    }
+
+    BackHandler(onBack = ::handleBack)
+
     var activeSoundPickerTarget by remember { mutableStateOf<SoundPickerTarget?>(null) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
@@ -160,18 +213,13 @@ fun AlertProfileEditorContent(
                     }
                 ),
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            if (hasChanges) {
-                                showDiscardConfirmation = true
-                            } else {
-                                onNavigateUp()
-                            }
-                        }
-                    ) {
+                    IconButton(onClick = ::handleBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
+                            imageVector = if (hasChanges) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(
+                                id = if (hasChanges) CommonR.string.cd_cancel
+                                else CommonR.string.cd_navigate_up
+                            )
                         )
                     }
                 },
