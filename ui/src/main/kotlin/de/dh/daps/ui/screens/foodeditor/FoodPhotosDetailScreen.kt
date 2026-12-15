@@ -1,7 +1,8 @@
-package de.dh.daps.ui.screens.foodlibrary
+package de.dh.daps.ui.screens.foodeditor
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -62,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -617,7 +619,7 @@ private fun FoodPhotoCropDialog(
 
     val currentBitmap = remember(initialBitmap, rotationDegrees) {
         if (rotationDegrees % 360f != 0f) {
-            val matrix = android.graphics.Matrix().apply { postRotate(rotationDegrees) }
+            val matrix = Matrix().apply { postRotate(rotationDegrees) }
             Bitmap.createBitmap(
                 initialBitmap, 0, 0, initialBitmap.width, initialBitmap.height, matrix, true
             )
@@ -681,8 +683,8 @@ private fun FoodPhotoCropDialog(
 
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val path = Path().apply {
-                            addRect(androidx.compose.ui.geometry.Rect(0f, 0f, screenWidth, screenHeight))
-                            addRect(androidx.compose.ui.geometry.Rect(cropLeft, cropTop, cropRight, cropBottom))
+                            addRect(Rect(0f, 0f, screenWidth, screenHeight))
+                            addRect(Rect(cropLeft, cropTop, cropRight, cropBottom))
                         }
                         drawPath(
                             path = path,

@@ -1,5 +1,6 @@
-package de.dh.daps.ui.screens.foodlibrary
+package de.dh.daps.ui.screens.foodeditor
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class FoodPhotosDetailUiState(
     val foodItem: FoodItem? = null,
@@ -170,7 +172,7 @@ class FoodPhotosDetailViewModel(
         return false
     }
 
-    fun createTempCropPhotoUri(): Pair<android.net.Uri, String>? {
+    fun createTempCropPhotoUri(): Pair<Uri, String>? {
         return foodRepository.createTempCameraPhotoUri()
     }
 
@@ -182,7 +184,7 @@ class FoodPhotosDetailViewModel(
         val paths = currentState.imagePaths.toMutableList()
 
         if (currentIdx in paths.indices) {
-            val croppedFile = java.io.File(croppedPath)
+            val croppedFile = File(croppedPath)
             if (!croppedFile.exists() || croppedFile.length() == 0L) return
 
             val oldPath = paths[currentIdx]

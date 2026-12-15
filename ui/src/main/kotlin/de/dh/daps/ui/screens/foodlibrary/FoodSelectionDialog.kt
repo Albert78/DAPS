@@ -74,6 +74,7 @@ import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.formatters.carbsBadgeValue
 import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailScreen
 import de.dh.daps.common.R as CommonR
 
 @Composable
