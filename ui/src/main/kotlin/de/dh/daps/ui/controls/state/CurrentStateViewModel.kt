@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 /**
  * ViewModel for real-time system status including current glucose, IOB, COB and APS state.
  */
-class SystemViewModel(
+class CurrentStateViewModel(
     systemRegistry: SystemRegistry
 ) : ViewModel(), TickHandler {
     private val _currentBgUiState = MutableStateFlow(CurrentBgUiState(
@@ -216,7 +216,7 @@ class SystemViewModel(
     }
 
     companion object {
-        val TAG = SystemViewModel::class.simpleName
+        val TAG = CurrentStateViewModel::class.simpleName
 
         const val OLD_READINGS_THRESHOLD = 2 * 60 * 60 * 1000L
 
@@ -225,7 +225,7 @@ class SystemViewModel(
         ) : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                return SystemViewModel(registry) as T
+                return CurrentStateViewModel(registry) as T
             }
         }
     }

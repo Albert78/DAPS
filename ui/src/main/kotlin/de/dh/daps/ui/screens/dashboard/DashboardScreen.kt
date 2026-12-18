@@ -87,7 +87,7 @@ import de.dh.daps.ui.controls.history.createSampleReadings
 import de.dh.daps.ui.controls.history.rememberSimpleBgHistoryChartState
 import de.dh.daps.ui.controls.state.CurrentBgUiState
 import de.dh.daps.ui.controls.state.CurrentStateView
-import de.dh.daps.ui.controls.state.SystemViewModel
+import de.dh.daps.ui.controls.state.CurrentStateViewModel
 import de.dh.daps.ui.controls.state.createSampleGoodBgUiState
 import de.dh.daps.ui.screens.fullscreenalerts.getAlarmTypeTitle
 import de.dh.daps.ui.screens.permissions.PermissionStatus
@@ -100,7 +100,7 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
-    systemViewModel: SystemViewModel,
+    currentStateViewModel: CurrentStateViewModel,
     recentHistoryViewModel: RecentHistoryViewModel,
     apsControlViewModel: ApsControlViewModel,
     permissionsViewModel: PermissionsViewModel,
@@ -116,10 +116,10 @@ fun DashboardScreen(
     extraContent: (@Composable () -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val currentBgUiState by systemViewModel.currentBgUiState.collectAsState()
+    val currentBgUiState by currentStateViewModel.currentBgUiState.collectAsState()
     val recentHistoryUiState by recentHistoryViewModel.recentHistoryUiState.collectAsState()
-    val iob by systemViewModel.iob.collectAsState()
-    val cob by systemViewModel.cob.collectAsState()
+    val iob by currentStateViewModel.iob.collectAsState()
+    val cob by currentStateViewModel.cob.collectAsState()
     val apsControlUiState by apsControlViewModel.uiState.collectAsState()
     val permissionsUiState by permissionsViewModel.uiState.collectAsState()
 

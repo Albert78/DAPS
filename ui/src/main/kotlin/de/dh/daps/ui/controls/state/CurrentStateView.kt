@@ -56,11 +56,11 @@ import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.deltaValue
 import de.dh.daps.ui.common.formatters.glucoseUnitLabel
 import de.dh.daps.ui.common.formatters.glucoseValue
-import de.dh.daps.ui.common.icons.CarbsBlood
-import de.dh.daps.ui.common.icons.InsulinBlood
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.formatters.relativeTimeAgo
 import de.dh.daps.ui.common.formatters.relativeTimeSince
+import de.dh.daps.ui.common.icons.CarbsBlood
+import de.dh.daps.ui.common.icons.InsulinBlood
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.theme.ColorCarbs
 import de.dh.daps.ui.common.theme.ColorInsulin
@@ -104,7 +104,7 @@ fun CurrentStateView(
 
     val timeAgoText = if (diffMs != null) {
         val diff = diffMs!!
-        if (diff > SystemViewModel.OLD_READINGS_THRESHOLD) {
+        if (diff > CurrentStateViewModel.OLD_READINGS_THRESHOLD) {
             stringResource(R.string.current_state_no_values_format, relativeTimeSince(diff))
         } else {
             relativeTimeAgo(diff)

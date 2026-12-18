@@ -74,7 +74,7 @@ import de.dh.daps.ui.common.treatmentlock.TreatmentLockViewModel
 import de.dh.daps.ui.common.util.AutoPhysicalScreenOrientation
 import de.dh.daps.ui.common.util.LockScreenOrientation
 import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
-import de.dh.daps.ui.controls.state.SystemViewModel
+import de.dh.daps.ui.controls.state.CurrentStateViewModel
 import de.dh.daps.ui.screens.alertprofiles.AlertProfileEditorScreen
 import de.dh.daps.ui.screens.alertprofiles.AlertProfileEditorViewModel
 import de.dh.daps.ui.screens.alertprofiles.AlertProfilesScreen
@@ -92,10 +92,10 @@ import de.dh.daps.ui.screens.driversetup.PumpSetupScreen
 import de.dh.daps.ui.screens.driversetup.PumpSetupViewModel
 import de.dh.daps.ui.screens.foodeditor.FoodEditorScreen
 import de.dh.daps.ui.screens.foodeditor.FoodEditorViewModel
-import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
-import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
 import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailScreen
 import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailViewModel
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
+import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
 import de.dh.daps.ui.screens.history.HistoryScreen
 import de.dh.daps.ui.screens.history.HistoryViewModel
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
@@ -169,8 +169,8 @@ class MainFeatureNavGraph(
             is DashboardRoute -> NavEntry(key) {
                 val vm: DashboardViewModel =
                     viewModel(factory = DashboardViewModel.Companion.Factory(registry))
-                val systemVM: SystemViewModel =
-                    viewModel(factory = SystemViewModel.Companion.Factory(registry))
+                val currentStateVM: CurrentStateViewModel =
+                    viewModel(factory = CurrentStateViewModel.Companion.Factory(registry))
                 val recentHistoryVM: RecentHistoryViewModel =
                     viewModel(factory = RecentHistoryViewModel.Companion.Factory(registry))
                 val apsControlVM: ApsControlViewModel =
@@ -185,7 +185,7 @@ class MainFeatureNavGraph(
 
                 DashboardScreen(
                     viewModel = vm,
-                    systemViewModel = systemVM,
+                    currentStateViewModel = currentStateVM,
                     recentHistoryViewModel = recentHistoryVM,
                     apsControlViewModel = apsControlVM,
                     permissionsViewModel = permissionsViewModel,
