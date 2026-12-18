@@ -103,9 +103,10 @@ class HistoryChartState internal constructor(
 
 @Composable
 fun rememberHistoryChartState(
-    initialShowHours: Double = HistoryChartData.INITIAL_SHOW_HOURS
+    initialShowHours: Double = HistoryChartData.INITIAL_SHOW_HOURS,
+    initialScroll: Scroll.Absolute = Scroll.Absolute.End
 ): HistoryChartState {
-    val scrollState = rememberVicoScrollState(scrollEnabled = true)
+    val scrollState = rememberVicoScrollState(scrollEnabled = true, initialScroll = initialScroll)
     val zoomState = rememberVicoZoomState(
         zoomEnabled = true,
         initialZoom = remember(initialShowHours) {

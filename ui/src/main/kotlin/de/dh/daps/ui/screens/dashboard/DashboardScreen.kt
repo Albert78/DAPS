@@ -84,6 +84,10 @@ import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactChartOrDefault
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
+import de.dh.daps.ui.controls.history.new.HistoryChartData
+import de.dh.daps.ui.controls.history.new.HistoryChartOrDefault
+import de.dh.daps.ui.controls.history.new.ImpactCurvesConfig
+import de.dh.daps.ui.controls.history.new.rememberHistoryChartState
 import de.dh.daps.ui.controls.history.rememberSimpleBgHistoryChartState
 import de.dh.daps.ui.controls.state.ApsStatusUiState
 import de.dh.daps.ui.controls.state.CurrentStateUiState
@@ -271,7 +275,9 @@ fun DashboardContent(
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                val chartState = rememberSimpleBgHistoryChartState(initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS)
+                val chartState = rememberHistoryChartState(
+                    initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS
+                )
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
                 if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {
@@ -279,8 +285,8 @@ fun DashboardContent(
                         modifier = Modifier.align(Alignment.Center)
                     )
                 } else {
-                    RecentHistoryAndImpactChartOrDefault(
-                        diagramData = RecentHistoryAndImpactDiagramData.create(
+                    HistoryChartOrDefault(
+                        data = HistoryChartData.create(
                             readings = recentHistoryUiState.readings,
                             glucoseUnit = glucoseUnit,
                             carbsUnit = carbsUnit,
@@ -288,9 +294,8 @@ fun DashboardContent(
                             meals = recentHistoryUiState.meals
                         ),
                         state = chartState,
-                        onChartClick = onHistoryChartClick,
-                        showCarbs = carbsVisible,
-                        showInsulin = insulinVisible
+                        impactCurvesConfig = ImpactCurvesConfig(showInsulin = insulinVisible, showCarbs = carbsVisible),
+                        onChartClick = onHistoryChartClick
                     )
                 }
             }

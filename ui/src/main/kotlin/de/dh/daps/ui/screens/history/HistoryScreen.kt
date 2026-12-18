@@ -57,12 +57,17 @@ import de.dh.daps.ui.common.formatters.LocalCarbsUnit
 import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
 import de.dh.daps.ui.common.formatters.shortDate
 import de.dh.daps.ui.common.theme.AppPreview
-import de.dh.daps.ui.controls.history.BgHistoryChart
-import de.dh.daps.ui.controls.history.BgHistoryChartState
-import de.dh.daps.ui.controls.history.BgOverviewChart
-import de.dh.daps.ui.controls.history.HistoryDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
-import de.dh.daps.ui.controls.history.rememberBgHistoryChartState
+import de.dh.daps.ui.controls.history.new.HistoryChart
+import de.dh.daps.ui.controls.history.new.HistoryChartData
+import de.dh.daps.ui.controls.history.new.HistoryChartState
+import de.dh.daps.ui.controls.history.new.HistoryOverviewChart
+import de.dh.daps.ui.controls.history.new.ImpactCurvesConfig
+import de.dh.daps.ui.controls.history.new.InsulinBarsConfig
+import de.dh.daps.ui.controls.history.new.MealBarsConfig
+import de.dh.daps.ui.controls.history.new.SelectionConfig
+import de.dh.daps.ui.controls.history.new.TargetRangeConfig
+import de.dh.daps.ui.controls.history.new.rememberHistoryChartState
 import kotlin.math.abs
 
 @Composable
@@ -111,13 +116,9 @@ fun HistoryContent(
         }
     }
 
-    val initialShowHours = if (isLandscape) {
-        HistoryDiagramData.INITIAL_SHOW_HOURS_LANDSCAPE
-    } else {
-        HistoryDiagramData.INITIAL_SHOW_HOURS_PORTRAIT
-    }
+    val initialShowHours = if (isLandscape) 8.0 else HistoryChartData.INITIAL_SHOW_HOURS
     val chartState = key(historyUiState.dayOffset, isLandscape) {
-        rememberBgHistoryChartState(initialShowHours = initialShowHours)
+        rememberHistoryChartState(initialShowHours = initialShowHours)
     }
 
     Scaffold(
@@ -197,7 +198,7 @@ fun HistoryContent(
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
                 val diagramData = remember(historyUiState.dataSignature, glucoseUnit, carbsUnit) {
-                    HistoryDiagramData.create(
+                    HistoryChartData.create(
                         readings = historyUiState.readings,
                         glucoseUnit = glucoseUnit,
                         carbsUnit = carbsUnit,
@@ -352,8 +353,8 @@ fun DateRangeHeader(
 @Composable
 private fun HistoryPortraitContent(
     historyUiState: HistoryUiState,
-    diagramData: HistoryDiagramData?,
-    chartState: BgHistoryChartState,
+    diagramData: HistoryChartData?,
+    chartState: HistoryChartState,
     onPreviousDayClick: () -> Unit,
     onNextDayClick: () -> Unit,
     selectedTimestamp: Timestamp?,
@@ -375,11 +376,17 @@ private fun HistoryPortraitContent(
         )
 
         if (diagramData != null) {
-            BgHistoryChart(
-                diagramData = diagramData,
-                controlledState = chartState,
-                selectedTimestamp = if (historyUiState.showCoreInsights) selectedTimestamp else null,
-                onTimestampSelected = if (historyUiState.showCoreInsights) onTimestampSelected else null,
+            HistoryChart(
+                data = diagramData,
+                state = chartState,
+                targetRangeConfig = TargetRangeConfig.defaultFor(diagramData.glucoseUnit),
+                impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
+                mealBarsConfig = MealBarsConfig(meals = historyUiState.meals),
+                insulinBarsConfig = InsulinBarsConfig(applications = historyUiState.insulinApplications),
+                selectionConfig = if (historyUiState.showCoreInsights) SelectionConfig(
+                    selectedTimestamp = selectedTimestamp,
+                    onTimestampSelected = onTimestampSelected
+                ) else null,
                 modifier = if (historyUiState.showCoreInsights) Modifier.height(200.dp) else Modifier.weight(1.0f)
             )
 
@@ -396,8 +403,8 @@ private fun HistoryPortraitContent(
                         .padding(bottom = 16.dp)
                 )
             } else {
-                BgOverviewChart(
-                    diagramData = diagramData,
+                HistoryOverviewChart(
+                    data = diagramData,
                     state = chartState,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
@@ -420,8 +427,8 @@ private fun HistoryPortraitContent(
 @Composable
 private fun HistoryLandscapeContent(
     historyUiState: HistoryUiState,
-    diagramData: HistoryDiagramData?,
-    chartState: BgHistoryChartState,
+    diagramData: HistoryChartData?,
+    chartState: HistoryChartState,
     selectedTimestamp: Timestamp?,
     onTimestampSelected: (Timestamp) -> Unit,
     onInsightSelected: (CoreInsight) -> Unit,
@@ -432,11 +439,17 @@ private fun HistoryLandscapeContent(
             Row(
                 modifier = modifier.fillMaxSize()
             ) {
-                BgHistoryChart(
-                    diagramData = diagramData,
-                    controlledState = chartState,
-                    selectedTimestamp = selectedTimestamp,
-                    onTimestampSelected = onTimestampSelected,
+                HistoryChart(
+                    data = diagramData,
+                    state = chartState,
+                    targetRangeConfig = TargetRangeConfig.defaultFor(diagramData.glucoseUnit),
+                    impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
+                    mealBarsConfig = MealBarsConfig(meals = historyUiState.meals),
+                    insulinBarsConfig = InsulinBarsConfig(applications = historyUiState.insulinApplications),
+                    selectionConfig = SelectionConfig(
+                        selectedTimestamp = selectedTimestamp,
+                        onTimestampSelected = onTimestampSelected
+                    ),
                     modifier = Modifier
                         .weight(2f)
                         .fillMaxHeight()
@@ -455,11 +468,14 @@ private fun HistoryLandscapeContent(
             Column(
                 modifier = modifier.fillMaxSize()
             ) {
-                BgHistoryChart(
-                    diagramData = diagramData,
-                    controlledState = chartState,
-                    selectedTimestamp = null,
-                    onTimestampSelected = null,
+                HistoryChart(
+                    data = diagramData,
+                    state = chartState,
+                    targetRangeConfig = TargetRangeConfig.defaultFor(diagramData.glucoseUnit),
+                    impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
+                    mealBarsConfig = MealBarsConfig(meals = historyUiState.meals),
+                    insulinBarsConfig = InsulinBarsConfig(applications = historyUiState.insulinApplications),
+                    selectionConfig = null,
                     modifier = Modifier.weight(1f)
                 )
             }
