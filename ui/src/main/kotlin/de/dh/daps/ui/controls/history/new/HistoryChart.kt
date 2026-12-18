@@ -81,7 +81,7 @@ fun HistoryChart(
     modifier: Modifier = Modifier,
     state: HistoryChartState = rememberHistoryChartState(),
     glucoseLineConfig: GlucoseLineConfig = GlucoseLineConfig(),
-    impactCurvesConfig: ImpactCurvesConfig = ImpactCurvesConfig(),
+    impactCurvesConfig: ImpactCurvesConfig? = null,
     targetRangeConfig: TargetRangeConfig? = null,
     mealBarsConfig: MealBarsConfig? = null,
     insulinBarsConfig: InsulinBarsConfig? = null,
@@ -96,13 +96,16 @@ fun HistoryChart(
         state.maxX = data.maxX
     }
 
-    val showInsulin = impactCurvesConfig.showInsulin
-    val showCarbs = impactCurvesConfig.showCarbs
+    // Combine optional impact curves with any custom series
+    val secondarySeries = remember(data, impactCurvesConfig, customSeries) {
+        val impactSeries = impactCurvesConfig?.let { data.createImpactSeries(it) } ?: emptyList()
+        impactSeries + customSeries
+    }
 
-    LaunchedEffect(data.dataSignature, showInsulin, showCarbs, customSeries) {
+    LaunchedEffect(data.dataSignature, secondarySeries) {
         modelProducer.runTransaction {
             lineModel {
-                // Layer 0: BG chunks (line gap breaking)
+                // Layer 0: Primary BG chunks (Line gap breaking)
                 if (data.bgChunks.isEmpty()) {
                     series(x = listOf(0.0, data.maxX), y = listOf(0.0, 0.0))
                 } else {
@@ -111,22 +114,13 @@ fun HistoryChart(
                     }
                 }
             }
-            lineModel {
-                // Layer 1: Impact curves & custom series
-                if (showInsulin && data.insulinXValues.isNotEmpty()) {
-                    series(x = data.insulinXValues, y = data.insulinYValues)
-                } else if (showCarbs && data.carbXValues.isNotEmpty()) {
-                    series(x = listOf(0.0, data.maxX), y = listOf(0.0, 0.0))
-                }
 
-                if (showCarbs && data.carbXValues.isNotEmpty()) {
-                    series(x = data.carbXValues, y = data.carbYValues)
-                } else if (showInsulin && data.insulinXValues.isNotEmpty()) {
-                    series(x = listOf(0.0, data.maxX), y = listOf(0.0, 0.0))
-                }
-
-                for (series in customSeries) {
-                    series(x = series.xValues, y = series.yValues)
+            // Layer 1: Optional secondary series (Impact curves, custom series)
+            if (secondarySeries.isNotEmpty()) {
+                lineModel {
+                    for (series in secondarySeries) {
+                        series(x = series.xValues, y = series.yValues)
+                    }
                 }
             }
         }
@@ -149,7 +143,7 @@ fun HistoryChart(
         }
     }
 
-    val impactRangeProvider = remember(data.minX, data.maxX) {
+    val secondaryRangeProvider = remember(data.minX, data.maxX) {
         object : CartesianLayerRangeProvider {
             override fun getMinY(minY: Double, maxY: Double, extraStore: ExtraStore) = 0.0
             override fun getMaxY(minY: Double, maxY: Double, extraStore: ExtraStore) = maxY.coerceAtLeast(1.0)
@@ -168,13 +162,18 @@ fun HistoryChart(
         )
     )
 
-    val insulinLine = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(Fill(impactCurvesConfig.insulinColor))
-    )
-
-    val carbLine = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(Fill(impactCurvesConfig.carbColor))
-    )
+    val secondaryLayer = if (secondarySeries.isNotEmpty()) {
+        val secondaryLines = secondarySeries.map { s ->
+            LineCartesianLayer.rememberLine(
+                fill = LineCartesianLayer.LineFill.single(Fill(s.color))
+            )
+        }
+        rememberLineCartesianLayer(
+            lineProvider = LineCartesianLayer.LineProvider.series(secondaryLines),
+            rangeProvider = secondaryRangeProvider,
+            verticalAxisPosition = Axis.Position.Vertical.End
+        )
+    } else null
 
     val xAxisValueFormatter = remember(data.baseTimestamp) {
         CartesianValueFormatter { _, x, _ ->
@@ -257,6 +256,8 @@ fun HistoryChart(
         )
     }
 
+    val showInsulin = impactCurvesConfig?.showInsulin == true
+    val showCarbs = impactCurvesConfig?.showCarbs == true
     val ieLabel = stringResource(R.string.history_impact_ie_label)
     val carbsImpactLabel = when (data.carbsUnit) {
         CarbsUnit.GRAMS -> stringResource(R.string.history_impact_carbs_10_grams_per_h_label)
@@ -268,6 +269,34 @@ fun HistoryChart(
             if (showCarbs) carbsImpactLabel else null
         ).joinToString(" | ")
     }
+
+    val primaryLayer = rememberLineCartesianLayer(
+        lineProvider = LineCartesianLayer.LineProvider.series(bgLine),
+        rangeProvider = rangeProvider,
+        verticalAxisPosition = Axis.Position.Vertical.Start
+    )
+
+    val chart = rememberCartesianChart(
+        *listOfNotNull(primaryLayer, secondaryLayer).toTypedArray(),
+        startAxis = VerticalAxis.rememberStart(
+            label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
+            size = BaseAxis.Size.Fixed(45.dp)
+        ),
+        endAxis = if (secondarySeries.isNotEmpty()) {
+            VerticalAxis.rememberEnd(
+                label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
+                horizontalLabelPosition = VerticalAxis.HorizontalLabelPosition.Inside,
+                line = null,
+                guideline = null
+            )
+        } else null,
+        bottomAxis = HorizontalAxis.rememberBottom(
+            label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
+            valueFormatter = xAxisValueFormatter,
+            itemPlacer = xItemPlacer
+        ),
+        decorations = listOf(decoration)
+    )
 
     Column(modifier = modifier) {
         Row(
@@ -292,36 +321,7 @@ fun HistoryChart(
         }
 
         CartesianChartHost(
-            chart = rememberCartesianChart(
-                rememberLineCartesianLayer(
-                    lineProvider = LineCartesianLayer.LineProvider.series(bgLine),
-                    rangeProvider = rangeProvider,
-                    verticalAxisPosition = Axis.Position.Vertical.Start
-                ),
-                rememberLineCartesianLayer(
-                    lineProvider = LineCartesianLayer.LineProvider.series(insulinLine, carbLine),
-                    rangeProvider = impactRangeProvider,
-                    verticalAxisPosition = Axis.Position.Vertical.End
-                ),
-                startAxis = VerticalAxis.rememberStart(
-                    label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
-                    size = BaseAxis.Size.Fixed(45.dp)
-                ),
-                endAxis = if (showInsulin || showCarbs) {
-                    VerticalAxis.rememberEnd(
-                        label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
-                        horizontalLabelPosition = VerticalAxis.HorizontalLabelPosition.Inside,
-                        line = null,
-                        guideline = null
-                    )
-                } else null,
-                bottomAxis = HorizontalAxis.rememberBottom(
-                    label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
-                    valueFormatter = xAxisValueFormatter,
-                    itemPlacer = xItemPlacer
-                ),
-                decorations = listOf(decoration)
-            ),
+            chart = chart,
             modelProducer = modelProducer,
             scrollState = state.scrollState,
             zoomState = state.zoomState,
@@ -369,7 +369,7 @@ fun HistoryChartOrDefault(
     modifier: Modifier = Modifier,
     state: HistoryChartState = rememberHistoryChartState(),
     glucoseLineConfig: GlucoseLineConfig = GlucoseLineConfig(),
-    impactCurvesConfig: ImpactCurvesConfig = ImpactCurvesConfig(),
+    impactCurvesConfig: ImpactCurvesConfig? = null,
     targetRangeConfig: TargetRangeConfig? = null,
     mealBarsConfig: MealBarsConfig? = null,
     insulinBarsConfig: InsulinBarsConfig? = null,
@@ -533,6 +533,7 @@ fun HistoryChartPreview() {
                 data = data,
                 modifier = Modifier.height(300.dp),
                 targetRangeConfig = TargetRangeConfig(lowThreshold = 70.0, highThreshold = 180.0),
+                impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
                 mealBarsConfig = MealBarsConfig(showMealBars = true),
                 insulinBarsConfig = InsulinBarsConfig(showInsulinBars = true)
             )

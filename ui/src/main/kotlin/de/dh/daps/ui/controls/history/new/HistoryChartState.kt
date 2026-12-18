@@ -14,6 +14,8 @@ import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
+import de.dh.daps.common.MS_PER_MINUTE
+import de.dh.daps.common.domain.model.data.Timestamp
 
 /**
  * State object to observe and control scrolling and zooming in [HistoryChart].
@@ -49,6 +51,16 @@ class HistoryChartState internal constructor(
         }
     }
 
+    /**
+     * Currently visible time window converted directly into [Timestamp] range using [baseTimestamp].
+     */
+    fun visibleTimestampRange(baseTimestamp: Long): ClosedRange<Timestamp>? {
+        val range = visibleRange ?: return null
+        val startMs = (baseTimestamp + range.start * MS_PER_MINUTE).toLong()
+        val endMs = (baseTimestamp + range.endInclusive * MS_PER_MINUTE).toLong()
+        return Timestamp(startMs)..Timestamp(endMs)
+    }
+
     suspend fun scrollTo(x: Double) {
         val totalXRange = maxX - minX
         if (totalXRange <= 0.0) return
@@ -68,6 +80,16 @@ class HistoryChartState internal constructor(
         } else {
             scrollTo(x)
         }
+    }
+
+    suspend fun scrollToTimestamp(timestamp: Timestamp, baseTimestamp: Long) {
+        val xMinutes = (timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
+        scrollTo(xMinutes)
+    }
+
+    suspend fun scrollToCenter(timestamp: Timestamp, baseTimestamp: Long) {
+        val xMinutes = (timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
+        scrollToCenter(xMinutes)
     }
 
     suspend fun setVisibleRange(start: Double, end: Double) {

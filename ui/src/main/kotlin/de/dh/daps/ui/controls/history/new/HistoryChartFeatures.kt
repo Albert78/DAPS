@@ -106,5 +106,39 @@ data class CustomSeries(
     val yValues: List<Double>,
     val color: Color,
     val lineWidth: Dp = 2.dp,
-    val axisPosition: CustomAxisPosition = CustomAxisPosition.Start
+    val axisPosition: CustomAxisPosition = CustomAxisPosition.End
 )
+
+/**
+ * Helper extension to convert [ImpactCurvesConfig] into a list of [CustomSeries].
+ */
+fun HistoryChartData.createImpactSeries(
+    config: ImpactCurvesConfig = ImpactCurvesConfig()
+): List<CustomSeries> {
+    val result = mutableListOf<CustomSeries>()
+    if (config.showInsulin && insulinXValues.isNotEmpty() && insulinYValues.any { it > 0 }) {
+        result.add(
+            CustomSeries(
+                id = "insulin_activity",
+                name = "Insulin",
+                xValues = insulinXValues,
+                yValues = insulinYValues,
+                color = config.insulinColor,
+                axisPosition = CustomAxisPosition.End
+            )
+        )
+    }
+    if (config.showCarbs && carbXValues.isNotEmpty() && carbYValues.any { it > 0 }) {
+        result.add(
+            CustomSeries(
+                id = "carb_absorption",
+                name = "Carbs",
+                xValues = carbXValues,
+                yValues = carbYValues,
+                color = config.carbColor,
+                axisPosition = CustomAxisPosition.End
+            )
+        )
+    }
+    return result
+}
