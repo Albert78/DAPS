@@ -83,8 +83,9 @@ data class HistoryChartData(
                 endTimestampMs ?: lastReadingTs
             }
             val endTs = ((rawEndTs + MS_PER_HOUR - 1) / MS_PER_HOUR) * MS_PER_HOUR
-            val maxX = ((endTs - baseTimestamp).toDouble() / MS_PER_MINUTE)
+            val rawMaxX = ((endTs - baseTimestamp).toDouble() / MS_PER_MINUTE)
                 .coerceAtLeast(INITIAL_SHOW_HOURS * 60.0)
+            val maxX = (kotlin.math.round(rawMaxX * 1000.0)) / 1000.0
 
             val defaultInsulinCurve = InsulinCurve(dia.value.toDouble(), peak.value.toDouble())
             val insulinCurves = mutableMapOf<String, InsulinCurve>()
@@ -150,7 +151,8 @@ data class HistoryChartData(
             var currentChunk = mutableListOf<Pair<Double, Double>>()
 
             for (r in validReadings) {
-                val x = (r.timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
+                val rawX = (r.timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
+                val x = (kotlin.math.round(rawX * 1000.0)) / 1000.0
                 val y = if (glucoseUnit == GlucoseUnit.MG_DL) r.value.mgdl else r.value.mmol
                 if (currentChunk.isNotEmpty()) {
                     val prevX = currentChunk.last().first

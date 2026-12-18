@@ -273,7 +273,9 @@ fun DashboardContent(
             )
 
             Box(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
             ) {
                 val chartState = rememberHistoryChartState(
                     initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS
@@ -295,7 +297,8 @@ fun DashboardContent(
                         ),
                         state = chartState,
                         impactCurvesConfig = ImpactCurvesConfig(showInsulin = insulinVisible, showCarbs = carbsVisible),
-                        onChartClick = onHistoryChartClick
+                        onChartClick = onHistoryChartClick,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }

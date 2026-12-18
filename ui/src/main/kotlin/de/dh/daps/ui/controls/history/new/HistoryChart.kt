@@ -59,6 +59,7 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.Position
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import de.dh.daps.common.MS_PER_MINUTE
@@ -175,6 +176,78 @@ fun HistoryChart(
         )
     } else null
 
+    val bgAxisItemPlacer = remember(data.glucoseUnit) {
+        object : VerticalAxis.ItemPlacer {
+            override fun getLabelValues(
+                context: CartesianDrawingContext,
+                axisHeight: Float,
+                maxLabelHeight: Float,
+                position: Axis.Position.Vertical
+            ): List<Double> {
+                val maxY = context.ranges.getYRange(position).maxY
+                return getValues(maxY)
+            }
+
+            override fun getWidthMeasurementLabelValues(
+                context: CartesianMeasuringContext,
+                axisHeight: Float,
+                maxLabelHeight: Float,
+                position: Axis.Position.Vertical
+            ): List<Double> {
+                return getValues(if (data.glucoseUnit == GlucoseUnit.MG_DL) 300.0 else 16.7)
+            }
+
+            override fun getHeightMeasurementLabelValues(
+                context: CartesianMeasuringContext,
+                position: Axis.Position.Vertical
+            ): List<Double> {
+                return getValues(if (data.glucoseUnit == GlucoseUnit.MG_DL) 300.0 else 16.7)
+            }
+
+            private fun getValues(maxY: Double): List<Double> {
+                val v = mutableListOf<Double>()
+                if (data.glucoseUnit == GlucoseUnit.MG_DL) {
+                    var c = 50.0
+                    while (c <= maxY) { v.add(c); c += 50.0 }
+                } else {
+                    var c = 3.0
+                    while (c <= maxY) { v.add(c); c += 3.0 }
+                }
+                return v
+            }
+
+            override fun getTopLayerMargin(
+                context: CartesianMeasuringContext,
+                verticalLabelPosition: Position.Vertical,
+                maxLabelHeight: Float,
+                maxLineThickness: Float
+            ) = 0f
+
+            override fun getBottomLayerMargin(
+                context: CartesianMeasuringContext,
+                verticalLabelPosition: Position.Vertical,
+                maxLabelHeight: Float,
+                maxLineThickness: Float
+            ) = 0f
+        }
+    }
+
+    val bgAxisValueFormatter = remember(data.glucoseUnit) {
+        CartesianValueFormatter { _, value, _ ->
+            if (data.glucoseUnit == GlucoseUnit.MG_DL) {
+                String.format(Locale.getDefault(), "%.0f", value)
+            } else {
+                String.format(Locale.getDefault(), "%.1f", value)
+            }
+        }
+    }
+
+    val secondaryAxisValueFormatter = remember {
+        CartesianValueFormatter { _, value, _ ->
+            String.format(Locale.getDefault(), "%.1f", value)
+        }
+    }
+
     val xAxisValueFormatter = remember(data.baseTimestamp) {
         CartesianValueFormatter { _, x, _ ->
             val cal = Calendar.getInstance().apply {
@@ -184,6 +257,27 @@ fun HistoryChart(
         }
     }
 
+    /*
+     * Custom ItemPlacer for the X-axis (time labels).
+     *
+     * WITHOUT WORKAROUNDS, the naive implementation would be very simple:
+     *   var curr = 0.0
+     *   while (curr <= fullXRange.endInclusive) { values.add(curr); curr += spacing }
+     *
+     * WHY WE NEED THESE ADJUSTMENTS:
+     * 1. maxAllowedX (right-edge buffer):
+     *    Vico centers label text over the tick. A tick near the right boundary causes the right half
+     *    of the text ("15:00") to overflow the chart bounds, so Vico truncates it to "...".
+     *    maxAllowedX = fullXRange.endInclusive - (spacing * 0.3) suppresses label ticks in the final
+     *    30% of the spacing interval before the right edge.
+     *
+     * 2. startOffset (clock-hour alignment):
+     *    Aligns ticks to clean clock hours (e.g., 12:00, 14:00) instead of arbitrary minute offsets
+     *    from baseTimestamp.
+     *
+     * 3. Dynamic spacing:
+     *    Scales label step intervals (1h, 2h, 3h, 4h, 6h) based on the visible range (span / 60.0).
+     */
     val xItemPlacer = remember(data.baseTimestamp) {
         object : HorizontalAxis.ItemPlacer {
             override fun getLabelValues(
@@ -193,18 +287,26 @@ fun HistoryChart(
                 maxLabelWidth: Float
             ): List<Double> {
                 val span = visibleXRange.endInclusive - visibleXRange.start
+                val visibleHours = if (span > 0.0) span / 60.0 else 4.0
                 val spacing = when {
-                    span <= 120.0 -> 30.0
-                    span <= 360.0 -> 60.0
-                    span <= 720.0 -> 120.0
-                    else -> 240.0
+                    visibleHours <= 5.0 -> 60.0
+                    visibleHours <= 10.0 -> 120.0
+                    visibleHours <= 16.0 -> 180.0
+                    visibleHours <= 22.0 -> 240.0
+                    else -> 360.0
                 }
                 val cal = Calendar.getInstance().apply { timeInMillis = data.baseTimestamp }
-                val minuteOfHour = cal.get(Calendar.MINUTE)
-                val offset = (spacing - (minuteOfHour % spacing)) % spacing
+                val hour = cal.get(Calendar.HOUR_OF_DAY)
+                val minute = cal.get(Calendar.MINUTE)
+                val minuteOfDay = hour * 60 + minute
+                val spacingInt = spacing.toInt()
+                val rem = minuteOfDay % spacingInt
+                val startOffset = if (rem == 0) 0.0 else (spacingInt - rem).toDouble()
+
                 val values = mutableListOf<Double>()
-                var curr = offset
-                while (curr <= fullXRange.endInclusive) {
+                var curr = startOffset
+                val maxAllowedX = fullXRange.endInclusive - (spacing * 0.3)
+                while (curr <= maxAllowedX) {
                     if (curr >= fullXRange.start) {
                         values.add(curr)
                     }
@@ -280,11 +382,14 @@ fun HistoryChart(
         *listOfNotNull(primaryLayer, secondaryLayer).toTypedArray(),
         startAxis = VerticalAxis.rememberStart(
             label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
+            itemPlacer = bgAxisItemPlacer,
+            valueFormatter = bgAxisValueFormatter,
             size = BaseAxis.Size.Fixed(45.dp)
         ),
         endAxis = if (secondarySeries.isNotEmpty()) {
             VerticalAxis.rememberEnd(
                 label = rememberAxisLabelComponent(style = TextStyle(color = ExtendedTheme.semanticColors.highContrast)),
+                valueFormatter = secondaryAxisValueFormatter,
                 horizontalLabelPosition = VerticalAxis.HorizontalLabelPosition.Inside,
                 line = null,
                 guideline = null
@@ -298,7 +403,9 @@ fun HistoryChart(
         decorations = listOf(decoration)
     )
 
-    Column(modifier = modifier) {
+    val effectiveModifier = if (modifier == Modifier) Modifier.height(200.dp) else modifier
+
+    Column(modifier = effectiveModifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
