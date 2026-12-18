@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -345,9 +346,11 @@ fun HistoryChart(
     }
 
     val layerBoundsRef = remember { LayerBoundsRef() }
+    val context = LocalContext.current
 
-    val decoration = remember(data, state, targetRangeConfig, glucoseLineConfig, mealBarsConfig, insulinBarsConfig, selectionConfig) {
+    val decoration = remember(context, data, state, targetRangeConfig, glucoseLineConfig, mealBarsConfig, insulinBarsConfig, selectionConfig) {
         HistoryChartDecoration(
+            context = context,
             data = data,
             controlledState = state,
             targetRangeConfig = targetRangeConfig,
