@@ -41,6 +41,7 @@ import de.dh.daps.ui.common.formatters.relativeTimeAgo
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.theme.ExtendedTheme
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CurrentBgView(
@@ -65,7 +66,7 @@ fun CurrentBgView(
 
                 // Wait until the next 10s boundary relative to the BG timestamp
                 val next10sBoundary = ((currentDiff / 10000) + 1) * 10000
-                delay(next10sBoundary - currentDiff)
+                delay((next10sBoundary - currentDiff).milliseconds)
             }
         }
     }
@@ -159,10 +160,10 @@ fun CurrentBgView(
 
 @Composable
 fun CurrentBgView(
-    currentBgUiState: CurrentBgUiState,
+    glucoseUiState: GlucoseUiState,
     modifier: Modifier = Modifier
 ) {
-    val currentBgValue = currentBgUiState.currentBgValue
+    val currentBgValue = glucoseUiState.currentBgValue
 
     val centerText = glucoseValue(currentBgValue?.bgValue, default = "?")
 
@@ -209,10 +210,9 @@ fun CurrentBgView(
     )
 }
 
-fun createSampleGoodBgUiState(): CurrentBgUiState {
-    return CurrentBgUiState(
+fun createSampleGoodGlucoseUiState(): GlucoseUiState {
+    return GlucoseUiState(
         isLoading = false,
-        isError = false,
         currentBgValue = CurrentBgData.valid(
             bgValue = BgValue.fromMgDl(90),
             delta = BgDelta.fromMgDl(0),
@@ -227,9 +227,8 @@ fun createSampleGoodBgUiState(): CurrentBgUiState {
 fun BgInvalidViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.invalid()
             )
         )
@@ -241,9 +240,8 @@ fun BgInvalidViewPreview() {
 fun BgOldViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.oldValue(
                     bgValue = BgValue.fromMgDl(110),
                     timestamp = Timestamp.now().minusHours(3)
@@ -258,9 +256,8 @@ fun BgOldViewPreview() {
 fun BgVeryHighViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.valid(
                     bgValue = BgValue.fromMgDl(325),
                     delta = BgDelta.fromMgDl(+20),
@@ -277,9 +274,8 @@ fun BgVeryHighViewPreview() {
 fun BgHighViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.valid(
                     bgValue = BgValue.fromMgDl(225),
                     delta = BgDelta.fromMgDl(+15),
@@ -296,7 +292,7 @@ fun BgHighViewPreview() {
 fun BgGoodUpViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = createSampleGoodBgUiState()
+            glucoseUiState = createSampleGoodGlucoseUiState()
         )
     }
 }
@@ -306,9 +302,8 @@ fun BgGoodUpViewPreview() {
 fun BgGoodFlatViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.valid(
                     bgValue = BgValue.fromMgDl(125),
                     delta = BgDelta.fromMgDl(+0),
@@ -326,9 +321,8 @@ fun BgGoodFlatViewPreview() {
 fun BgLowViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.valid(
                     bgValue = BgValue.fromMgDl(60),
                     delta = BgDelta.fromMgDl(-5),
@@ -346,9 +340,8 @@ fun BgLowViewPreview() {
 fun BgVeryLowViewPreview() {
     AppPreview {
         CurrentBgView(
-            currentBgUiState = CurrentBgUiState(
+            glucoseUiState = GlucoseUiState(
                 isLoading = false,
-                isError = false,
                 currentBgValue = CurrentBgData.valid(
                     bgValue = BgValue.fromMgDl(45),
                     delta = BgDelta.fromMgDl(-10),

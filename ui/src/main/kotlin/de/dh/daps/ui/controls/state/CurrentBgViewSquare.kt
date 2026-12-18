@@ -40,10 +40,10 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CurrentBgViewSquare(
-    currentBgUiState: CurrentBgUiState,
+    glucoseUiState: GlucoseUiState,
     modifier: Modifier = Modifier
 ) {
-    val currentBgValue = currentBgUiState.currentBgValue
+    val currentBgValue = glucoseUiState.currentBgValue
     val timestamp = currentBgValue?.timestamp
 
     var diffMs by remember(timestamp) {
@@ -143,9 +143,8 @@ fun CurrentBgViewSquare(
 @Preview(showBackground = true)
 @Composable
 fun CurrentBgViewSquarePreview() {
-    val state = CurrentBgUiState(
+    val state = GlucoseUiState(
         isLoading = false,
-        isError = false,
         currentBgValue = CurrentBgData.valid(
             bgValue = BgValue.fromMgDl(125),
             delta = BgDelta.fromMgDl(+15),
@@ -155,7 +154,7 @@ fun CurrentBgViewSquarePreview() {
     )
     AppPreview {
         Box(Modifier.padding(16.dp)) {
-            CurrentBgViewSquare(currentBgUiState = state)
+            CurrentBgViewSquare(glucoseUiState = state)
         }
     }
 }

@@ -85,10 +85,12 @@ import de.dh.daps.ui.controls.history.RecentHistoryAndImpactChartOrDefault
 import de.dh.daps.ui.controls.history.RecentHistoryAndImpactDiagramData
 import de.dh.daps.ui.controls.history.createSampleReadings
 import de.dh.daps.ui.controls.history.rememberSimpleBgHistoryChartState
-import de.dh.daps.ui.controls.state.CurrentBgUiState
+import de.dh.daps.ui.controls.state.ApsStatusUiState
+import de.dh.daps.ui.controls.state.CurrentStateUiState
 import de.dh.daps.ui.controls.state.CurrentStateView
 import de.dh.daps.ui.controls.state.CurrentStateViewModel
-import de.dh.daps.ui.controls.state.createSampleGoodBgUiState
+import de.dh.daps.ui.controls.state.TherapySummaryUiState
+import de.dh.daps.ui.controls.state.createSampleGoodGlucoseUiState
 import de.dh.daps.ui.screens.fullscreenalerts.getAlarmTypeTitle
 import de.dh.daps.ui.screens.permissions.PermissionStatus
 import de.dh.daps.ui.screens.permissions.PermissionsUiModel
@@ -116,19 +118,15 @@ fun DashboardScreen(
     extraContent: (@Composable () -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val currentBgUiState by currentStateViewModel.currentBgUiState.collectAsState()
+    val currentStateUiState by currentStateViewModel.currentStateUiState.collectAsState()
     val recentHistoryUiState by recentHistoryViewModel.recentHistoryUiState.collectAsState()
-    val iob by currentStateViewModel.iob.collectAsState()
-    val cob by currentStateViewModel.cob.collectAsState()
     val apsControlUiState by apsControlViewModel.uiState.collectAsState()
     val permissionsUiState by permissionsViewModel.uiState.collectAsState()
 
     DashboardContent(
         dashboardUiState = uiState,
-        currentBgUiState = currentBgUiState,
+        currentStateUiState = currentStateUiState,
         recentHistoryUiState = recentHistoryUiState,
-        iob = iob,
-        cob = cob,
         apsControlUiState = apsControlUiState,
         permissionsUiState = permissionsUiState,
         onFixPermissionsClick = onFixPermissions,
@@ -152,10 +150,8 @@ fun DashboardScreen(
 @Composable
 fun DashboardContent(
     dashboardUiState: DashboardUiState,
-    currentBgUiState: CurrentBgUiState,
+    currentStateUiState: CurrentStateUiState,
     recentHistoryUiState: RecentHistoryUiState,
-    iob: InsulinAmount,
-    cob: Double,
     apsControlUiState: ApsControlUiState,
     permissionsUiState: PermissionsUiModel,
     onFixPermissionsClick: () -> Unit,
@@ -250,9 +246,7 @@ fun DashboardContent(
                 }
 
             CurrentStateView(
-                currentBgUiState = currentBgUiState,
-                iob = iob,
-                cob = cob,
+                currentStateUiState = currentStateUiState,
                 modifier = Modifier.fillMaxWidth(),
                 carbsVisible = carbsVisible,
                 onCarbsToggle = { carbsVisible = it },
@@ -671,10 +665,16 @@ fun DashboardPreview() {
                 isError = false,
                 apsMode = ApsMode.AutoCorrection
             ),
-            currentBgUiState = createSampleGoodBgUiState(),
+            currentStateUiState = CurrentStateUiState(
+                glucoseState = createSampleGoodGlucoseUiState(),
+                apsStatusState = ApsStatusUiState(isLoading = false),
+                therapySummaryState = TherapySummaryUiState(
+                    isLoading = false,
+                    iob = InsulinAmount(1.57),
+                    cob = 12.0
+                )
+            ),
             recentHistoryUiState = createSampleRecentHistoryUiState(),
-            iob = InsulinAmount(1.57),
-            cob = 12.0,
             apsControlUiState = createSampleApsControlUiState(),
             permissionsUiState = PermissionsUiModel(
                 isLoading = false,
@@ -709,10 +709,16 @@ fun DashboardPermissionsWarningPreview() {
                     isError = false,
                     apsMode = ApsMode.AutoCorrection
                 ),
-                currentBgUiState = createSampleGoodBgUiState(),
+                currentStateUiState = CurrentStateUiState(
+                    glucoseState = createSampleGoodGlucoseUiState(),
+                    apsStatusState = ApsStatusUiState(isLoading = false),
+                    therapySummaryState = TherapySummaryUiState(
+                        isLoading = false,
+                        iob = InsulinAmount(1.57),
+                        cob = 12.0
+                    )
+                ),
                 recentHistoryUiState = createSampleRecentHistoryUiState(),
-                iob = InsulinAmount(1.57),
-                cob = 12.0,
                 apsControlUiState = createSampleApsControlUiState(),
                 permissionsUiState = PermissionsUiModel(
                     isLoading = false,

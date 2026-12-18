@@ -10,7 +10,6 @@ import de.dh.daps.common.domain.model.data.BgSampleKind
 import de.dh.daps.common.domain.model.data.GlucoseUnit
 import de.dh.daps.common.domain.model.data.Tick
 import de.dh.daps.common.domain.model.data.Timestamp
-import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.common.domain.model.therapy.TherapySnapshot
@@ -22,8 +21,11 @@ import de.dh.daps.core.SystemRegistry
 import de.dh.daps.core.aps.CoreState
 import de.dh.daps.core.orchestration.ApsIssue
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -33,17 +35,32 @@ import kotlinx.coroutines.launch
 class CurrentStateViewModel(
     systemRegistry: SystemRegistry
 ) : ViewModel(), TickHandler {
-    private val _currentBgUiState = MutableStateFlow(CurrentBgUiState(
-        isLoading = true,
-        isError = false
+    private val _glucoseUiState = MutableStateFlow(GlucoseUiState(
+        isLoading = true
     ))
-    val currentBgUiState = _currentBgUiState.asStateFlow()
+    val glucoseUiState = _glucoseUiState.asStateFlow()
 
-    private val _iob = MutableStateFlow(InsulinAmount.ZERO)
-    val iob = _iob.asStateFlow()
+    private val _apsStatusUiState = MutableStateFlow(ApsStatusUiState())
+    val apsStatusUiState = _apsStatusUiState.asStateFlow()
 
-    private val _cob = MutableStateFlow(0.0)
-    val cob = _cob.asStateFlow()
+    private val _therapySummaryUiState = MutableStateFlow(TherapySummaryUiState())
+    val therapySummaryUiState = _therapySummaryUiState.asStateFlow()
+
+    val currentStateUiState: StateFlow<CurrentStateUiState> = combine(
+        _glucoseUiState,
+        _apsStatusUiState,
+        _therapySummaryUiState
+    ) { glucose, apsStatus, therapySummary ->
+        CurrentStateUiState(
+            glucoseState = glucose,
+            apsStatusState = apsStatus,
+            therapySummaryState = therapySummary
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = CurrentStateUiState()
+    )
 
     private val timeService = systemRegistry.timeService
     private val glucoseSourceManager = systemRegistry.glucoseSourceManager
@@ -92,20 +109,28 @@ class CurrentStateViewModel(
                 val filteredInsulin = insulin.filter { it.timestamp.ms >= limit10hMs }
                 val filteredMeals = meals.filter { it.timestamp.ms >= limit10hMs }
 
-                _iob.value = carbsInsulinCalculator.iob(insulinDoses = filteredInsulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
-                _cob.value = carbsInsulinCalculator.cob(meals = filteredMeals, timestamp = now, includeFutureMeals = false)
+                val calculatedIob = carbsInsulinCalculator.iob(insulinDoses = filteredInsulin.toActiveDoses(), timestamp = now, snapshot = snapshot)
+                val calculatedCob = carbsInsulinCalculator.cob(meals = filteredMeals, timestamp = now, includeFutureMeals = false)
 
-                updateUiModel(readings, coreState, apsIssues, isCalculating)
+                _therapySummaryUiState.value = TherapySummaryUiState(
+                    isLoading = false,
+                    iob = calculatedIob,
+                    cob = calculatedCob
+                )
+
+                _apsStatusUiState.value = ApsStatusUiState(
+                    isLoading = false,
+                    coreState = coreState,
+                    apsIssues = apsIssues,
+                    isCalculating = isCalculating
+                )
+
+                updateGlucoseUiModel(readings)
             }.collect { }
         }
     }
 
-    private fun updateUiModel(
-        readings: List<BgReading>,
-        coreState: CoreState,
-        apsIssues: Set<ApsIssue>,
-        isCalculating: Boolean
-    ) {
+    private fun updateGlucoseUiModel(readings: List<BgReading>) {
         val glucoseUnit = appPreferencesRepository.cachedPreferences.value?.glucoseUnit ?: GlucoseUnit.MG_DL
 
         val now = Timestamp.now()
@@ -121,36 +146,28 @@ class CurrentStateViewModel(
         val nextExpectedTimestamp = glucoseSourceManager.predictNextValueTimestamp()
         val readingsTimeDelay = glucoseSourceManager.readingsTimeDelay
 
-        _currentBgUiState.update {
+        _glucoseUiState.update {
             if (latest == null) {
                 val limit2HoursMs = timestampNowMs - OLD_READINGS_THRESHOLD
                 val olderReading = readings
                     .lastOrNull { it.sampleKind == BgSampleKind.Value && it.timestamp.ms > limit2HoursMs }
 
                 if (olderReading == null) {
-                    CurrentBgUiState(
+                    GlucoseUiState(
                         isLoading = false,
-                        isError = false,
                         currentBgValue = CurrentBgData.invalid(),
                         nextExpectedTimestamp = nextExpectedTimestamp,
-                        readingsTimeDelay = readingsTimeDelay,
-                        coreState = coreState,
-                        apsIssues = apsIssues,
-                        isCalculating = isCalculating
+                        readingsTimeDelay = readingsTimeDelay
                     )
                 } else {
-                    CurrentBgUiState(
+                    GlucoseUiState(
                         isLoading = false,
-                        isError = false,
                         currentBgValue = CurrentBgData.oldValue(
                             bgValue = olderReading.value,
                             timestamp = olderReading.timestamp
                         ),
                         nextExpectedTimestamp = nextExpectedTimestamp,
-                        readingsTimeDelay = readingsTimeDelay,
-                        coreState = coreState,
-                        apsIssues = apsIssues,
-                        isCalculating = isCalculating
+                        readingsTimeDelay = readingsTimeDelay
                     )
                 }
             } else {
@@ -190,9 +207,8 @@ class CurrentStateViewModel(
                     else -> BgTrend.Flat
                 }
 
-                CurrentBgUiState(
+                GlucoseUiState(
                     isLoading = false,
-                    isError = false,
                     currentBgValue = CurrentBgData.valid(
                         bgValue = bgValue,
                         delta = regressionDelta5m?.let { BgDelta.fromMgDl(it.toInt()) },
@@ -201,10 +217,7 @@ class CurrentStateViewModel(
                         glucoseUnit = glucoseUnit
                     ),
                     nextExpectedTimestamp = nextExpectedTimestamp,
-                    readingsTimeDelay = readingsTimeDelay,
-                    coreState = coreState,
-                    apsIssues = apsIssues,
-                    isCalculating = isCalculating
+                    readingsTimeDelay = readingsTimeDelay
                 )
             }
         }

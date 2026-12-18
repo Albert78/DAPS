@@ -70,9 +70,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun CurrentStateView(
-    currentBgUiState: CurrentBgUiState,
-    iob: InsulinAmount,
-    cob: Double,
+    currentStateUiState: CurrentStateUiState,
     modifier: Modifier = Modifier,
     carbsVisible: Boolean = true,
     onCarbsToggle: (Boolean) -> Unit = {},
@@ -80,7 +78,33 @@ fun CurrentStateView(
     onInsulinToggle: (Boolean) -> Unit = {},
     onSystemClick: () -> Unit = {}
 ) {
-    val currentBgValue = currentBgUiState.currentBgValue
+    CurrentStateView(
+        glucoseUiState = currentStateUiState.glucoseState,
+        apsStatusUiState = currentStateUiState.apsStatusState,
+        therapySummaryUiState = currentStateUiState.therapySummaryState,
+        modifier = modifier,
+        carbsVisible = carbsVisible,
+        onCarbsToggle = onCarbsToggle,
+        insulinVisible = insulinVisible,
+        onInsulinToggle = onInsulinToggle,
+        onSystemClick = onSystemClick
+    )
+}
+
+
+@Composable
+fun CurrentStateView(
+    glucoseUiState: GlucoseUiState,
+    apsStatusUiState: ApsStatusUiState,
+    therapySummaryUiState: TherapySummaryUiState,
+    modifier: Modifier = Modifier,
+    carbsVisible: Boolean = true,
+    onCarbsToggle: (Boolean) -> Unit = {},
+    insulinVisible: Boolean = true,
+    onInsulinToggle: (Boolean) -> Unit = {},
+    onSystemClick: () -> Unit = {}
+) {
+    val currentBgValue = glucoseUiState.currentBgValue
     val timestamp = currentBgValue?.timestamp
 
     var diffMs by remember(timestamp) {
@@ -134,8 +158,8 @@ fun CurrentStateView(
         else -> 0f
     }
 
-    val cobText = carbsValue(cob)
-    val iobText = insulinValue(iob.iu)
+    val cobText = if (therapySummaryUiState.isLoading) "-" else carbsValue(therapySummaryUiState.cob)
+    val iobText = if (therapySummaryUiState.isLoading) "-" else insulinValue(therapySummaryUiState.iob.iu)
 
     Surface(
         modifier = modifier,
@@ -277,12 +301,13 @@ fun CurrentStateView(
                     }
 
                     // System Column
-                    val coreState = currentBgUiState.coreState
+                    val coreState = apsStatusUiState.coreState
                     val primaryColor = MaterialTheme.colorScheme.primary
                     val (statusColor, hasIssues) = when {
-                        currentBgUiState.apsIssues.isNotEmpty() -> colors.bad to true
+                        apsStatusUiState.isLoading -> Color.Gray to false
+                        apsStatusUiState.apsIssues.isNotEmpty() -> colors.bad to true
                         coreState !is CoreState.Active -> Color.Gray to false
-                        currentBgUiState.isCalculating -> primaryColor to false
+                        apsStatusUiState.isCalculating -> primaryColor to false
                         else -> colors.good to false
                     }
 
@@ -297,7 +322,7 @@ fun CurrentStateView(
                         label = "pulseAlpha"
                     )
 
-                    val dotAlpha = if (currentBgUiState.isCalculating) pulseAlpha else 1.0f
+                    val dotAlpha = if (apsStatusUiState.isCalculating) pulseAlpha else 1.0f
 
                     Column(
                         modifier = Modifier
@@ -321,10 +346,11 @@ fun CurrentStateView(
                                 color = Color.Gray
                             )
                         }
-                        val labelRes = when {
-                            coreState !is CoreState.Active -> R.string.label_inactive
-                            currentBgUiState.isCalculating -> R.string.label_calculating
-                            else -> R.string.label_ready
+                        val labelText = when {
+                            apsStatusUiState.isLoading -> "-"
+                            coreState !is CoreState.Active -> stringResource(R.string.label_inactive)
+                            apsStatusUiState.isCalculating -> stringResource(R.string.label_calculating)
+                            else -> stringResource(R.string.label_ready)
                         }
                         if (hasIssues) {
                             Icon(
@@ -335,7 +361,7 @@ fun CurrentStateView(
                             )
                         } else {
                             Text(
-                                text = stringResource(labelRes),
+                                text = labelText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -347,7 +373,7 @@ fun CurrentStateView(
 
             NextReadingIcon(
                 diffMs = diffMs,
-                readingsTimeDelayMs = currentBgUiState.readingsTimeDelay.inMs(),
+                readingsTimeDelayMs = glucoseUiState.readingsTimeDelay.inMs(),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
@@ -399,24 +425,31 @@ private fun NextReadingIcon(
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun CurrentStateViewPreview() {
-    val state = CurrentBgUiState(
+    val glucoseState = GlucoseUiState(
         isLoading = false,
-        isError = false,
         currentBgValue = CurrentBgData.valid(
             bgValue = BgValue.fromMgDl(125),
             delta = BgDelta.fromMgDl(+15),
             trend = BgTrend.FortyFiveUp,
             timestamp = Timestamp.now(),
-        ),
+        )
+    )
+    val apsState = ApsStatusUiState(
+        isLoading = false,
         coreState = CoreState.Active(issues = emptySet()),
         apsIssues = emptySet()
+    )
+    val therapySummaryState = TherapySummaryUiState(
+        isLoading = false,
+        iob = InsulinAmount(1.57),
+        cob = 12.0
     )
     AppPreview {
         Box(Modifier.padding(16.dp)) {
             CurrentStateView(
-                currentBgUiState = state,
-                iob = InsulinAmount(1.57),
-                cob = 12.0
+                glucoseUiState = glucoseState,
+                apsStatusUiState = apsState,
+                therapySummaryUiState = therapySummaryState
             )
         }
     }
@@ -425,25 +458,32 @@ fun CurrentStateViewPreview() {
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Composable
 fun CurrentStateViewCalculatingPreview() {
-    val state = CurrentBgUiState(
+    val glucoseState = GlucoseUiState(
         isLoading = false,
-        isError = false,
         currentBgValue = CurrentBgData.valid(
             bgValue = BgValue.fromMgDl(125),
             delta = BgDelta.fromMgDl(+15),
             trend = BgTrend.FortyFiveUp,
             timestamp = Timestamp.now(),
-        ),
+        )
+    )
+    val apsState = ApsStatusUiState(
+        isLoading = false,
         coreState = CoreState.Active(issues = emptySet()),
         apsIssues = emptySet(),
         isCalculating = true
     )
+    val therapySummaryState = TherapySummaryUiState(
+        isLoading = false,
+        iob = InsulinAmount(1.57),
+        cob = 12.0
+    )
     AppPreview {
         Box(Modifier.padding(16.dp)) {
             CurrentStateView(
-                currentBgUiState = state,
-                iob = InsulinAmount(1.57),
-                cob = 12.0
+                glucoseUiState = glucoseState,
+                apsStatusUiState = apsState,
+                therapySummaryUiState = therapySummaryState
             )
         }
     }
@@ -453,22 +493,29 @@ fun CurrentStateViewCalculatingPreview() {
 @Composable
 fun CurrentStateViewOldValuePreview() {
     val timestamp45MinAgo = Timestamp(System.currentTimeMillis() - 45 * 60 * 1000L)
-    val state = CurrentBgUiState(
+    val glucoseState = GlucoseUiState(
         isLoading = false,
-        isError = false,
         currentBgValue = CurrentBgData.oldValue(
             bgValue = BgValue.fromMgDl(125),
             timestamp = timestamp45MinAgo,
-        ),
+        )
+    )
+    val apsState = ApsStatusUiState(
+        isLoading = false,
         coreState = CoreState.Active(issues = emptySet()),
         apsIssues = emptySet()
+    )
+    val therapySummaryState = TherapySummaryUiState(
+        isLoading = false,
+        iob = InsulinAmount(1.57),
+        cob = 12.0
     )
     AppPreview {
         Box(Modifier.padding(16.dp)) {
             CurrentStateView(
-                currentBgUiState = state,
-                iob = InsulinAmount(1.57),
-                cob = 12.0
+                glucoseUiState = glucoseState,
+                apsStatusUiState = apsState,
+                therapySummaryUiState = therapySummaryState
             )
         }
     }
@@ -478,22 +525,29 @@ fun CurrentStateViewOldValuePreview() {
 @Composable
 fun CurrentStateViewInvalidValuePreview() {
     val timestamp121MinAgo = Timestamp(System.currentTimeMillis() - 120 * 60 * 1000L)
-    val state = CurrentBgUiState(
+    val glucoseState = GlucoseUiState(
         isLoading = false,
-        isError = false,
         currentBgValue = CurrentBgData.oldValue(
             bgValue = BgValue.INVALID,
             timestamp = timestamp121MinAgo,
-        ),
+        )
+    )
+    val apsState = ApsStatusUiState(
+        isLoading = false,
         coreState = CoreState.Active(issues = emptySet()),
         apsIssues = emptySet()
+    )
+    val therapySummaryState = TherapySummaryUiState(
+        isLoading = false,
+        iob = InsulinAmount(1.57),
+        cob = 12.0
     )
     AppPreview {
         Box(Modifier.padding(16.dp)) {
             CurrentStateView(
-                currentBgUiState = state,
-                iob = InsulinAmount(1.57),
-                cob = 12.0
+                glucoseUiState = glucoseState,
+                apsStatusUiState = apsState,
+                therapySummaryUiState = therapySummaryState
             )
         }
     }
