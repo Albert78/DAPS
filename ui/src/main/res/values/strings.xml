@@ -506,7 +506,6 @@
     <string name="food_photo_action_crop">Foto zuschneiden</string>
     <string name="food_photo_export_success">Foto wurde in der Galerie gespeichert</string>
     <string name="food_photo_export_failed">Foto konnte nicht in der Galerie gespeichert werden</string>
-    <string name="food_photo_crop_not_supported">Keine App zum Zuschneiden von Bildern installiert</string>
     <string name="food_library_sort_by">Sortieren nach</string>
     <string name="food_library_sort_name_asc">Name (A–Z)</string>
     <string name="food_library_sort_name_desc">Name (Z–A)</string>

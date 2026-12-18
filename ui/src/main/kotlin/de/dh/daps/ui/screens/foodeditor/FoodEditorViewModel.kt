@@ -27,6 +27,7 @@ data class FoodEditorUiState(
     val carbsUnit: CarbsUnit = CarbsUnit.GRAMS,
     val selectedMealTypeId: String? = null,
     val category: String = "",
+    val existingCategories: List<String> = emptyList(),
     val notes: String = "",
     val imagePaths: List<String> = emptyList(),
     val isFavorite: Boolean = false,
@@ -53,6 +54,14 @@ class FoodEditorViewModel(
     val uiState: StateFlow<FoodEditorUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            foodRepository.observeCategories().collect { categories ->
+                _uiState.update { current ->
+                    current.copy(existingCategories = categories)
+                }
+            }
+        }
+
         viewModelScope.launch {
             val mealTypes = treatmentRepository.getAllMealTypes()
             val targetId = foodId?.takeIf { it != ID_UNDEFINED }

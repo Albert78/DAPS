@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -154,6 +155,7 @@ fun FoodEditorContent(
     var previewImagePath by remember { mutableStateOf<String?>(null) }
     var pendingCameraPath by remember { mutableStateOf<String?>(null) }
     var mealTypeDropdownExpanded by remember { mutableStateOf(false) }
+    var categoryDropdownExpanded by remember { mutableStateOf(false) }
 
     val initialValues = remember(uiState.isLoading) {
         if (!uiState.isLoading) {
@@ -450,19 +452,74 @@ fun FoodEditorContent(
                 )
 
                 // Category Field
-                OutlinedTextField(
-                    value = uiState.category,
-                    onValueChange = onCategoryChanged,
-                    label = { Text(stringResource(id = R.string.food_editor_category_label)) },
-                    placeholder = { Text(stringResource(id = R.string.food_editor_category_placeholder)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Next
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
+                val filteredCategories = remember(uiState.existingCategories, uiState.category) {
+                    if (uiState.category.isBlank()) {
+                        uiState.existingCategories
+                    } else {
+                        uiState.existingCategories.filter {
+                            it.contains(uiState.category, ignoreCase = true)
+                        }
+                    }
+                }
+
+                ExposedDropdownMenuBox(
+                    expanded = categoryDropdownExpanded && filteredCategories.isNotEmpty(),
+                    onExpandedChange = { categoryDropdownExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = uiState.category,
+                        onValueChange = {
+                            onCategoryChanged(it)
+                            categoryDropdownExpanded = true
+                        },
+                        label = { Text(stringResource(id = R.string.food_editor_category_label)) },
+                        placeholder = { Text(stringResource(id = R.string.food_editor_category_placeholder)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Next
+                        ),
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, true)
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    if (filteredCategories.isNotEmpty()) {
+                        ExposedDropdownMenu(
+                            expanded = categoryDropdownExpanded,
+                            onDismissRequest = { categoryDropdownExpanded = false }
+                        ) {
+                            filteredCategories.forEach { categoryOption ->
+                                DropdownMenuItem(
+                                    text = { Text(categoryOption) },
+                                    onClick = {
+                                        onCategoryChanged(categoryOption)
+                                        categoryDropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Suggestion Chips below Category Field
+                if (uiState.existingCategories.isNotEmpty()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) {
+                        items(uiState.existingCategories) { categoryOption ->
+                            SuggestionChip(
+                                onClick = {
+                                    onCategoryChanged(categoryOption)
+                                    categoryDropdownExpanded = false
+                                },
+                                label = { Text(categoryOption) }
+                            )
+                        }
+                    }
+                }
 
                 // Meal Type Dropdown
                 if (uiState.availableMealTypes.isNotEmpty()) {

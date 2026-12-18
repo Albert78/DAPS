@@ -25,6 +25,12 @@ interface FoodDao {
     @Query("SELECT * FROM food_items WHERE is_favorite = 1 ORDER BY name ASC")
     fun observeFavoriteFoodItems(): Flow<List<FoodItemEntity>>
 
+    @Query("SELECT DISTINCT category FROM food_items WHERE category IS NOT NULL AND category != '' ORDER BY category ASC")
+    fun observeCategories(): Flow<List<String>>
+
+    @Query("SELECT DISTINCT category FROM food_items WHERE category IS NOT NULL AND category != '' ORDER BY category ASC")
+    suspend fun getCategories(): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFoodItem(foodItem: FoodItemEntity): Long
 
