@@ -261,7 +261,7 @@ fun HistoryContent(
                     }
                 }
 
-                LaunchedEffect(viewportState.selectedTimestamp, historyUiState.dayOffset, isLandscape, diagramData?.dataSignature, chartState.layerWidth) {
+                LaunchedEffect(viewportState.selectedTimestamp, historyUiState.dayOffset, isLandscape, chartState.layerWidth) {
                     diagramData?.let { data ->
                         if (chartState.layerWidth > 0f) {
                             val target = viewportState.targetCenter
@@ -270,7 +270,7 @@ fun HistoryContent(
                                 if (!isAlreadyVisible || isRestoring) {
                                     chartState.scrollToCenter(target, data.baseTimestamp)
                                 }
-                            } else {
+                            } else if (isRestoring) {
                                 val targetTimestamp = if (historyUiState.isLatestDay) {
                                     Timestamp.now()
                                 } else {
