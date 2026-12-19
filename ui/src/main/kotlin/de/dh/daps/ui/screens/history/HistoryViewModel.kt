@@ -9,6 +9,10 @@ import de.dh.daps.common.domain.model.data.BgReading
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.MealEntry
+import de.dh.daps.common.repository.setHistoryShowBars
+import de.dh.daps.common.repository.setHistoryShowBasalInsulin
+import de.dh.daps.common.repository.setHistoryShowCoreInsights
+import de.dh.daps.common.repository.setHistoryShowImpactCurves
 import de.dh.daps.core.SystemRegistry
 import de.dh.daps.core.aps.CoreInsight
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +27,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import java.util.Calendar
@@ -76,36 +81,38 @@ class HistoryViewModel(
     private val glucoseRepository = systemRegistry.glucoseRepository
     private val treatmentRepository = systemRegistry.treatmentRepository
     private val systemMetricsRepository = systemRegistry.systemMetricsRepository
+    private val appPreferencesRepository = systemRegistry.appPreferencesRepository
 
     private val _dayOffset = MutableStateFlow(0)
     val dayOffset: StateFlow<Int> = _dayOffset.asStateFlow()
 
-    private val _showCoreInsights = MutableStateFlow(true)
-    val showCoreInsights: StateFlow<Boolean> = _showCoreInsights.asStateFlow()
-
-    private val _showBars = MutableStateFlow(true)
-    val showBars: StateFlow<Boolean> = _showBars.asStateFlow()
-
-    private val _showBasalInsulin = MutableStateFlow(true)
-    val showBasalInsulin: StateFlow<Boolean> = _showBasalInsulin.asStateFlow()
-
-    private val _showImpactCurves = MutableStateFlow(true)
-    val showImpactCurves: StateFlow<Boolean> = _showImpactCurves.asStateFlow()
+    val showCoreInsights: StateFlow<Boolean> = appPreferencesRepository.historyShowCoreInsights
+    val showBars: StateFlow<Boolean> = appPreferencesRepository.historyShowBars
+    val showBasalInsulin: StateFlow<Boolean> = appPreferencesRepository.historyShowBasalInsulin
+    val showImpactCurves: StateFlow<Boolean> = appPreferencesRepository.historyShowImpactCurves
 
     fun setShowCoreInsights(show: Boolean) {
-        _showCoreInsights.update { show }
+        viewModelScope.launch {
+            appPreferencesRepository.setHistoryShowCoreInsights(show)
+        }
     }
 
     fun setShowBars(show: Boolean) {
-        _showBars.update { show }
+        viewModelScope.launch {
+            appPreferencesRepository.setHistoryShowBars(show)
+        }
     }
 
     fun setShowBasalInsulin(show: Boolean) {
-        _showBasalInsulin.update { show }
+        viewModelScope.launch {
+            appPreferencesRepository.setHistoryShowBasalInsulin(show)
+        }
     }
 
     fun setShowImpactCurves(show: Boolean) {
-        _showImpactCurves.update { show }
+        viewModelScope.launch {
+            appPreferencesRepository.setHistoryShowImpactCurves(show)
+        }
     }
 
     fun navigatePreviousDay() {
@@ -158,10 +165,10 @@ class HistoryViewModel(
             }
 
             val settingsFlow = combine(
-                _showCoreInsights,
-                _showBars,
-                _showBasalInsulin,
-                _showImpactCurves
+                appPreferencesRepository.historyShowCoreInsights,
+                appPreferencesRepository.historyShowBars,
+                appPreferencesRepository.historyShowBasalInsulin,
+                appPreferencesRepository.historyShowImpactCurves
             ) { showCoreInsights, showBars, showBasalInsulin, showImpactCurves ->
                 DisplaySettings(showCoreInsights, showBars, showBasalInsulin, showImpactCurves)
             }

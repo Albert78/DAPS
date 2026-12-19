@@ -81,6 +81,46 @@ val GLUCOSE_UNIT_KEY = stringPreferencesKey("glucose_unit")
 val CARBS_UNIT_KEY = stringPreferencesKey("carbs_unit")
 val CATHETER_PATCH_WARNING_TIME_KEY = stringPreferencesKey("catheter_patch_warning_time")
 val BACKUP_DIRECTORY_URI_KEY = stringPreferencesKey("backup_directory_uri")
+val HISTORY_SHOW_BARS_KEY = booleanPreferencesKey("history_show_bars")
+val HISTORY_SHOW_BASAL_INSULIN_KEY = booleanPreferencesKey("history_show_basal_insulin")
+val HISTORY_SHOW_IMPACT_CURVES_KEY = booleanPreferencesKey("history_show_impact_curves")
+val HISTORY_SHOW_CORE_INSIGHTS_KEY = booleanPreferencesKey("history_show_core_insights")
+
+val Preferences?.historyShowBars: Boolean
+    get() = this?.get(HISTORY_SHOW_BARS_KEY) ?: true
+
+suspend fun AppPreferencesRepository.setHistoryShowBars(value: Boolean) {
+    editPreferences { mutablePreferences ->
+        mutablePreferences[HISTORY_SHOW_BARS_KEY] = value
+    }
+}
+
+val Preferences?.historyShowBasalInsulin: Boolean
+    get() = this?.get(HISTORY_SHOW_BASAL_INSULIN_KEY) ?: true
+
+suspend fun AppPreferencesRepository.setHistoryShowBasalInsulin(value: Boolean) {
+    editPreferences { mutablePreferences ->
+        mutablePreferences[HISTORY_SHOW_BASAL_INSULIN_KEY] = value
+    }
+}
+
+val Preferences?.historyShowImpactCurves: Boolean
+    get() = this?.get(HISTORY_SHOW_IMPACT_CURVES_KEY) ?: true
+
+suspend fun AppPreferencesRepository.setHistoryShowImpactCurves(value: Boolean) {
+    editPreferences { mutablePreferences ->
+        mutablePreferences[HISTORY_SHOW_IMPACT_CURVES_KEY] = value
+    }
+}
+
+val Preferences?.historyShowCoreInsights: Boolean
+    get() = this?.get(HISTORY_SHOW_CORE_INSIGHTS_KEY) ?: true
+
+suspend fun AppPreferencesRepository.setHistoryShowCoreInsights(value: Boolean) {
+    editPreferences { mutablePreferences ->
+        mutablePreferences[HISTORY_SHOW_CORE_INSIGHTS_KEY] = value
+    }
+}
 
 class AppPreferencesRepository(private val context: Context, private val scope: CoroutineScope) {
     /**
@@ -127,6 +167,38 @@ class AppPreferencesRepository(private val context: Context, private val scope: 
             scope = scope,
             started = SharingStarted.Eagerly,
             initialValue = null
+        )
+
+    val historyShowBars: StateFlow<Boolean> = cachedPreferences
+        .map { it.historyShowBars }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = true
+        )
+
+    val historyShowBasalInsulin: StateFlow<Boolean> = cachedPreferences
+        .map { it.historyShowBasalInsulin }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = true
+        )
+
+    val historyShowImpactCurves: StateFlow<Boolean> = cachedPreferences
+        .map { it.historyShowImpactCurves }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = true
+        )
+
+    val historyShowCoreInsights: StateFlow<Boolean> = cachedPreferences
+        .map { it.historyShowCoreInsights }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = true
         )
 
     /**
