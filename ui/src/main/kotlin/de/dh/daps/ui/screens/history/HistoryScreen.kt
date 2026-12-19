@@ -38,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +59,7 @@ import de.dh.daps.ui.controls.history.HistoryChart
 import de.dh.daps.ui.controls.history.HistoryChartData
 import de.dh.daps.ui.controls.history.HistoryChartState
 import de.dh.daps.ui.controls.history.HistoryOverviewChart
+import de.dh.daps.ui.controls.history.HistoryViewportState
 import de.dh.daps.ui.controls.history.ImpactCurvesConfig
 import de.dh.daps.ui.controls.history.InsulinBarsConfig
 import de.dh.daps.ui.controls.history.MealBarsConfig
@@ -86,11 +86,6 @@ fun HistoryScreen(
     )
 }
 
-private val TimestampSaver = Saver<Timestamp?, Long>(
-    save = { it?.ms ?: -1L },
-    restore = { if (it == -1L) null else Timestamp(it) }
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryContent(
@@ -105,18 +100,23 @@ fun HistoryContent(
 
     var showMenu by remember { mutableStateOf(value = false) }
     var showDisplaySettingsDialog by rememberSaveable { mutableStateOf(value = false) }
-    var selectedTimestamp by rememberSaveable(historyUiState.dayOffset, stateSaver = TimestampSaver) {
-        mutableStateOf(value = null)
+    var isRestoring by remember(historyUiState.dayOffset, isLandscape) { mutableStateOf(true) }
+
+    var viewportState by rememberSaveable(historyUiState.dayOffset, stateSaver = HistoryViewportState.Saver) {
+        mutableStateOf(HistoryViewportState())
     }
 
     val handleTimestampSelected: (Timestamp) -> Unit = remember(historyUiState.dataSignature) {
         { timestamp ->
             val closestInsight = historyUiState.coreInsights.minByOrNull { abs(it.timestamp.ms - timestamp.ms) }
-            selectedTimestamp = closestInsight?.timestamp ?: timestamp
+            val selected = closestInsight?.timestamp ?: timestamp
+            viewportState = viewportState.copy(selectedTimestamp = selected, centerTimestamp = selected)
         }
     }
 
-    val initialShowHours = if (isLandscape) 8.0 else HistoryChartData.INITIAL_SHOW_HOURS
+    val initialShowHours = remember(historyUiState.dayOffset, isLandscape) {
+        viewportState.visibleSpanHours ?: (if (isLandscape) 8.0 else HistoryChartData.INITIAL_SHOW_HOURS)
+    }
     val chartState = key(historyUiState.dayOffset, isLandscape) {
         rememberHistoryChartState(initialShowHours = initialShowHours)
     }
@@ -209,10 +209,48 @@ fun HistoryContent(
                     )
                 }
 
-                LaunchedEffect(selectedTimestamp, diagramData?.baseTimestamp) {
-                    selectedTimestamp?.let { timestamp ->
+                val currentVisibleRange = chartState.visibleRange
+                LaunchedEffect(currentVisibleRange, diagramData?.baseTimestamp, isRestoring) {
+                    if (!isRestoring) {
                         diagramData?.baseTimestamp?.let { baseTs ->
-                            chartState.scrollToCenter(timestamp, baseTs)
+                            val newCenter = chartState.getCenterTimestamp(baseTs)
+                            val newSpan = chartState.getVisibleSpanHours()
+                            if (newCenter != null) {
+                                if (viewportState.centerTimestamp == null ||
+                                    abs(viewportState.centerTimestamp!!.ms - newCenter.ms) > 30_000 ||
+                                    viewportState.visibleSpanHours == null ||
+                                    abs(viewportState.visibleSpanHours!! - newSpan) > 0.05
+                                ) {
+                                    viewportState = viewportState.copy(
+                                        centerTimestamp = newCenter,
+                                        visibleSpanHours = newSpan
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LaunchedEffect(viewportState.selectedTimestamp, historyUiState.dayOffset, isLandscape, diagramData?.dataSignature, chartState.layerWidth) {
+                    diagramData?.let { data ->
+                        if (chartState.layerWidth > 0f) {
+                            val target = viewportState.targetCenter
+                            if (target != null) {
+                                chartState.scrollToCenter(target, data.baseTimestamp)
+                            } else {
+                                val targetTimestamp = if (historyUiState.isLatestDay) {
+                                    Timestamp.now()
+                                } else {
+                                    historyUiState.readings.lastOrNull()?.timestamp
+                                        ?: Timestamp(historyUiState.endTimestampMs)
+                                }
+                                chartState.scrollToTimestamp(
+                                    timestamp = targetTimestamp,
+                                    baseTimestamp = data.baseTimestamp,
+                                    positionRatio = 0.75
+                                )
+                            }
+                            isRestoring = false
                         }
                     }
                 }
@@ -222,9 +260,14 @@ fun HistoryContent(
                         historyUiState = historyUiState,
                         diagramData = diagramData,
                         chartState = chartState,
-                        selectedTimestamp = selectedTimestamp,
+                        selectedTimestamp = viewportState.selectedTimestamp,
                         onTimestampSelected = handleTimestampSelected,
-                        onInsightSelected = { insight -> selectedTimestamp = insight.timestamp }
+                        onInsightSelected = { insight ->
+                            viewportState = viewportState.copy(
+                                selectedTimestamp = insight.timestamp,
+                                centerTimestamp = insight.timestamp
+                            )
+                        }
                     )
                 } else {
                     HistoryPortraitContent(
@@ -233,9 +276,14 @@ fun HistoryContent(
                         chartState = chartState,
                         onPreviousDayClick = onPreviousDayClick,
                         onNextDayClick = onNextDayClick,
-                        selectedTimestamp = selectedTimestamp,
+                        selectedTimestamp = viewportState.selectedTimestamp,
                         onTimestampSelected = handleTimestampSelected,
-                        onInsightSelected = { insight -> selectedTimestamp = insight.timestamp }
+                        onInsightSelected = { insight ->
+                            viewportState = viewportState.copy(
+                                selectedTimestamp = insight.timestamp,
+                                centerTimestamp = insight.timestamp
+                            )
+                        }
                     )
                 }
             }

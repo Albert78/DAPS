@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -307,14 +308,36 @@ fun DashboardContent(
                                 modifier = Modifier.align(Alignment.Center)
                             )
                         } else {
-                            HistoryChartOrDefault(
-                                data = HistoryChartData.create(
+                            val diagramData = remember(
+                                recentHistoryUiState.readings,
+                                recentHistoryUiState.insulinApplications,
+                                recentHistoryUiState.meals,
+                                glucoseUnit,
+                                carbsUnit
+                            ) {
+                                HistoryChartData.create(
                                     readings = recentHistoryUiState.readings,
                                     glucoseUnit = glucoseUnit,
                                     carbsUnit = carbsUnit,
                                     insulinApplications = recentHistoryUiState.insulinApplications,
                                     meals = recentHistoryUiState.meals
-                                ),
+                                )
+                            }
+
+                            LaunchedEffect(diagramData?.dataSignature, chartState.layerWidth) {
+                                diagramData?.let { data ->
+                                    if (chartState.layerWidth > 0f) {
+                                        chartState.scrollToTimestamp(
+                                            timestamp = Timestamp.now(),
+                                            baseTimestamp = data.baseTimestamp,
+                                            positionRatio = 0.75
+                                        )
+                                    }
+                                }
+                            }
+
+                            HistoryChartOrDefault(
+                                data = diagramData,
                                 state = chartState,
                                 impactCurvesConfig = ImpactCurvesConfig(showInsulin = insulinVisible, showCarbs = carbsVisible),
                                 onChartClick = onHistoryChartClick,

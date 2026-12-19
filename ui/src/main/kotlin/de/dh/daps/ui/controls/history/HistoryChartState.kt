@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
@@ -24,29 +25,33 @@ import de.dh.daps.common.domain.model.data.Timestamp
 @Stable
 class HistoryChartState internal constructor(
     internal val scrollState: VicoScrollState,
-    internal val zoomState: VicoZoomState
+    internal val zoomState: VicoZoomState,
+    initialShowHours: Double = HistoryChartData.INITIAL_SHOW_HOURS
 ) {
     internal var minX by mutableDoubleStateOf(0.0)
     internal var maxX by mutableDoubleStateOf(0.0)
     internal var layerWidth by mutableFloatStateOf(0f)
+    internal var currentVisibleSpanHours by mutableDoubleStateOf(initialShowHours)
 
     /**
      * Currently visible X-range in minutes offset relative to [HistoryChartData.baseTimestamp].
      */
     val visibleRange: ClosedFloatingPointRange<Double>? by derivedStateOf {
         val totalXRange = maxX - minX
-        if (layerWidth <= 0 || totalXRange <= 0.0 || scrollState.maxValue < 0f) {
+        if (layerWidth <= 0f || totalXRange <= 0.0) {
             null
         } else {
-            val totalWidthPx = scrollState.maxValue + layerWidth
-            val visibleWidthPx = layerWidth.toDouble()
-            val scrollPx = scrollState.value.toDouble()
+            val visibleSpanMinutes = (currentVisibleSpanHours * 60.0).coerceAtMost(totalXRange)
+            val scrollableXRange = (totalXRange - visibleSpanMinutes).coerceAtLeast(0.0)
 
-            val startFrac = (scrollPx / totalWidthPx).coerceIn(0.0, 1.0)
-            val endFrac = ((scrollPx + visibleWidthPx) / totalWidthPx).coerceIn(0.0, 1.0)
+            val scrollFraction = if (scrollState.maxValue > 0f) {
+                (scrollState.value / scrollState.maxValue).toDouble().coerceIn(0.0, 1.0)
+            } else {
+                0.0
+            }
 
-            val startX = minX + startFrac * totalXRange
-            val endX = minX + endFrac * totalXRange
+            val startX = minX + scrollFraction * scrollableXRange
+            val endX = (startX + visibleSpanMinutes).coerceAtMost(maxX)
             startX..endX
         }
     }
@@ -64,40 +69,113 @@ class HistoryChartState internal constructor(
     suspend fun scrollTo(x: Double) {
         val totalXRange = maxX - minX
         if (totalXRange <= 0.0) return
-        val totalWidthPx = scrollState.maxValue + layerWidth
-        if (totalWidthPx <= 0f) return
 
-        val targetFrac = ((x - minX) / totalXRange).coerceIn(0.0, 1.0)
-        val targetPx = (targetFrac * totalWidthPx).toFloat()
+        val visibleSpanMinutes = (currentVisibleSpanHours * 60.0).coerceAtMost(totalXRange)
+        val scrollableXRange = totalXRange - visibleSpanMinutes
+        if (scrollableXRange <= 0.0 || scrollState.maxValue <= 0f) {
+            scrollState.scroll(Scroll.Absolute.pixels(0f))
+            return
+        }
+
+        val scrollFraction = ((x - minX) / scrollableXRange).coerceIn(0.0, 1.0)
+        val targetPx = (scrollFraction * scrollState.maxValue).toFloat()
         scrollState.scroll(Scroll.Absolute.pixels(targetPx))
     }
 
-    suspend fun scrollToCenter(x: Double) {
-        val range = visibleRange
-        if (range != null) {
-            val visibleSpan = range.endInclusive - range.start
-            scrollTo(x - visibleSpan / 2.0)
-        } else {
-            scrollTo(x)
-        }
+    /**
+     * Scrolls the chart such that [x] is positioned at [positionRatio] of the visible horizontal window.
+     * For example, [positionRatio] = 0.75 places [x] at 3/4 of the visible width.
+     */
+    suspend fun scrollToPosition(x: Double, positionRatio: Double = 0.75) {
+        val visibleSpan = visibleRange?.let { it.endInclusive - it.start }
+            ?: (currentVisibleSpanHours * 60.0)
+        scrollTo(x - visibleSpan * positionRatio)
     }
 
-    suspend fun scrollToTimestamp(timestamp: Timestamp, baseTimestamp: Long) {
+    suspend fun scrollToCenter(x: Double) {
+        scrollToPosition(x, positionRatio = 0.5)
+    }
+
+    /**
+     * Scrolls the chart such that [timestamp] is positioned at [positionRatio] of the visible horizontal window relative to [baseTimestamp].
+     * For example, [positionRatio] = 0.75 places [timestamp] at 3/4 of the visible width.
+     */
+    suspend fun scrollToTimestamp(
+        timestamp: Timestamp,
+        baseTimestamp: Long,
+        positionRatio: Double = 0.0
+    ) {
         val xMinutes = (timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
-        scrollTo(xMinutes)
+        scrollToPosition(xMinutes, positionRatio)
     }
 
     suspend fun scrollToCenter(timestamp: Timestamp, baseTimestamp: Long) {
-        val xMinutes = (timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
-        scrollToCenter(xMinutes)
+        scrollToTimestamp(timestamp, baseTimestamp, positionRatio = 0.5)
+    }
+
+    /**
+     * Scrolls the chart such that current time is positioned at [positionRatio] of the visible horizontal window relative to [baseTimestamp].
+     */
+    suspend fun scrollToNow(baseTimestamp: Long, positionRatio: Double = 0.75) {
+        scrollToTimestamp(Timestamp.now(), baseTimestamp, positionRatio)
     }
 
     suspend fun setVisibleRange(start: Double, end: Double) {
         val requestedSpan = end - start
         if (requestedSpan <= 0.0) return
 
+        currentVisibleSpanHours = requestedSpan / 60.0
         zoomState.zoom(Zoom.x(requestedSpan))
         scrollTo(start)
+    }
+
+    /**
+     * Returns the [Timestamp] at the center of the currently visible chart area.
+     */
+    fun getCenterTimestamp(baseTimestamp: Long): Timestamp? {
+        val range = visibleRange ?: return null
+        val centerMinutes = (range.start + range.endInclusive) / 2.0
+        val centerMs = (baseTimestamp + centerMinutes * MS_PER_MINUTE).toLong()
+        return Timestamp(centerMs)
+    }
+
+    /**
+     * Returns the visible span of the chart in hours.
+     */
+    fun getVisibleSpanHours(): Double = currentVisibleSpanHours
+}
+
+/**
+ * Consolidated UI view state representing the user's viewport selection, focus, and zoom level
+ * for a specific day on the history screen.
+ */
+data class HistoryViewportState(
+    val selectedTimestamp: Timestamp? = null,
+    val centerTimestamp: Timestamp? = null,
+    val visibleSpanHours: Double? = null
+) {
+    /**
+     * Priority timestamp to focus on: explicit selection takes precedence over generic scroll center.
+     */
+    val targetCenter: Timestamp? get() = selectedTimestamp ?: centerTimestamp
+
+    companion object {
+        val Saver = Saver<HistoryViewportState, Map<String, Any?>>(
+            save = { state ->
+                mapOf(
+                    "selectedMs" to state.selectedTimestamp?.ms,
+                    "centerMs" to state.centerTimestamp?.ms,
+                    "spanHours" to state.visibleSpanHours
+                )
+            },
+            restore = { map ->
+                HistoryViewportState(
+                    selectedTimestamp = (map["selectedMs"] as? Long)?.let { Timestamp(it) },
+                    centerTimestamp = (map["centerMs"] as? Long)?.let { Timestamp(it) },
+                    visibleSpanHours = map["spanHours"] as? Double
+                )
+            }
+        )
     }
 }
 
@@ -115,7 +193,7 @@ fun rememberHistoryChartState(
         minZoom = remember { Zoom.x(HistoryChartData.MAX_SHOW_HOURS * 60.0) },
         maxZoom = remember { Zoom.x(HistoryChartData.MIN_SHOW_HOURS * 60.0) }
     )
-    return remember(scrollState, zoomState) {
-        HistoryChartState(scrollState, zoomState)
+    return remember(scrollState, zoomState, initialShowHours) {
+        HistoryChartState(scrollState, zoomState, initialShowHours)
     }
 }
