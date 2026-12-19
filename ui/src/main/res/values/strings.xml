@@ -178,7 +178,10 @@
 
     <string name="history_screen_title">Historie</string>
     <string name="history_display_settings_dialog_title">Anzeigeeinstellungen</string>
-    <string name="history_display_settings_show_core_insights">CoreInsights anzeigen</string>
+    <string name="history_display_settings_show_bars">Kohlenhydrate &amp; Insulin-Balken</string>
+    <string name="history_display_settings_show_basal_insulin">Basalinsulin</string>
+    <string name="history_display_settings_show_impact_curves">Kohlenhydrate &amp; Insulin-Graphen</string>
+    <string name="history_display_settings_show_core_insights">Listen einblenden</string>
     <string name="history_display_settings_close">Schließen</string>
     <string name="cd_history_nav_previous_day">Vorheriger Tag</string>
     <string name="cd_history_nav_next_day">Nächster Tag</string>

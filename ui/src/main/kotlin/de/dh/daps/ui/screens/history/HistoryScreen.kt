@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.ui.R
@@ -82,6 +83,9 @@ fun HistoryScreen(
         onNavigateUp = onNavigateUp,
         onPreviousDayClick = { historyViewModel.navigatePreviousDay() },
         onNextDayClick = { historyViewModel.navigateNextDay() },
+        onShowBarsChanged = historyViewModel::setShowBars,
+        onShowBasalInsulinChanged = historyViewModel::setShowBasalInsulin,
+        onShowImpactCurvesChanged = historyViewModel::setShowImpactCurves,
         onShowCoreInsightsChanged = historyViewModel::setShowCoreInsights
     )
 }
@@ -93,6 +97,9 @@ fun HistoryContent(
     onNavigateUp: () -> Unit = {},
     onPreviousDayClick: () -> Unit = {},
     onNextDayClick: () -> Unit = {},
+    onShowBarsChanged: (Boolean) -> Unit = {},
+    onShowBasalInsulinChanged: (Boolean) -> Unit = {},
+    onShowImpactCurvesChanged: (Boolean) -> Unit = {},
     onShowCoreInsightsChanged: (Boolean) -> Unit = {}
 ) {
     val configuration = LocalConfiguration.current
@@ -195,6 +202,14 @@ fun HistoryContent(
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {
+                val effectiveInsulinApplications = remember(historyUiState.insulinApplications, historyUiState.showBasalInsulin) {
+                    if (historyUiState.showBasalInsulin) {
+                        historyUiState.insulinApplications
+                    } else {
+                        historyUiState.insulinApplications.filter { !it.basal }
+                    }
+                }
+
                 val glucoseUnit = LocalGlucoseUnit.current
                 val carbsUnit = LocalCarbsUnit.current
                 val diagramData = remember(historyUiState.dataSignature, glucoseUnit, carbsUnit) {
@@ -202,7 +217,7 @@ fun HistoryContent(
                         readings = historyUiState.readings,
                         glucoseUnit = glucoseUnit,
                         carbsUnit = carbsUnit,
-                        insulinApplications = historyUiState.insulinApplications,
+                        insulinApplications = effectiveInsulinApplications,
                         meals = historyUiState.meals,
                         isLatestDay = historyUiState.isLatestDay,
                         endTimestampMs = historyUiState.endTimestampMs
@@ -258,6 +273,7 @@ fun HistoryContent(
                 if (isLandscape) {
                     HistoryLandscapeContent(
                         historyUiState = historyUiState,
+                        effectiveInsulinApplications = effectiveInsulinApplications,
                         diagramData = diagramData,
                         chartState = chartState,
                         selectedTimestamp = viewportState.selectedTimestamp,
@@ -272,6 +288,7 @@ fun HistoryContent(
                 } else {
                     HistoryPortraitContent(
                         historyUiState = historyUiState,
+                        effectiveInsulinApplications = effectiveInsulinApplications,
                         diagramData = diagramData,
                         chartState = chartState,
                         onPreviousDayClick = onPreviousDayClick,
@@ -291,6 +308,12 @@ fun HistoryContent(
 
         if (showDisplaySettingsDialog) {
             HistoryDisplaySettingsDialog(
+                showBars = historyUiState.showBars,
+                onShowBarsChanged = onShowBarsChanged,
+                showBasalInsulin = historyUiState.showBasalInsulin,
+                onShowBasalInsulinChanged = onShowBasalInsulinChanged,
+                showImpactCurves = historyUiState.showImpactCurves,
+                onShowImpactCurvesChanged = onShowImpactCurvesChanged,
                 showCoreInsights = historyUiState.showCoreInsights,
                 onShowCoreInsightsChanged = onShowCoreInsightsChanged,
                 onDismissRequest = { showDisplaySettingsDialog = false }
@@ -301,6 +324,12 @@ fun HistoryContent(
 
 @Composable
 fun HistoryDisplaySettingsDialog(
+    showBars: Boolean,
+    onShowBarsChanged: (Boolean) -> Unit,
+    showBasalInsulin: Boolean,
+    onShowBasalInsulinChanged: (Boolean) -> Unit,
+    showImpactCurves: Boolean,
+    onShowImpactCurvesChanged: (Boolean) -> Unit,
     showCoreInsights: Boolean,
     onShowCoreInsightsChanged: (Boolean) -> Unit,
     onDismissRequest: () -> Unit
@@ -312,22 +341,26 @@ fun HistoryDisplaySettingsDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onShowCoreInsightsChanged(!showCoreInsights) },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.history_display_settings_show_core_insights),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Switch(
-                        checked = showCoreInsights,
-                        onCheckedChange = onShowCoreInsightsChanged
-                    )
-                }
+                DisplaySettingToggle(
+                    label = stringResource(id = R.string.history_display_settings_show_bars),
+                    checked = showBars,
+                    onCheckedChange = onShowBarsChanged
+                )
+                DisplaySettingToggle(
+                    label = stringResource(id = R.string.history_display_settings_show_basal_insulin),
+                    checked = showBasalInsulin,
+                    onCheckedChange = onShowBasalInsulinChanged
+                )
+                DisplaySettingToggle(
+                    label = stringResource(id = R.string.history_display_settings_show_impact_curves),
+                    checked = showImpactCurves,
+                    onCheckedChange = onShowImpactCurvesChanged
+                )
+                DisplaySettingToggle(
+                    label = stringResource(id = R.string.history_display_settings_show_core_insights),
+                    checked = showCoreInsights,
+                    onCheckedChange = onShowCoreInsightsChanged
+                )
             }
         },
         confirmButton = {
@@ -336,6 +369,30 @@ fun HistoryDisplaySettingsDialog(
             }
         }
     )
+}
+
+@Composable
+private fun DisplaySettingToggle(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
 }
 
 @Composable
@@ -401,6 +458,7 @@ fun DateRangeHeader(
 @Composable
 private fun HistoryPortraitContent(
     historyUiState: HistoryUiState,
+    effectiveInsulinApplications: List<InsulinApplication>,
     diagramData: HistoryChartData?,
     chartState: HistoryChartState,
     onPreviousDayClick: () -> Unit,
@@ -428,9 +486,18 @@ private fun HistoryPortraitContent(
                 data = diagramData,
                 state = chartState,
                 targetRangeConfig = TargetRangeConfig.defaultFor(diagramData.glucoseUnit),
-                impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
-                mealBarsConfig = MealBarsConfig(meals = historyUiState.meals),
-                insulinBarsConfig = InsulinBarsConfig(applications = historyUiState.insulinApplications),
+                impactCurvesConfig = ImpactCurvesConfig(
+                    showInsulin = historyUiState.showImpactCurves,
+                    showCarbs = historyUiState.showImpactCurves
+                ),
+                mealBarsConfig = MealBarsConfig(
+                    showMealBars = historyUiState.showBars,
+                    meals = historyUiState.meals
+                ),
+                insulinBarsConfig = InsulinBarsConfig(
+                    showInsulinBars = historyUiState.showBars,
+                    applications = effectiveInsulinApplications
+                ),
                 selectionConfig = if (historyUiState.showCoreInsights) SelectionConfig(
                     selectedTimestamp = selectedTimestamp,
                     onTimestampSelected = onTimestampSelected
@@ -475,6 +542,7 @@ private fun HistoryPortraitContent(
 @Composable
 private fun HistoryLandscapeContent(
     historyUiState: HistoryUiState,
+    effectiveInsulinApplications: List<InsulinApplication>,
     diagramData: HistoryChartData?,
     chartState: HistoryChartState,
     selectedTimestamp: Timestamp?,
@@ -491,9 +559,18 @@ private fun HistoryLandscapeContent(
                     data = diagramData,
                     state = chartState,
                     targetRangeConfig = TargetRangeConfig.defaultFor(diagramData.glucoseUnit),
-                    impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
-                    mealBarsConfig = MealBarsConfig(meals = historyUiState.meals),
-                    insulinBarsConfig = InsulinBarsConfig(applications = historyUiState.insulinApplications),
+                    impactCurvesConfig = ImpactCurvesConfig(
+                        showInsulin = historyUiState.showImpactCurves,
+                        showCarbs = historyUiState.showImpactCurves
+                    ),
+                    mealBarsConfig = MealBarsConfig(
+                        showMealBars = historyUiState.showBars,
+                        meals = historyUiState.meals
+                    ),
+                    insulinBarsConfig = InsulinBarsConfig(
+                        showInsulinBars = historyUiState.showBars,
+                        applications = effectiveInsulinApplications
+                    ),
                     selectionConfig = SelectionConfig(
                         selectedTimestamp = selectedTimestamp,
                         onTimestampSelected = onTimestampSelected
@@ -520,9 +597,18 @@ private fun HistoryLandscapeContent(
                     data = diagramData,
                     state = chartState,
                     targetRangeConfig = TargetRangeConfig.defaultFor(diagramData.glucoseUnit),
-                    impactCurvesConfig = ImpactCurvesConfig(showInsulin = true, showCarbs = true),
-                    mealBarsConfig = MealBarsConfig(meals = historyUiState.meals),
-                    insulinBarsConfig = InsulinBarsConfig(applications = historyUiState.insulinApplications),
+                    impactCurvesConfig = ImpactCurvesConfig(
+                        showInsulin = historyUiState.showImpactCurves,
+                        showCarbs = historyUiState.showImpactCurves
+                    ),
+                    mealBarsConfig = MealBarsConfig(
+                        showMealBars = historyUiState.showBars,
+                        meals = historyUiState.meals
+                    ),
+                    insulinBarsConfig = InsulinBarsConfig(
+                        showInsulinBars = historyUiState.showBars,
+                        applications = effectiveInsulinApplications
+                    ),
                     selectionConfig = null,
                     modifier = Modifier.weight(1f)
                 )
@@ -549,7 +635,10 @@ fun createSampleHistoryUiState(
     amplitude: Double = 20.0,
     noiseFactor: Double = 2.0,
     dayOffset: Int = 0,
-    showCoreInsights: Boolean = true
+    showCoreInsights: Boolean = true,
+    showBars: Boolean = true,
+    showBasalInsulin: Boolean = true,
+    showImpactCurves: Boolean = true
 ): HistoryUiState {
     val readings = createSampleReadings(
         size = size,
@@ -567,6 +656,9 @@ fun createSampleHistoryUiState(
         readings = readings,
         coreInsights = if (showCoreInsights) createSampleCoreInsights(endMs) else emptyList(),
         showCoreInsights = showCoreInsights,
+        showBars = showBars,
+        showBasalInsulin = showBasalInsulin,
+        showImpactCurves = showImpactCurves,
         dayOffset = dayOffset,
         startTimestampMs = startMs,
         endTimestampMs = endMs,

@@ -28,6 +28,13 @@ import kotlinx.coroutines.flow.update
 import java.util.Calendar
 import kotlin.time.Duration.Companion.milliseconds
 
+private data class DisplaySettings(
+    val showCoreInsights: Boolean = true,
+    val showBars: Boolean = true,
+    val showBasalInsulin: Boolean = true,
+    val showImpactCurves: Boolean = true
+)
+
 data class HistoryUiState(
     val isLoading: Boolean,
     val isError: Boolean,
@@ -36,6 +43,9 @@ data class HistoryUiState(
     val meals: List<MealEntry> = listOf(),
     val coreInsights: List<CoreInsight> = listOf(),
     val showCoreInsights: Boolean = true,
+    val showBars: Boolean = true,
+    val showBasalInsulin: Boolean = true,
+    val showImpactCurves: Boolean = true,
     val dayOffset: Int = 0,
     val startTimestampMs: Long = 0L,
     val endTimestampMs: Long = 0L,
@@ -52,7 +62,7 @@ data class HistoryUiState(
         val lastMeal = meals.lastOrNull()?.timestamp?.ms ?: 0L
         val firstInsight = coreInsights.firstOrNull()?.timestamp?.ms ?: 0L
         val lastInsight = coreInsights.lastOrNull()?.timestamp?.ms ?: 0L
-        return "${readings.size}_${firstBg}_${lastBg}_${insulinApplications.size}_${firstInsulin}_${lastInsulin}_${meals.size}_${firstMeal}_${lastMeal}_${coreInsights.size}_${firstInsight}_${lastInsight}_${dayOffset}_${isLatestDay}_${showCoreInsights}"
+        return "${readings.size}_${firstBg}_${lastBg}_${insulinApplications.size}_${firstInsulin}_${lastInsulin}_${meals.size}_${firstMeal}_${lastMeal}_${coreInsights.size}_${firstInsight}_${lastInsight}_${dayOffset}_${isLatestDay}_${showCoreInsights}_${showBars}_${showBasalInsulin}_${showImpactCurves}"
     }
 }
 
@@ -73,8 +83,29 @@ class HistoryViewModel(
     private val _showCoreInsights = MutableStateFlow(true)
     val showCoreInsights: StateFlow<Boolean> = _showCoreInsights.asStateFlow()
 
+    private val _showBars = MutableStateFlow(true)
+    val showBars: StateFlow<Boolean> = _showBars.asStateFlow()
+
+    private val _showBasalInsulin = MutableStateFlow(true)
+    val showBasalInsulin: StateFlow<Boolean> = _showBasalInsulin.asStateFlow()
+
+    private val _showImpactCurves = MutableStateFlow(true)
+    val showImpactCurves: StateFlow<Boolean> = _showImpactCurves.asStateFlow()
+
     fun setShowCoreInsights(show: Boolean) {
         _showCoreInsights.update { show }
+    }
+
+    fun setShowBars(show: Boolean) {
+        _showBars.update { show }
+    }
+
+    fun setShowBasalInsulin(show: Boolean) {
+        _showBasalInsulin.update { show }
+    }
+
+    fun setShowImpactCurves(show: Boolean) {
+        _showImpactCurves.update { show }
     }
 
     fun navigatePreviousDay() {
@@ -126,13 +157,22 @@ class HistoryViewModel(
                 systemMetricsRepository.observeInsightsRange(startTimestamp, endTimestamp).distinctUntilChanged()
             }
 
+            val settingsFlow = combine(
+                _showCoreInsights,
+                _showBars,
+                _showBasalInsulin,
+                _showImpactCurves
+            ) { showCoreInsights, showBars, showBasalInsulin, showImpactCurves ->
+                DisplaySettings(showCoreInsights, showBars, showBasalInsulin, showImpactCurves)
+            }
+
             combine(
                 bgFlow,
                 insulinFlow,
                 mealsFlow,
                 insightsFlow,
-                _showCoreInsights
-            ) { readings, insulin, meals, insights, showCoreInsights ->
+                settingsFlow
+            ) { readings, insulin, meals, insights, settings ->
                 val canNavigateNext = dayOffset > 0
                 val isLatestDay = dayOffset == 0
 
@@ -145,7 +185,10 @@ class HistoryViewModel(
                     insulinApplications = insulin,
                     meals = meals,
                     coreInsights = insights,
-                    showCoreInsights = showCoreInsights,
+                    showCoreInsights = settings.showCoreInsights,
+                    showBars = settings.showBars,
+                    showBasalInsulin = settings.showBasalInsulin,
+                    showImpactCurves = settings.showImpactCurves,
                     dayOffset = dayOffset,
                     startTimestampMs = startTimestamp.ms,
                     endTimestampMs = endTimestamp.ms,
