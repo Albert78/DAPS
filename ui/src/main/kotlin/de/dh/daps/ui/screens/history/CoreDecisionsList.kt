@@ -187,19 +187,19 @@ fun InsightCard(
         GlucoseUnit.MMOL -> String.format(locale, "%+.2f", insight.deviationPerTick.mmol)
     }
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val primaryContainerColor = MaterialTheme.colorScheme.primaryContainer
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val secondaryContainerColor = MaterialTheme.colorScheme.secondaryContainer
     val defaultContainerColor = CardDefaults.cardColors().containerColor
 
-    val cardBorder = remember(isSelected, primaryColor) {
+    val cardBorder = remember(isSelected, secondaryColor) {
         if (isSelected) {
-            BorderStroke(2.dp, primaryColor)
+            BorderStroke(2.dp, secondaryColor)
         } else null
     }
 
-    val containerColor = remember(isSelected, primaryContainerColor, defaultContainerColor) {
+    val containerColor = remember(isSelected, secondaryContainerColor, defaultContainerColor) {
         if (isSelected) {
-            primaryContainerColor.copy(alpha = 0.25f)
+            secondaryContainerColor
         } else {
             defaultContainerColor
         }

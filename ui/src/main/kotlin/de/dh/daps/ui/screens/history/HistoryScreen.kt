@@ -13,24 +13,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import de.dh.daps.ui.common.composables.AppAlertDialog
+import de.dh.daps.ui.common.composables.contentScrollIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,8 +48,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.core.aps.CoreInsight
@@ -116,7 +127,11 @@ fun HistoryContent(
     val handleTimestampSelected: (Timestamp) -> Unit = remember(historyUiState.dataSignature) {
         { timestamp ->
             val closestInsight = historyUiState.coreInsights.minByOrNull { abs(it.timestamp.ms - timestamp.ms) }
-            val selected = closestInsight?.timestamp ?: timestamp
+            val selected = if (closestInsight != null && abs(closestInsight.timestamp.ms - timestamp.ms) <= 15 * 60 * 1000L) {
+                closestInsight.timestamp
+            } else {
+                timestamp
+            }
             viewportState = viewportState.copy(selectedTimestamp = selected, centerTimestamp = selected)
         }
     }
@@ -251,7 +266,10 @@ fun HistoryContent(
                         if (chartState.layerWidth > 0f) {
                             val target = viewportState.targetCenter
                             if (target != null) {
-                                chartState.scrollToCenter(target, data.baseTimestamp)
+                                val isAlreadyVisible = chartState.isTimestampVisible(target, data.baseTimestamp)
+                                if (!isAlreadyVisible || isRestoring) {
+                                    chartState.scrollToCenter(target, data.baseTimestamp)
+                                }
                             } else {
                                 val targetTimestamp = if (historyUiState.isLatestDay) {
                                     Timestamp.now()
@@ -334,38 +352,60 @@ fun HistoryDisplaySettingsDialog(
     onShowCoreInsightsChanged: (Boolean) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    AlertDialog(
+    AppAlertDialog(
+        titleText = stringResource(id = R.string.history_display_settings_dialog_title),
+        confirmButtonText = stringResource(id = R.string.history_display_settings_close),
+        onConfirm = onDismissRequest,
+        dismissButtonText = null,
         onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(id = R.string.history_display_settings_dialog_title)) },
-        text = {
+        content = {
+            val scrollState = rememberScrollState()
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentScrollIndicator(scrollState)
+                    .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                DisplaySettingToggle(
-                    label = stringResource(id = R.string.history_display_settings_show_bars),
-                    checked = showBars,
-                    onCheckedChange = onShowBarsChanged
-                )
-                DisplaySettingToggle(
-                    label = stringResource(id = R.string.history_display_settings_show_basal_insulin),
-                    checked = showBasalInsulin,
-                    onCheckedChange = onShowBasalInsulinChanged
-                )
-                DisplaySettingToggle(
-                    label = stringResource(id = R.string.history_display_settings_show_impact_curves),
-                    checked = showImpactCurves,
-                    onCheckedChange = onShowImpactCurvesChanged
-                )
-                DisplaySettingToggle(
-                    label = stringResource(id = R.string.history_display_settings_show_core_insights),
-                    checked = showCoreInsights,
-                    onCheckedChange = onShowCoreInsightsChanged
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(id = R.string.history_display_settings_close))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_group_chart),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_bars),
+                        checked = showBars,
+                        onCheckedChange = onShowBarsChanged
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_basal_insulin),
+                        checked = showBasalInsulin,
+                        onCheckedChange = onShowBasalInsulinChanged,
+                        enabled = showBars,
+                        modifier = Modifier.padding(start = 16.dp)
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_impact_curves),
+                        checked = showImpactCurves,
+                        onCheckedChange = onShowImpactCurvesChanged
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_group_views),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_core_insights),
+                        checked = showCoreInsights,
+                        onCheckedChange = onShowCoreInsightsChanged
+                    )
+                }
             }
         }
     )
@@ -375,22 +415,36 @@ fun HistoryDisplaySettingsDialog(
 private fun DisplaySettingToggle(
     label: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) },
+            .then(
+                if (enabled) {
+                    Modifier.clickable { onCheckedChange(!checked) }
+                } else {
+                    Modifier
+                }
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            }
         )
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = if (enabled) onCheckedChange else null,
+            enabled = enabled
         )
     }
 }
@@ -508,9 +562,10 @@ private fun HistoryPortraitContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (historyUiState.showCoreInsights) {
-                CoreDecisionsList(
-                    insights = historyUiState.coreInsights,
+                HistoryListsPager(
+                    historyUiState = historyUiState,
                     selectedTimestamp = selectedTimestamp,
+                    onTimestampSelected = onTimestampSelected,
                     onInsightSelected = onInsightSelected,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -580,9 +635,10 @@ private fun HistoryLandscapeContent(
                         .fillMaxHeight()
                 )
 
-                CoreDecisionsList(
-                    insights = historyUiState.coreInsights,
+                HistoryListsPager(
+                    historyUiState = historyUiState,
                     selectedTimestamp = selectedTimestamp,
+                    onTimestampSelected = onTimestampSelected,
                     onInsightSelected = onInsightSelected,
                     modifier = Modifier
                         .weight(1f)
@@ -624,6 +680,87 @@ private fun HistoryLandscapeContent(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+fun HistoryListsPager(
+    historyUiState: HistoryUiState,
+    selectedTimestamp: Timestamp?,
+    onTimestampSelected: (Timestamp) -> Unit,
+    onInsightSelected: (CoreInsight) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = 0) { 2 }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        SecondaryTabRow(
+            selectedTabIndex = pagerState.currentPage,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Tab(
+                selected = pagerState.currentPage == 0,
+                onClick = {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(0)
+                    }
+                },
+                text = {
+                    Text(
+                        text = stringResource(id = R.string.history_tab_insights),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            hyphens = Hyphens.Auto
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            )
+            Tab(
+                selected = pagerState.currentPage == 1,
+                onClick = {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(1)
+                    }
+                },
+                text = {
+                    Text(
+                        text = stringResource(id = R.string.history_tab_treatments),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            hyphens = Hyphens.Auto
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            )
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) { page ->
+            when (page) {
+                0 -> {
+                    CoreDecisionsList(
+                        insights = historyUiState.coreInsights,
+                        selectedTimestamp = selectedTimestamp,
+                        onInsightSelected = onInsightSelected,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                1 -> {
+                    TreatmentsList(
+                        meals = historyUiState.meals,
+                        insulinApplications = historyUiState.insulinApplications,
+                        selectedTimestamp = selectedTimestamp,
+                        onTreatmentSelected = onTimestampSelected,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
         }
     }
 }
@@ -704,6 +841,42 @@ fun HistoryScreenLandscapeFullWidthPreview() {
     AppPreview {
         HistoryContent(
             historyUiState = createSampleHistoryUiState(showCoreInsights = false)
+        )
+    }
+}
+
+@Preview(name = "Display Settings Dialog - Bars Enabled", showBackground = true)
+@Composable
+fun HistoryDisplaySettingsDialogBarsEnabledPreview() {
+    AppPreview {
+        HistoryDisplaySettingsDialog(
+            showBars = true,
+            onShowBarsChanged = {},
+            showBasalInsulin = true,
+            onShowBasalInsulinChanged = {},
+            showImpactCurves = true,
+            onShowImpactCurvesChanged = {},
+            showCoreInsights = true,
+            onShowCoreInsightsChanged = {},
+            onDismissRequest = {}
+        )
+    }
+}
+
+@Preview(name = "Display Settings Dialog - Bars Disabled", showBackground = true)
+@Composable
+fun HistoryDisplaySettingsDialogBarsDisabledPreview() {
+    AppPreview {
+        HistoryDisplaySettingsDialog(
+            showBars = false,
+            onShowBarsChanged = {},
+            showBasalInsulin = true,
+            onShowBasalInsulinChanged = {},
+            showImpactCurves = true,
+            onShowImpactCurvesChanged = {},
+            showCoreInsights = true,
+            onShowCoreInsightsChanged = {},
+            onDismissRequest = {}
         )
     }
 }

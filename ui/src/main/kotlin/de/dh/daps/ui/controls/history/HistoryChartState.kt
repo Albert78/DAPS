@@ -41,18 +41,16 @@ class HistoryChartState internal constructor(
         if (layerWidth <= 0f || totalXRange <= 0.0) {
             null
         } else {
-            val visibleSpanMinutes = (currentVisibleSpanHours * 60.0).coerceAtMost(totalXRange)
-            val scrollableXRange = (totalXRange - visibleSpanMinutes).coerceAtLeast(0.0)
-
-            val scrollFraction = if (scrollState.maxValue > 0f) {
-                (scrollState.value / scrollState.maxValue).toDouble().coerceIn(0.0, 1.0)
+            val totalWidthPx = scrollState.maxValue + layerWidth
+            if (totalWidthPx <= 0f) {
+                null
             } else {
-                0.0
+                val startFraction = (scrollState.value / totalWidthPx).toDouble().coerceIn(0.0, 1.0)
+                val endFraction = ((scrollState.value + layerWidth) / totalWidthPx).toDouble().coerceIn(0.0, 1.0)
+                val startX = (minX + startFraction * totalXRange).coerceIn(minX, maxX)
+                val endX = (minX + endFraction * totalXRange).coerceIn(startX, maxX)
+                startX..endX
             }
-
-            val startX = minX + scrollFraction * scrollableXRange
-            val endX = (startX + visibleSpanMinutes).coerceAtMost(maxX)
-            startX..endX
         }
     }
 
@@ -66,20 +64,24 @@ class HistoryChartState internal constructor(
         return Timestamp(startMs)..Timestamp(endMs)
     }
 
+    /**
+     * Checks whether [x] (in minutes relative to [HistoryChartData.baseTimestamp]) is within the currently visible range.
+     */
+    fun isXVisible(x: Double): Boolean {
+        val range = visibleRange ?: return false
+        return x in range
+    }
+
+    /**
+     * Checks whether [timestamp] is within the currently visible time window of the chart relative to [baseTimestamp].
+     */
+    fun isTimestampVisible(timestamp: Timestamp, baseTimestamp: Long): Boolean {
+        val xMinutes = (timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
+        return isXVisible(xMinutes)
+    }
+
     suspend fun scrollTo(x: Double) {
-        val totalXRange = maxX - minX
-        if (totalXRange <= 0.0) return
-
-        val visibleSpanMinutes = (currentVisibleSpanHours * 60.0).coerceAtMost(totalXRange)
-        val scrollableXRange = totalXRange - visibleSpanMinutes
-        if (scrollableXRange <= 0.0 || scrollState.maxValue <= 0f) {
-            scrollState.scroll(Scroll.Absolute.pixels(0f))
-            return
-        }
-
-        val scrollFraction = ((x - minX) / scrollableXRange).coerceIn(0.0, 1.0)
-        val targetPx = (scrollFraction * scrollState.maxValue).toFloat()
-        scrollState.scroll(Scroll.Absolute.pixels(targetPx))
+        scrollToPosition(x, positionRatio = 0.0)
     }
 
     /**
@@ -87,9 +89,15 @@ class HistoryChartState internal constructor(
      * For example, [positionRatio] = 0.75 places [x] at 3/4 of the visible width.
      */
     suspend fun scrollToPosition(x: Double, positionRatio: Double = 0.75) {
-        val visibleSpan = visibleRange?.let { it.endInclusive - it.start }
-            ?: (currentVisibleSpanHours * 60.0)
-        scrollTo(x - visibleSpan * positionRatio)
+        val totalXRange = maxX - minX
+        if (totalXRange <= 0.0 || layerWidth <= 0f) return
+
+        val totalWidthPx = scrollState.maxValue + layerWidth
+        if (totalWidthPx <= 0f) return
+
+        val contentPx = ((x - minX) / totalXRange * totalWidthPx).toFloat()
+        val targetPx = (contentPx - positionRatio.toFloat() * layerWidth).coerceIn(0f, scrollState.maxValue)
+        scrollState.scroll(Scroll.Absolute.pixels(targetPx))
     }
 
     suspend fun scrollToCenter(x: Double) {
@@ -142,7 +150,14 @@ class HistoryChartState internal constructor(
     /**
      * Returns the visible span of the chart in hours.
      */
-    fun getVisibleSpanHours(): Double = currentVisibleSpanHours
+    fun getVisibleSpanHours(): Double {
+        val range = visibleRange
+        return if (range != null) {
+            (range.endInclusive - range.start) / 60.0
+        } else {
+            currentVisibleSpanHours
+        }
+    }
 }
 
 /**
