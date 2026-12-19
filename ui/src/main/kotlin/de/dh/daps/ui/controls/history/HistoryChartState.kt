@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history.new
+package de.dh.daps.ui.controls.history
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable

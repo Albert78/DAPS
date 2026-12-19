@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history.new
+package de.dh.daps.ui.controls.history
 
 import de.dh.daps.common.DEFAULT_DIA_MINUTES
 import de.dh.daps.common.DEFAULT_PEAK_MINUTES
@@ -17,6 +17,7 @@ import de.dh.daps.common.domain.model.therapy.InsulinProfile
 import de.dh.daps.common.domain.model.therapy.InsulinStatus
 import de.dh.daps.common.domain.model.therapy.InsulinType
 import de.dh.daps.common.domain.model.therapy.MealEntry
+import kotlin.math.round
 
 /**
  * Encapsulates pre-calculated diagram data for [HistoryChart].
@@ -85,7 +86,7 @@ data class HistoryChartData(
             val endTs = ((rawEndTs + MS_PER_HOUR - 1) / MS_PER_HOUR) * MS_PER_HOUR
             val rawMaxX = ((endTs - baseTimestamp).toDouble() / MS_PER_MINUTE)
                 .coerceAtLeast(INITIAL_SHOW_HOURS * 60.0)
-            val maxX = (kotlin.math.round(rawMaxX * 1000.0)) / 1000.0
+            val maxX = (round(rawMaxX * 1000.0)) / 1000.0
 
             val defaultInsulinCurve = InsulinCurve(dia.value.toDouble(), peak.value.toDouble())
             val insulinCurves = mutableMapOf<String, InsulinCurve>()
@@ -152,7 +153,7 @@ data class HistoryChartData(
 
             for (r in validReadings) {
                 val rawX = (r.timestamp.ms - baseTimestamp).toDouble() / MS_PER_MINUTE
-                val x = (kotlin.math.round(rawX * 1000.0)) / 1000.0
+                val x = (round(rawX * 1000.0)) / 1000.0
                 val y = if (glucoseUnit == GlucoseUnit.MG_DL) r.value.mgdl else r.value.mmol
                 if (currentChunk.isNotEmpty()) {
                     val prevX = currentChunk.last().first

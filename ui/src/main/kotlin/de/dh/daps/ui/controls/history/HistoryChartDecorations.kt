@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history.new
+package de.dh.daps.ui.controls.history
 
 import android.content.Context
 import android.graphics.DashPathEffect
@@ -208,7 +208,7 @@ internal class HistoryChartDecoration(
 
             // 4. Threshold Colored Points
             if (targetRangeConfig?.colorizePointsAndLines == true) {
-                val yRange = context.ranges.getYRange(com.patrykandpatrick.vico.compose.cartesian.axis.Axis.Position.Vertical.Start)
+                val yRange = context.ranges.getYRange(Axis.Position.Vertical.Start)
                 val minY = yRange.minY
                 val maxY = yRange.maxY
 

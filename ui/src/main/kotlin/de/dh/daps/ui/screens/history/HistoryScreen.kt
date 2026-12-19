@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.dh.daps.common.R as CommonR
 import de.dh.daps.common.domain.model.data.Timestamp
 import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.ui.R
@@ -57,18 +56,19 @@ import de.dh.daps.ui.common.formatters.LocalCarbsUnit
 import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
 import de.dh.daps.ui.common.formatters.shortDate
 import de.dh.daps.ui.common.theme.AppPreview
+import de.dh.daps.ui.controls.history.HistoryChart
+import de.dh.daps.ui.controls.history.HistoryChartData
+import de.dh.daps.ui.controls.history.HistoryChartState
+import de.dh.daps.ui.controls.history.HistoryOverviewChart
+import de.dh.daps.ui.controls.history.ImpactCurvesConfig
+import de.dh.daps.ui.controls.history.InsulinBarsConfig
+import de.dh.daps.ui.controls.history.MealBarsConfig
+import de.dh.daps.ui.controls.history.SelectionConfig
+import de.dh.daps.ui.controls.history.TargetRangeConfig
 import de.dh.daps.ui.controls.history.createSampleReadings
-import de.dh.daps.ui.controls.history.new.HistoryChart
-import de.dh.daps.ui.controls.history.new.HistoryChartData
-import de.dh.daps.ui.controls.history.new.HistoryChartState
-import de.dh.daps.ui.controls.history.new.HistoryOverviewChart
-import de.dh.daps.ui.controls.history.new.ImpactCurvesConfig
-import de.dh.daps.ui.controls.history.new.InsulinBarsConfig
-import de.dh.daps.ui.controls.history.new.MealBarsConfig
-import de.dh.daps.ui.controls.history.new.SelectionConfig
-import de.dh.daps.ui.controls.history.new.TargetRangeConfig
-import de.dh.daps.ui.controls.history.new.rememberHistoryChartState
+import de.dh.daps.ui.controls.history.rememberHistoryChartState
 import kotlin.math.abs
+import de.dh.daps.common.R as CommonR
 
 @Composable
 fun HistoryScreen(

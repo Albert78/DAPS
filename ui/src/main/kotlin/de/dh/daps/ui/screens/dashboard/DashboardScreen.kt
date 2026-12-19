@@ -83,14 +83,11 @@ import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.controls.apscontrol.ApsControlCard
 import de.dh.daps.ui.controls.apscontrol.ApsControlUiState
 import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
-import de.dh.daps.ui.controls.history.RecentHistoryAndImpactChartOrDefault
-import de.dh.daps.ui.controls.history.RecentHistoryAndImpactDiagramData
+import de.dh.daps.ui.controls.history.HistoryChartData
+import de.dh.daps.ui.controls.history.HistoryChartOrDefault
+import de.dh.daps.ui.controls.history.ImpactCurvesConfig
 import de.dh.daps.ui.controls.history.createSampleReadings
-import de.dh.daps.ui.controls.history.new.HistoryChartData
-import de.dh.daps.ui.controls.history.new.HistoryChartOrDefault
-import de.dh.daps.ui.controls.history.new.ImpactCurvesConfig
-import de.dh.daps.ui.controls.history.new.rememberHistoryChartState
-import de.dh.daps.ui.controls.history.rememberSimpleBgHistoryChartState
+import de.dh.daps.ui.controls.history.rememberHistoryChartState
 import de.dh.daps.ui.controls.state.ApsStatusUiState
 import de.dh.daps.ui.controls.state.CurrentStateUiState
 import de.dh.daps.ui.controls.state.CurrentStateView
@@ -301,7 +298,7 @@ fun DashboardContent(
                             .heightIn(min = 140.dp)
                     ) {
                         val chartState = rememberHistoryChartState(
-                            initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS
+                            initialShowHours = HistoryChartData.INITIAL_SHOW_HOURS
                         )
                         val glucoseUnit = LocalGlucoseUnit.current
                         val carbsUnit = LocalCarbsUnit.current
