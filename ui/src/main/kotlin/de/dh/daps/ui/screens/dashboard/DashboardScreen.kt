@@ -3,12 +3,14 @@ package de.dh.daps.ui.screens.dashboard
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -189,147 +191,171 @@ fun DashboardContent(
             )
         }
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp)
         ) {
-            // Permissions warning header
-            if (!permissionsUiState.isPermissionsConfigComplete) {
-                WarningBanner(
-                    warningText = stringResource(id = R.string.dashboard_permissions_missing),
-                    actionText = stringResource(id = R.string.dashboard_fix_permissions_link),
-                    onActionClick = onFixPermissionsClick
-                )
-            }
+            val totalAvailableHeight = maxHeight
+            val isScrollable = extraContent != null || totalAvailableHeight < 580.dp
+            val scrollState = rememberScrollState()
 
-            // Glucose source warning header
-            if (!dashboardUiState.isGlucoseSourceConfigured) {
-                WarningBanner(
-                    warningText = stringResource(id = R.string.dashboard_glucose_source_missing),
-                    actionText = stringResource(id = R.string.dashboard_configure_link),
-                    onActionClick = onNavigateToGlucoseSourceSetup
-                )
-            }
-
-            // Pump warning header
-            if (!dashboardUiState.isPumpConfigured) {
-                WarningBanner(
-                    warningText = stringResource(id = R.string.dashboard_pump_missing),
-                    actionText = stringResource(id = R.string.dashboard_configure_link),
-                    onActionClick = onNavigateToPumpSetup
-                )
-            }
-
-            // Active firing alarm banner
-            dashboardUiState.activeAlarmGroup?.let { activeGroup ->
-                val context = LocalContext.current
-                ActiveAlarmGroupBanner(
-                    alarmGroup = activeGroup,
-                    onSnoozeAll = onSnoozeAllAlarms,
-                    onBannerClick = {
-                        context.startActivity(AlarmActivity.createStartIntent(context, muted = true))
-                    }
-                )
-            }
-
-            // Snoozed alarms banners
-            val subsumedSnoozedAlarms = dashboardUiState.snoozedAlarms.map { (alarmType, _) ->
-                alarmType.subsumedAlarms
-            }.flatten()
-            dashboardUiState.snoozedAlarms
-                .filter { (alarmType, _) -> !subsumedSnoozedAlarms.contains(alarmType) }
-                .forEach { (alarmType, snoozeState) ->
-                    SnoozedAlarmBanner(
-                        alarmType = alarmType,
-                        snoozedUntil = snoozeState.snoozedUntil,
-                        onCancelSnooze = { onCancelSnooze(alarmType) }
-                    )
-                }
-
-            CurrentStateView(
-                currentStateUiState = currentStateUiState,
-                modifier = Modifier.fillMaxWidth(),
-                carbsVisible = carbsVisible,
-                onCarbsToggle = { carbsVisible = it },
-                insulinVisible = insulinVisible,
-                onInsulinToggle = { insulinVisible = it },
-                onSystemClick = onNavigateToSystemControl
-            )
-
-            DashboardRecommendationsSection(
-                activeRecommendations = dashboardUiState.activeRecommendations,
-                onNavigateToMealCorrectionBolus = onNavigateToMealCorrectionBolus,
-                onNavigateToManualControl = onNavigateToManualControl
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.dashboard_history_title),
-                style = MaterialTheme.typography.bodyLarge
-            )
-
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
+                    .fillMaxSize()
+                    .then(if (isScrollable) Modifier.verticalScroll(scrollState) else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                val chartState = rememberHistoryChartState(
-                    initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS
-                )
-                val glucoseUnit = LocalGlucoseUnit.current
-                val carbsUnit = LocalCarbsUnit.current
-                if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+                // Main Dashboard Column (fits screen height up to PrimaryButton)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            when {
+                                extraContent != null -> Modifier.height(totalAvailableHeight - 16.dp)
+                                !isScrollable -> Modifier.weight(1f)
+                                else -> Modifier
+                            }
+                        )
+                ) {
+                    // Permissions warning header
+                    if (!permissionsUiState.isPermissionsConfigComplete) {
+                        WarningBanner(
+                            warningText = stringResource(id = R.string.dashboard_permissions_missing),
+                            actionText = stringResource(id = R.string.dashboard_fix_permissions_link),
+                            onActionClick = onFixPermissionsClick
+                        )
+                    }
+
+                    // Glucose source warning header
+                    if (!dashboardUiState.isGlucoseSourceConfigured) {
+                        WarningBanner(
+                            warningText = stringResource(id = R.string.dashboard_glucose_source_missing),
+                            actionText = stringResource(id = R.string.dashboard_configure_link),
+                            onActionClick = onNavigateToGlucoseSourceSetup
+                        )
+                    }
+
+                    // Pump warning header
+                    if (!dashboardUiState.isPumpConfigured) {
+                        WarningBanner(
+                            warningText = stringResource(id = R.string.dashboard_pump_missing),
+                            actionText = stringResource(id = R.string.dashboard_configure_link),
+                            onActionClick = onNavigateToPumpSetup
+                        )
+                    }
+
+                    // Active firing alarm banner
+                    dashboardUiState.activeAlarmGroup?.let { activeGroup ->
+                        val context = LocalContext.current
+                        ActiveAlarmGroupBanner(
+                            alarmGroup = activeGroup,
+                            onSnoozeAll = onSnoozeAllAlarms,
+                            onBannerClick = {
+                                context.startActivity(AlarmActivity.createStartIntent(context, muted = true))
+                            }
+                        )
+                    }
+
+                    // Snoozed alarms banners
+                    val subsumedSnoozedAlarms = dashboardUiState.snoozedAlarms.map { (alarmType, _) ->
+                        alarmType.subsumedAlarms
+                    }.flatten()
+                    dashboardUiState.snoozedAlarms
+                        .filter { (alarmType, _) -> !subsumedSnoozedAlarms.contains(alarmType) }
+                        .forEach { (alarmType, snoozeState) ->
+                            SnoozedAlarmBanner(
+                                alarmType = alarmType,
+                                snoozedUntil = snoozeState.snoozedUntil,
+                                onCancelSnooze = { onCancelSnooze(alarmType) }
+                            )
+                        }
+
+                    CurrentStateView(
+                        currentStateUiState = currentStateUiState,
+                        modifier = Modifier.fillMaxWidth(),
+                        carbsVisible = carbsVisible,
+                        onCarbsToggle = { carbsVisible = it },
+                        insulinVisible = insulinVisible,
+                        onInsulinToggle = { insulinVisible = it },
+                        onSystemClick = onNavigateToSystemControl
                     )
-                } else {
-                    HistoryChartOrDefault(
-                        data = HistoryChartData.create(
-                            readings = recentHistoryUiState.readings,
-                            glucoseUnit = glucoseUnit,
-                            carbsUnit = carbsUnit,
-                            insulinApplications = recentHistoryUiState.insulinApplications,
-                            meals = recentHistoryUiState.meals
-                        ),
-                        state = chartState,
-                        impactCurvesConfig = ImpactCurvesConfig(showInsulin = insulinVisible, showCarbs = carbsVisible),
-                        onChartClick = onHistoryChartClick,
-                        modifier = Modifier.fillMaxSize()
+
+                    DashboardRecommendationsSection(
+                        activeRecommendations = dashboardUiState.activeRecommendations,
+                        onNavigateToMealCorrectionBolus = onNavigateToMealCorrectionBolus,
+                        onNavigateToManualControl = onNavigateToManualControl
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = stringResource(R.string.dashboard_history_title),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .heightIn(min = 140.dp)
+                    ) {
+                        val chartState = rememberHistoryChartState(
+                            initialShowHours = RecentHistoryAndImpactDiagramData.INITIAL_SHOW_HOURS
+                        )
+                        val glucoseUnit = LocalGlucoseUnit.current
+                        val carbsUnit = LocalCarbsUnit.current
+                        if (recentHistoryUiState.isLoading || apsControlUiState.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        } else {
+                            HistoryChartOrDefault(
+                                data = HistoryChartData.create(
+                                    readings = recentHistoryUiState.readings,
+                                    glucoseUnit = glucoseUnit,
+                                    carbsUnit = carbsUnit,
+                                    insulinApplications = recentHistoryUiState.insulinApplications,
+                                    meals = recentHistoryUiState.meals
+                                ),
+                                state = chartState,
+                                impactCurvesConfig = ImpactCurvesConfig(showInsulin = insulinVisible, showCarbs = carbsVisible),
+                                onChartClick = onHistoryChartClick,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    ApsControlCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        uiState = apsControlUiState,
+                        onModeChange = onApsModeSelect,
+                        onAdjustmentClick = onAdjustmentClick,
+                        onProfileClick = onNavigateToTherapySettings,
+                        onManualControlClick = { onNavigateToManualControl(ManualControlInitialDialog.NONE) }
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    PrimaryButton(
+                        onClick = { onNavigateToMealCorrectionBolus() },
+                        enabled = isMealCorrectionBolusAllowed,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_meal_correction_bolus_button),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            ApsControlCard(
-                modifier = Modifier.fillMaxWidth(),
-                uiState = apsControlUiState,
-                onModeChange = onApsModeSelect,
-                onAdjustmentClick = onAdjustmentClick,
-                onProfileClick = onNavigateToTherapySettings,
-                onManualControlClick = { onNavigateToManualControl(ManualControlInitialDialog.NONE) }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            PrimaryButton(
-                onClick = { onNavigateToMealCorrectionBolus() },
-                enabled = isMealCorrectionBolusAllowed,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.dashboard_meal_correction_bolus_button),
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-
-            if (extraContent != null) {
-                Spacer(modifier = Modifier.height(40.dp))
-                extraContent()
+                if (extraContent != null) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    extraContent()
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
             }
         }
     }
