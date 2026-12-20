@@ -72,6 +72,7 @@ import de.dh.daps.common.BOLUS_MAX
 import de.dh.daps.common.BOLUS_MIN
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.InsulinOrigin
@@ -113,6 +114,7 @@ fun InsulinHistoryScreen(
             viewModel.updateManualInsulin(app, amount, type, timestamp, basal, correction, meal)
         },
         onDeleteInsulin = { viewModel.deleteInsulin(it) },
+        onDeleteDeferredBolus = { viewModel.deleteDeferredBolus(it) },
         onToggleInvalidateInsulin = { viewModel.toggleInvalidated(it) },
         onSetFilters = { categories, statuses -> viewModel.setFilters(categories, statuses) },
         onNavigateUp = onNavigateUp,
@@ -126,6 +128,7 @@ fun InsulinHistoryContent(
     onAddManualInsulin: (InsulinAmount, InsulinType, Timestamp, Boolean, Boolean, Boolean) -> Unit,
     onUpdateManualInsulin: (InsulinApplication, InsulinAmount, InsulinType, Timestamp, Boolean, Boolean, Boolean) -> Unit,
     onDeleteInsulin: (InsulinApplication) -> Unit,
+    onDeleteDeferredBolus: (DeferredBolus) -> Unit = {},
     onToggleInvalidateInsulin: (InsulinApplication) -> Unit = {},
     onSetFilters: (Set<InsulinCategoryFilter>, Set<InsulinStatus>) -> Unit = { _, _ -> },
     onNavigateUp: () -> Unit,
@@ -134,6 +137,7 @@ fun InsulinHistoryContent(
     var showFilterDialog by remember { mutableStateOf(false) }
     var editingInsulin by remember { mutableStateOf<InsulinApplication?>(null) }
     var deletingInsulin by remember { mutableStateOf<InsulinApplication?>(null) }
+    var deletingDeferred by remember { mutableStateOf<DeferredBolus?>(null) }
 
     Scaffold(
         topBar = {
@@ -278,6 +282,34 @@ fun InsulinHistoryContent(
             )
         }
 
+        deletingDeferred?.let { deferred ->
+            AppAlertDialog(
+                onDismissRequest = { deletingDeferred = null },
+                titleText = stringResource(id = R.string.delete_deferred_bolus_title),
+                content = {
+                    Text(text = stringResource(id = R.string.delete_deferred_bolus_message))
+                },
+                confirmButton = {
+                    NormalTextButton(
+                        onClick = {
+                            onDeleteDeferredBolus(deferred)
+                            deletingDeferred = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Text(text = stringResource(id = CommonR.string.action_delete))
+                    }
+                },
+                dismissButton = {
+                    NormalTextButton(onClick = { deletingDeferred = null }) {
+                        Text(text = stringResource(id = CommonR.string.cd_cancel))
+                    }
+                }
+            )
+        }
+
         if (uiState.insulinEntries.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -322,6 +354,8 @@ fun InsulinHistoryContent(
             val dailyTddMap = remember(totalGroupedEntries) {
                 totalGroupedEntries.mapValues { (_, entries) ->
                     entries
+                        .filterIsInstance<InsulinHistoryUiItem.DeliveredApplication>()
+                        .map { it.application }
                         .filter { it.status == InsulinStatus.Confirmed }
                         .sumOf { it.amount.iu }
                 }
@@ -376,18 +410,29 @@ fun InsulinHistoryContent(
                             onNextDayClick = onNextClick
                         )
                     }
-                    items(entries) { entry ->
-                        val isEditable = remember(entry.timestamp, entry.origin, uiState.editThresholdHours) {
-                            (entry.origin == InsulinOrigin.Manual) && (entry.timestamp >= Timestamp.now().minusHours(uiState.editThresholdHours))
-                        }
+                    items(entries) { item ->
+                        when (item) {
+                            is InsulinHistoryUiItem.DeliveredApplication -> {
+                                val entry = item.application
+                                val isEditable = remember(entry.timestamp, entry.origin, uiState.editThresholdHours) {
+                                    (entry.origin == InsulinOrigin.Manual) && (entry.timestamp >= Timestamp.now().minusHours(uiState.editThresholdHours))
+                                }
 
-                        InsulinItem(
-                            entry = entry,
-                            isEditable = isEditable,
-                            onEditClick = { editingInsulin = entry },
-                            onDeleteClick = { deletingInsulin = entry },
-                            onToggleInvalidateClick = { onToggleInvalidateInsulin(entry) }
-                        )
+                                InsulinItem(
+                                    entry = entry,
+                                    isEditable = isEditable,
+                                    onEditClick = { editingInsulin = entry },
+                                    onDeleteClick = { deletingInsulin = entry },
+                                    onToggleInvalidateClick = { onToggleInvalidateInsulin(entry) }
+                                )
+                            }
+                            is InsulinHistoryUiItem.ScheduledDeferredBolus -> {
+                                DeferredBolusItem(
+                                    deferredBolus = item.deferredBolus,
+                                    onDeleteClick = { deletingDeferred = item.deferredBolus }
+                                )
+                            }
+                        }
                         HorizontalDivider()
                     }
                 }
@@ -754,6 +799,85 @@ fun InsulinItem(
 }
 
 @Composable
+fun DeferredBolusItem(
+    deferredBolus: DeferredBolus,
+    onDeleteClick: () -> Unit
+) {
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
+    val timeString = remember(deferredBolus.timestamp) {
+        Instant.ofEpochMilli(deferredBolus.timestamp.ms)
+            .atZone(ZoneId.systemDefault())
+            .format(timeFormatter)
+    }
+
+    ListItem(
+        headlineContent = {
+            Text(
+                text = stringResource(id = R.string.insulin_unit_label_format, deferredBolus.amount.iu),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        supportingContent = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(id = R.string.deferred_bolus_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusBadge(InsulinStatus.Scheduled)
+                    CategoryBadge(stringResource(R.string.insulin_category_meal))
+                }
+            }
+        },
+        trailingContent = {
+            var menuExpanded by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = timeString,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+                Spacer(Modifier.width(4.dp))
+                Box {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(id = CommonR.string.cd_more_options),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(id = CommonR.string.action_delete)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDeleteClick()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    )
+}
+
+@Composable
 fun StatusBadge(status: InsulinStatus) {
     if (status == InsulinStatus.Confirmed) return
 
@@ -983,9 +1107,18 @@ fun InsulinHistoryPreview() {
 fun InsulinHistoryWithDataPreview() {
     val sampleInsulinType = InsulinType(name = "Fiasp", activeSubstance = "Insulin aspart", peak = Minutes(50.toShort()), dia = Minutes(300.toShort()))
     val sampleEntries = listOf(
-        InsulinApplication(id = 1, timestamp = Timestamp.now().minusHours(1), amount = InsulinAmount(3.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, basal = true),
-        InsulinApplication(id = 2, timestamp = Timestamp.now().minusHours(5), amount = InsulinAmount(2.5), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, meal = true),
-        InsulinApplication(id = 3, timestamp = Timestamp.now().minusHours(28), amount = InsulinAmount(5.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Pump, meal = true, correction = true)
+        InsulinHistoryUiItem.ScheduledDeferredBolus(
+            DeferredBolus(id = 101, timestamp = Timestamp.now().plusHours(1), amount = InsulinAmount(1.5))
+        ),
+        InsulinHistoryUiItem.DeliveredApplication(
+            InsulinApplication(id = 1, timestamp = Timestamp.now().minusHours(1), amount = InsulinAmount(3.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, basal = true)
+        ),
+        InsulinHistoryUiItem.DeliveredApplication(
+            InsulinApplication(id = 2, timestamp = Timestamp.now().minusHours(5), amount = InsulinAmount(2.5), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, meal = true)
+        ),
+        InsulinHistoryUiItem.DeliveredApplication(
+            InsulinApplication(id = 3, timestamp = Timestamp.now().minusHours(28), amount = InsulinAmount(5.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Pump, meal = true, correction = true)
+        )
     )
 
     AppPreview {
@@ -994,6 +1127,7 @@ fun InsulinHistoryWithDataPreview() {
             onAddManualInsulin = { _, _, _, _, _, _ -> },
             onUpdateManualInsulin = { _, _, _, _, _, _, _ -> },
             onDeleteInsulin = {},
+            onDeleteDeferredBolus = {},
             onNavigateUp = {}
         )
     }

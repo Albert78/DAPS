@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import de.dh.daps.common.MEAL_EDIT_THRESHOLD_HOURS
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.InsulinOrigin
@@ -24,9 +25,31 @@ enum class InsulinCategoryFilter {
 
 val DEFAULT_INSULIN_CATEGORY_FILTERS = setOf(InsulinCategoryFilter.CORRECTION, InsulinCategoryFilter.MEAL, InsulinCategoryFilter.UNCATEGORIZED)
 
+sealed interface InsulinHistoryUiItem {
+    val id: Long
+    val timestamp: Timestamp
+    val amount: InsulinAmount
+
+    data class DeliveredApplication(
+        val application: InsulinApplication
+    ) : InsulinHistoryUiItem {
+        override val id: Long get() = application.id
+        override val timestamp: Timestamp get() = application.timestamp
+        override val amount: InsulinAmount get() = application.amount
+    }
+
+    data class ScheduledDeferredBolus(
+        val deferredBolus: DeferredBolus
+    ) : InsulinHistoryUiItem {
+        override val id: Long get() = deferredBolus.id
+        override val timestamp: Timestamp get() = deferredBolus.timestamp
+        override val amount: InsulinAmount get() = deferredBolus.amount
+    }
+}
+
 data class InsulinHistoryUiState(
-    val insulinEntries: List<InsulinApplication> = emptyList(),
-    val allInsulinEntries: List<InsulinApplication> = emptyList(),
+    val insulinEntries: List<InsulinHistoryUiItem> = emptyList(),
+    val allInsulinEntries: List<InsulinHistoryUiItem> = emptyList(),
     val insulinTypes: List<InsulinType> = emptyList(),
     val defaultInsulinType: InsulinType? = null,
     val editThresholdHours: Int = MEAL_EDIT_THRESHOLD_HOURS,
@@ -59,33 +82,50 @@ class InsulinHistoryViewModel(
 
     val uiState: StateFlow<InsulinHistoryUiState> = combine(
         treatmentRepository.observeFullInsulinApplications(includeCancelled = true),
+        treatmentRepository.deferredBolusesState,
         _insulinTypes,
         _defaultInsulinType,
-        _selectedCategories,
-        _selectedStatuses
-    ) { entries, types, defaultType, categories, statuses ->
-        val sortedEntries = entries.sortedByDescending { it.timestamp }
-        val filteredEntries = sortedEntries.filter { application ->
-            val isUncategorized = !application.basal && !application.correction && !application.meal
-            val matchesCategory = if (categories.isEmpty()) {
-                false
-            } else {
-                (categories.contains(InsulinCategoryFilter.BASAL) && application.basal) ||
-                (categories.contains(InsulinCategoryFilter.CORRECTION) && application.correction) ||
-                (categories.contains(InsulinCategoryFilter.MEAL) && application.meal) ||
-                (categories.contains(InsulinCategoryFilter.UNCATEGORIZED) && isUncategorized)
+        combine(_selectedCategories, _selectedStatuses) { c, s -> c to s }
+    ) { entries, deferredBoluses, types, defaultType, (categories, statuses) ->
+        val applicationItems = entries.map { InsulinHistoryUiItem.DeliveredApplication(it) }
+        val deferredItems = deferredBoluses.map { InsulinHistoryUiItem.ScheduledDeferredBolus(it) }
+
+        val allSorted = (applicationItems + deferredItems).sortedByDescending { it.timestamp }
+        val filteredEntries = allSorted.filter { item ->
+            when (item) {
+                is InsulinHistoryUiItem.DeliveredApplication -> {
+                    val application = item.application
+                    val isUncategorized = !application.basal && !application.correction && !application.meal
+                    val matchesCategory = if (categories.isEmpty()) {
+                        false
+                    } else {
+                        (categories.contains(InsulinCategoryFilter.BASAL) && application.basal) ||
+                        (categories.contains(InsulinCategoryFilter.CORRECTION) && application.correction) ||
+                        (categories.contains(InsulinCategoryFilter.MEAL) && application.meal) ||
+                        (categories.contains(InsulinCategoryFilter.UNCATEGORIZED) && isUncategorized)
+                    }
+                    val matchesStatus = if (statuses.isEmpty() || statuses.size == InsulinStatus.entries.size) {
+                        true
+                    } else {
+                        application.status in statuses
+                    }
+                    matchesCategory && matchesStatus
+                }
+                is InsulinHistoryUiItem.ScheduledDeferredBolus -> {
+                    val matchesCategory = categories.contains(InsulinCategoryFilter.MEAL)
+                    val matchesStatus = if (statuses.isEmpty() || statuses.size == InsulinStatus.entries.size) {
+                        true
+                    } else {
+                        InsulinStatus.Scheduled in statuses
+                    }
+                    matchesCategory && matchesStatus
+                }
             }
-            val matchesStatus = if (statuses.isEmpty() || statuses.size == InsulinStatus.entries.size) {
-                true
-            } else {
-                application.status in statuses
-            }
-            matchesCategory && matchesStatus
         }
 
         InsulinHistoryUiState(
             insulinEntries = filteredEntries,
-            allInsulinEntries = sortedEntries,
+            allInsulinEntries = allSorted,
             insulinTypes = types,
             defaultInsulinType = defaultType,
             editThresholdHours = MEAL_EDIT_THRESHOLD_HOURS,
@@ -163,6 +203,12 @@ class InsulinHistoryViewModel(
     fun deleteInsulin(application: InsulinApplication) {
         viewModelScope.launch {
             treatmentRepository.removeInsulinApplication(application)
+        }
+    }
+
+    fun deleteDeferredBolus(deferredBolus: DeferredBolus) {
+        viewModelScope.launch {
+            treatmentRepository.removeDeferredBolus(deferredBolus)
         }
     }
 
