@@ -212,6 +212,20 @@ class InsulinHistoryViewModel(
         }
     }
 
+    fun updateDeferredBolus(
+        deferredBolus: DeferredBolus,
+        newAmount: InsulinAmount,
+        newTimestamp: Timestamp
+    ) {
+        viewModelScope.launch {
+            val updated = deferredBolus.copy(
+                amount = newAmount,
+                timestamp = newTimestamp
+            )
+            treatmentRepository.updateDeferredBolus(updated)
+        }
+    }
+
     fun toggleInvalidated(application: InsulinApplication) {
         viewModelScope.launch {
             val newStatus = if (application.status == InsulinStatus.Invalidated) {

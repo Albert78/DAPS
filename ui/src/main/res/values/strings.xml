@@ -574,6 +574,7 @@
     <string name="delete_insulin_message">Nach dem Löschen wird der Algorithmus die Dosis nicht mehr berücksichtigen.\nMöchtest du diesen Insulin-Eintrag wirklich löschen?</string>
     <string name="delete_deferred_bolus_title">Verzögerten Bolus stornieren</string>
     <string name="delete_deferred_bolus_message">Möchtest du diesen geplanten verzögerten Bolus wirklich stornieren?</string>
+    <string name="edit_deferred_bolus_title">Verzögerten Bolus bearbeiten</string>
     <string name="deferred_bolus_title">Verzögerter Bolus</string>
     <string name="insulin_category_correction">Korrektur</string>
     <string name="insulin_category_basal">Basal</string>
