@@ -11,8 +11,8 @@ import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.MealEntry
 import de.dh.daps.common.repository.setHistoryShowBars
 import de.dh.daps.common.repository.setHistoryShowBasalInsulin
-import de.dh.daps.common.repository.setHistoryShowCoreInsights
 import de.dh.daps.common.repository.setHistoryShowImpactCurves
+import de.dh.daps.common.repository.setHistoryShowLists
 import de.dh.daps.core.SystemRegistry
 import de.dh.daps.core.aps.CoreInsight
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +34,7 @@ import java.util.Calendar
 import kotlin.time.Duration.Companion.milliseconds
 
 private data class DisplaySettings(
-    val showCoreInsights: Boolean = true,
+    val showLists: Boolean = true,
     val showBars: Boolean = true,
     val showBasalInsulin: Boolean = true,
     val showImpactCurves: Boolean = true
@@ -47,7 +47,7 @@ data class HistoryUiState(
     val insulinApplications: List<InsulinApplication> = listOf(),
     val meals: List<MealEntry> = listOf(),
     val coreInsights: List<CoreInsight> = listOf(),
-    val showCoreInsights: Boolean = true,
+    val showLists: Boolean = true,
     val showBars: Boolean = true,
     val showBasalInsulin: Boolean = true,
     val showImpactCurves: Boolean = true,
@@ -67,7 +67,7 @@ data class HistoryUiState(
         val lastMeal = meals.lastOrNull()?.timestamp?.ms ?: 0L
         val firstInsight = coreInsights.firstOrNull()?.timestamp?.ms ?: 0L
         val lastInsight = coreInsights.lastOrNull()?.timestamp?.ms ?: 0L
-        return "${readings.size}_${firstBg}_${lastBg}_${insulinApplications.size}_${firstInsulin}_${lastInsulin}_${meals.size}_${firstMeal}_${lastMeal}_${coreInsights.size}_${firstInsight}_${lastInsight}_${dayOffset}_${isLatestDay}_${showCoreInsights}_${showBars}_${showBasalInsulin}_${showImpactCurves}"
+        return "${readings.size}_${firstBg}_${lastBg}_${insulinApplications.size}_${firstInsulin}_${lastInsulin}_${meals.size}_${firstMeal}_${lastMeal}_${coreInsights.size}_${firstInsight}_${lastInsight}_${dayOffset}_${isLatestDay}_${showLists}_${showBars}_${showBasalInsulin}_${showImpactCurves}"
     }
 }
 
@@ -86,9 +86,9 @@ class HistoryChartViewModel(
     private val _dayOffset = MutableStateFlow(0)
     val dayOffset: StateFlow<Int> = _dayOffset.asStateFlow()
 
-    fun setShowCoreInsights(show: Boolean) {
+    fun setShowLists(show: Boolean) {
         viewModelScope.launch {
-            appPreferencesRepository.setHistoryShowCoreInsights(show)
+            appPreferencesRepository.setHistoryShowLists(show)
         }
     }
 
@@ -160,12 +160,12 @@ class HistoryChartViewModel(
             }
 
             val settingsFlow = combine(
-                appPreferencesRepository.historyShowCoreInsights,
+                appPreferencesRepository.historyShowLists,
                 appPreferencesRepository.historyShowBars,
                 appPreferencesRepository.historyShowBasalInsulin,
                 appPreferencesRepository.historyShowImpactCurves
-            ) { showCoreInsights, showBars, showBasalInsulin, showImpactCurves ->
-                DisplaySettings(showCoreInsights, showBars, showBasalInsulin, showImpactCurves)
+            ) { showLists, showBars, showBasalInsulin, showImpactCurves ->
+                DisplaySettings(showLists, showBars, showBasalInsulin, showImpactCurves)
             }
 
             combine(
@@ -187,7 +187,7 @@ class HistoryChartViewModel(
                     insulinApplications = insulin,
                     meals = meals,
                     coreInsights = insights,
-                    showCoreInsights = settings.showCoreInsights,
+                    showLists = settings.showLists,
                     showBars = settings.showBars,
                     showBasalInsulin = settings.showBasalInsulin,
                     showImpactCurves = settings.showImpactCurves,

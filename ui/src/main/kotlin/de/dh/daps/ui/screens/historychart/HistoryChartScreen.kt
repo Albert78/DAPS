@@ -96,7 +96,7 @@ fun HistoryChartScreen(
         onShowBarsChanged = historyChartViewModel::setShowBars,
         onShowBasalInsulinChanged = historyChartViewModel::setShowBasalInsulin,
         onShowImpactCurvesChanged = historyChartViewModel::setShowImpactCurves,
-        onShowCoreInsightsChanged = historyChartViewModel::setShowCoreInsights
+        onShowListsChanged = historyChartViewModel::setShowLists
     )
 }
 
@@ -110,7 +110,7 @@ fun HistoryChartContent(
     onShowBarsChanged: (Boolean) -> Unit = {},
     onShowBasalInsulinChanged: (Boolean) -> Unit = {},
     onShowImpactCurvesChanged: (Boolean) -> Unit = {},
-    onShowCoreInsightsChanged: (Boolean) -> Unit = {}
+    onShowListsChanged: (Boolean) -> Unit = {}
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -331,8 +331,8 @@ fun HistoryChartContent(
                 onShowBasalInsulinChanged = onShowBasalInsulinChanged,
                 showImpactCurves = historyUiState.showImpactCurves,
                 onShowImpactCurvesChanged = onShowImpactCurvesChanged,
-                showCoreInsights = historyUiState.showCoreInsights,
-                onShowCoreInsightsChanged = onShowCoreInsightsChanged,
+                showLists = historyUiState.showLists,
+                onShowListsChanged = onShowListsChanged,
                 onDismissRequest = { showDisplaySettingsDialog = false }
             )
         }
@@ -347,8 +347,8 @@ fun HistoryDisplaySettingsDialog(
     onShowBasalInsulinChanged: (Boolean) -> Unit,
     showImpactCurves: Boolean,
     onShowImpactCurvesChanged: (Boolean) -> Unit,
-    showCoreInsights: Boolean,
-    onShowCoreInsightsChanged: (Boolean) -> Unit,
+    showLists: Boolean,
+    onShowListsChanged: (Boolean) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     AppAlertDialog(
@@ -409,8 +409,8 @@ fun HistoryDisplaySettingsDialog(
                     )
                     DisplaySettingToggle(
                         label = stringResource(id = R.string.history_display_settings_show_core_insights),
-                        checked = showCoreInsights,
-                        onCheckedChange = onShowCoreInsightsChanged
+                        checked = showLists,
+                        onCheckedChange = onShowListsChanged
                     )
                 }
             }
@@ -559,14 +559,14 @@ private fun HistoryPortraitContent(
                     showInsulinBars = historyUiState.showBars,
                     applications = effectiveInsulinApplications
                 ),
-                selectionConfig = if (historyUiState.showCoreInsights) SelectionConfig(
+                selectionConfig = if (historyUiState.showLists) SelectionConfig(
                     selectedTimestamp = selectedTimestamp,
                     onTimestampSelected = onTimestampSelected
                 ) else null,
-                modifier = if (historyUiState.showCoreInsights) Modifier.height(200.dp) else Modifier.weight(1.0f)
+                modifier = if (historyUiState.showLists) Modifier.height(200.dp) else Modifier.weight(1.0f)
             )
 
-            if (historyUiState.showCoreInsights) {
+            if (historyUiState.showLists) {
                 HistoryListsPager(
                     historyUiState = historyUiState,
                     effectiveInsulinApplications = effectiveInsulinApplications,
@@ -612,7 +612,7 @@ private fun HistoryLandscapeContent(
     modifier: Modifier = Modifier
 ) {
     if (diagramData != null) {
-        if (historyUiState.showCoreInsights) {
+        if (historyUiState.showLists) {
             Row(
                 modifier = modifier.fillMaxSize()
             ) {
@@ -780,7 +780,7 @@ fun createSampleHistoryUiState(
     amplitude: Double = 20.0,
     noiseFactor: Double = 2.0,
     dayOffset: Int = 0,
-    showCoreInsights: Boolean = true,
+    showLists: Boolean = true,
     showBars: Boolean = true,
     showBasalInsulin: Boolean = true,
     showImpactCurves: Boolean = true
@@ -799,8 +799,8 @@ fun createSampleHistoryUiState(
         isLoading = false,
         isError = false,
         readings = readings,
-        coreInsights = if (showCoreInsights) createSampleCoreInsights(endMs) else emptyList(),
-        showCoreInsights = showCoreInsights,
+        coreInsights = if (showLists) createSampleCoreInsights(endMs) else emptyList(),
+        showLists = showLists,
         showBars = showBars,
         showBasalInsulin = showBasalInsulin,
         showImpactCurves = showImpactCurves,
@@ -818,7 +818,7 @@ fun createSampleHistoryUiState(
 fun HistoryChartScreenPortraitWithInsightsPreview() {
     AppPreview {
         HistoryChartContent(
-            historyUiState = createSampleHistoryUiState(showCoreInsights = true)
+            historyUiState = createSampleHistoryUiState(showLists = true)
         )
     }
 }
@@ -828,7 +828,7 @@ fun HistoryChartScreenPortraitWithInsightsPreview() {
 fun HistoryChartScreenPortraitWithOverviewPreview() {
     AppPreview {
         HistoryChartContent(
-            historyUiState = createSampleHistoryUiState(showCoreInsights = false)
+            historyUiState = createSampleHistoryUiState(showLists = false)
         )
     }
 }
@@ -838,7 +838,7 @@ fun HistoryChartScreenPortraitWithOverviewPreview() {
 fun HistoryChartScreenLandscapeWithInsightsPreview() {
     AppPreview {
         HistoryChartContent(
-            historyUiState = createSampleHistoryUiState(showCoreInsights = true)
+            historyUiState = createSampleHistoryUiState(showLists = true)
         )
     }
 }
@@ -848,7 +848,7 @@ fun HistoryChartScreenLandscapeWithInsightsPreview() {
 fun HistoryChartScreenLandscapeFullWidthPreview() {
     AppPreview {
         HistoryChartContent(
-            historyUiState = createSampleHistoryUiState(showCoreInsights = false)
+            historyUiState = createSampleHistoryUiState(showLists = false)
         )
     }
 }
@@ -864,8 +864,8 @@ fun HistoryDisplaySettingsDialogBarsEnabledPreview() {
             onShowBasalInsulinChanged = {},
             showImpactCurves = true,
             onShowImpactCurvesChanged = {},
-            showCoreInsights = true,
-            onShowCoreInsightsChanged = {},
+            showLists = true,
+            onShowListsChanged = {},
             onDismissRequest = {}
         )
     }
@@ -882,8 +882,8 @@ fun HistoryDisplaySettingsDialogBarsDisabledPreview() {
             onShowBasalInsulinChanged = {},
             showImpactCurves = true,
             onShowImpactCurvesChanged = {},
-            showCoreInsights = true,
-            onShowCoreInsightsChanged = {},
+            showLists = true,
+            onShowListsChanged = {},
             onDismissRequest = {}
         )
     }

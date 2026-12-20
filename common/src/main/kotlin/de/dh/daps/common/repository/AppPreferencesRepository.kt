@@ -84,7 +84,7 @@ val BACKUP_DIRECTORY_URI_KEY = stringPreferencesKey("backup_directory_uri")
 val HISTORY_SHOW_BARS_KEY = booleanPreferencesKey("history_show_bars")
 val HISTORY_SHOW_BASAL_INSULIN_KEY = booleanPreferencesKey("history_show_basal_insulin")
 val HISTORY_SHOW_IMPACT_CURVES_KEY = booleanPreferencesKey("history_show_impact_curves")
-val HISTORY_SHOW_CORE_INSIGHTS_KEY = booleanPreferencesKey("history_show_core_insights")
+val HISTORY_SHOW_LISTS_KEY = booleanPreferencesKey("history_show_lists")
 
 val Preferences?.historyShowBars: Boolean
     get() = this?.get(HISTORY_SHOW_BARS_KEY) ?: true
@@ -113,12 +113,12 @@ suspend fun AppPreferencesRepository.setHistoryShowImpactCurves(value: Boolean) 
     }
 }
 
-val Preferences?.historyShowCoreInsights: Boolean
-    get() = this?.get(HISTORY_SHOW_CORE_INSIGHTS_KEY) ?: true
+val Preferences?.historyShowLists: Boolean
+    get() = this?.get(HISTORY_SHOW_LISTS_KEY) ?: true
 
-suspend fun AppPreferencesRepository.setHistoryShowCoreInsights(value: Boolean) {
+suspend fun AppPreferencesRepository.setHistoryShowLists(value: Boolean) {
     editPreferences { mutablePreferences ->
-        mutablePreferences[HISTORY_SHOW_CORE_INSIGHTS_KEY] = value
+        mutablePreferences[HISTORY_SHOW_LISTS_KEY] = value
     }
 }
 
@@ -193,8 +193,8 @@ class AppPreferencesRepository(private val context: Context, private val scope: 
             initialValue = true
         )
 
-    val historyShowCoreInsights: StateFlow<Boolean> = cachedPreferences
-        .map { it.historyShowCoreInsights }
+    val historyShowLists: StateFlow<Boolean> = cachedPreferences
+        .map { it.historyShowLists }
         .stateIn(
             scope = scope,
             started = SharingStarted.Eagerly,
