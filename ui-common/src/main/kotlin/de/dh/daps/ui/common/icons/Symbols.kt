@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.NavigateNext
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
 import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
@@ -86,6 +87,7 @@ val Icon_Cgm_Sensor = Icons.Outlined.CgmSensor
 val Icon_Plugin = Icons.Outlined.Extension
 val Icon_Insulin_Profile = Icons.Outlined.StackedLineChart
 val Icon_History = Icons.Outlined.History
+val Icon_History_Chart = Icons.AutoMirrored.Outlined.ShowChart
 val Icon_Therapy_Adjustment = Icons.Outlined.Tune
 val Icon_Insulin_Adjustment = Icons.Default.UnfoldMore
 val Icon_Target_Bg = Icons.Default.Adjust
@@ -166,6 +168,7 @@ private val iconsForPreview = listOf(
     IconPreview("Plugin", Icon_Plugin),
     IconPreview("Insulin_Profile", Icon_Insulin_Profile),
     IconPreview("History", Icon_History),
+    IconPreview("History_Chart", Icon_History_Chart),
     IconPreview("Therapy_Adjustment", Icon_Therapy_Adjustment),
     IconPreview("Insulin_Adjustment", Icon_Insulin_Adjustment),
     IconPreview("Target_Bg", Icon_Target_Bg),

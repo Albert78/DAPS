@@ -96,6 +96,7 @@ import de.dh.daps.ui.common.icons.Icon_App_Data
 import de.dh.daps.ui.common.icons.Icon_Bolus
 import de.dh.daps.ui.common.icons.Icon_Food_Library
 import de.dh.daps.ui.common.icons.Icon_History
+import de.dh.daps.ui.common.icons.Icon_History_Chart
 import de.dh.daps.ui.common.icons.Icon_ManualControlMode
 import de.dh.daps.ui.common.icons.Icon_Master_Data
 import de.dh.daps.ui.common.icons.Icon_Meal
@@ -478,6 +479,12 @@ fun DrawerContent(
                         icon = Icon_History,
                         selected = currentRoute == TherapyHistoryRoute,
                         onClick = { onRouteSelected(TherapyHistoryRoute) }
+                    )
+                    DrawerItem(
+                        label = stringResource(id = R.string.menu_history_chart_label),
+                        icon = Icon_History_Chart,
+                        selected = currentRoute == HistoryRoute,
+                        onClick = { onRouteSelected(HistoryRoute) }
                     )
                     DrawerItem(
                         label = stringResource(id = R.string.menu_reminders_label),

@@ -526,6 +526,7 @@
     <string name="menu_insulin_history_label">Insulin-Historie</string>
     <string name="therapy_history_screen_title">Therapie-Historie</string>
     <string name="menu_therapy_history_label">Therapie-Historie</string>
+    <string name="menu_history_chart_label">Historien-Diagramm</string>
     <string name="therapy_history_empty_list">Keine Historien-Einträge vorhanden</string>
     <string name="therapy_history_filter_all">Alle</string>
     <string name="therapy_history_filter_insulin">Insulin</string>
