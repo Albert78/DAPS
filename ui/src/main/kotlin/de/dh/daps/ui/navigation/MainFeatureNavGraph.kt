@@ -96,8 +96,8 @@ import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailScreen
 import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailViewModel
 import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
 import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
-import de.dh.daps.ui.screens.historychart.HistoryScreen
-import de.dh.daps.ui.screens.historychart.HistoryViewModel
+import de.dh.daps.ui.screens.historychart.HistoryChartScreen
+import de.dh.daps.ui.screens.historychart.HistoryChartViewModel
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorScreen
@@ -275,11 +275,11 @@ class MainFeatureNavGraph(
             }
 
             is HistoryRoute -> NavEntry(key) {
-                val historyVM: HistoryViewModel =
-                    viewModel(factory = HistoryViewModel.Companion.Factory(registry))
+                val historyVM: HistoryChartViewModel =
+                    viewModel(factory = HistoryChartViewModel.Companion.Factory(registry))
 
-                HistoryScreen(
-                    historyViewModel = historyVM,
+                HistoryChartScreen(
+                    historyChartViewModel = historyVM,
                     onNavigateUp = { navViewModel.pop() }
                 )
             }

@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,11 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import de.dh.daps.ui.common.composables.AppAlertDialog
-import de.dh.daps.ui.common.composables.contentScrollIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,16 +54,12 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.core.aps.CoreInsight
 import de.dh.daps.ui.R
+import de.dh.daps.ui.common.composables.AppAlertDialog
+import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
 import de.dh.daps.ui.common.formatters.LocalCarbsUnit
 import de.dh.daps.ui.common.formatters.LocalGlucoseUnit
@@ -79,31 +77,32 @@ import de.dh.daps.ui.controls.historychart.SelectionConfig
 import de.dh.daps.ui.controls.historychart.TargetRangeConfig
 import de.dh.daps.ui.controls.historychart.createSampleReadings
 import de.dh.daps.ui.controls.historychart.rememberHistoryChartState
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import de.dh.daps.common.R as CommonR
 
 @Composable
-fun HistoryScreen(
-    historyViewModel: HistoryViewModel,
+fun HistoryChartScreen(
+    historyChartViewModel: HistoryChartViewModel,
     onNavigateUp: () -> Unit = {},
 ) {
-    val historyUiState by historyViewModel.historyUiState.collectAsState()
+    val historyUiState by historyChartViewModel.historyUiState.collectAsState()
 
-    HistoryContent(
+    HistoryChartContent(
         historyUiState = historyUiState,
         onNavigateUp = onNavigateUp,
-        onPreviousDayClick = { historyViewModel.navigatePreviousDay() },
-        onNextDayClick = { historyViewModel.navigateNextDay() },
-        onShowBarsChanged = historyViewModel::setShowBars,
-        onShowBasalInsulinChanged = historyViewModel::setShowBasalInsulin,
-        onShowImpactCurvesChanged = historyViewModel::setShowImpactCurves,
-        onShowCoreInsightsChanged = historyViewModel::setShowCoreInsights
+        onPreviousDayClick = { historyChartViewModel.navigatePreviousDay() },
+        onNextDayClick = { historyChartViewModel.navigateNextDay() },
+        onShowBarsChanged = historyChartViewModel::setShowBars,
+        onShowBasalInsulinChanged = historyChartViewModel::setShowBasalInsulin,
+        onShowImpactCurvesChanged = historyChartViewModel::setShowImpactCurves,
+        onShowCoreInsightsChanged = historyChartViewModel::setShowCoreInsights
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryContent(
+fun HistoryChartContent(
     historyUiState: HistoryUiState,
     onNavigateUp: () -> Unit = {},
     onPreviousDayClick: () -> Unit = {},
@@ -805,9 +804,9 @@ fun createSampleHistoryUiState(
 
 @Preview(name = "Portrait with Insights", showBackground = true)
 @Composable
-fun HistoryScreenPortraitWithInsightsPreview() {
+fun HistoryChartScreenPortraitWithInsightsPreview() {
     AppPreview {
-        HistoryContent(
+        HistoryChartContent(
             historyUiState = createSampleHistoryUiState(showCoreInsights = true)
         )
     }
@@ -815,9 +814,9 @@ fun HistoryScreenPortraitWithInsightsPreview() {
 
 @Preview(name = "Portrait with Overview Bar", showBackground = true)
 @Composable
-fun HistoryScreenPortraitWithOverviewPreview() {
+fun HistoryChartScreenPortraitWithOverviewPreview() {
     AppPreview {
-        HistoryContent(
+        HistoryChartContent(
             historyUiState = createSampleHistoryUiState(showCoreInsights = false)
         )
     }
@@ -825,9 +824,9 @@ fun HistoryScreenPortraitWithOverviewPreview() {
 
 @Preview(name = "Landscape with Insights", showBackground = true, device = "spec:parent=pixel_5,orientation=landscape")
 @Composable
-fun HistoryScreenLandscapeWithInsightsPreview() {
+fun HistoryChartScreenLandscapeWithInsightsPreview() {
     AppPreview {
-        HistoryContent(
+        HistoryChartContent(
             historyUiState = createSampleHistoryUiState(showCoreInsights = true)
         )
     }
@@ -835,9 +834,9 @@ fun HistoryScreenLandscapeWithInsightsPreview() {
 
 @Preview(name = "Landscape Full Width", showBackground = true, device = "spec:parent=pixel_5,orientation=landscape")
 @Composable
-fun HistoryScreenLandscapeFullWidthPreview() {
+fun HistoryChartScreenLandscapeFullWidthPreview() {
     AppPreview {
-        HistoryContent(
+        HistoryChartContent(
             historyUiState = createSampleHistoryUiState(showCoreInsights = false)
         )
     }

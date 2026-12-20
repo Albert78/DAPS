@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -75,7 +75,7 @@ data class HistoryUiState(
  * ViewModel for blood glucose history.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-class HistoryViewModel(
+class HistoryChartViewModel(
     systemRegistry: SystemRegistry
 ) : ViewModel() {
     private val glucoseRepository = systemRegistry.glucoseRepository
@@ -85,11 +85,6 @@ class HistoryViewModel(
 
     private val _dayOffset = MutableStateFlow(0)
     val dayOffset: StateFlow<Int> = _dayOffset.asStateFlow()
-
-    val showCoreInsights: StateFlow<Boolean> = appPreferencesRepository.historyShowCoreInsights
-    val showBars: StateFlow<Boolean> = appPreferencesRepository.historyShowBars
-    val showBasalInsulin: StateFlow<Boolean> = appPreferencesRepository.historyShowBasalInsulin
-    val showImpactCurves: StateFlow<Boolean> = appPreferencesRepository.historyShowImpactCurves
 
     fun setShowCoreInsights(show: Boolean) {
         viewModelScope.launch {
@@ -213,14 +208,14 @@ class HistoryViewModel(
         )
 
     companion object {
-        val TAG = HistoryViewModel::class.simpleName
+        val TAG = HistoryChartViewModel::class.simpleName
 
         class Factory(
             private val registry: SystemRegistry,
         ) : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                return HistoryViewModel(registry) as T
+                return HistoryChartViewModel(registry) as T
             }
         }
     }
