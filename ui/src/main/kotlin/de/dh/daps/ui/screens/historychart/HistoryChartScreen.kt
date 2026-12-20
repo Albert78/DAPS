@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -20,10 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,6 +36,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -115,7 +118,6 @@ fun HistoryChartContent(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    var showMenu by remember { mutableStateOf(value = false) }
     var showDisplaySettingsDialog by rememberSaveable { mutableStateOf(value = false) }
     var isRestoring by remember(historyUiState.dayOffset, isLandscape) { mutableStateOf(true) }
 
@@ -182,25 +184,11 @@ fun HistoryChartContent(
                     }
                 },
                 actions = {
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(id = R.string.history_display_settings_dialog_title)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(id = R.string.history_display_settings_dialog_title)) },
-                                onClick = {
-                                    showMenu = false
-                                    showDisplaySettingsDialog = true
-                                }
-                            )
-                        }
+                    IconButton(onClick = { showDisplaySettingsDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(id = R.string.history_display_settings_dialog_title)
+                        )
                     }
                 }
             )
@@ -351,6 +339,48 @@ fun HistoryDisplaySettingsDialog(
     onShowListsChanged: (Boolean) -> Unit,
     onDismissRequest: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    if (isLandscape) {
+        HistoryDisplaySettingsLandscapeContent(
+            showBars = showBars,
+            onShowBarsChanged = onShowBarsChanged,
+            showBasalInsulin = showBasalInsulin,
+            onShowBasalInsulinChanged = onShowBasalInsulinChanged,
+            showImpactCurves = showImpactCurves,
+            onShowImpactCurvesChanged = onShowImpactCurvesChanged,
+            showLists = showLists,
+            onShowListsChanged = onShowListsChanged,
+            onDismissRequest = onDismissRequest
+        )
+    } else {
+        HistoryDisplaySettingsPortraitContent(
+            showBars = showBars,
+            onShowBarsChanged = onShowBarsChanged,
+            showBasalInsulin = showBasalInsulin,
+            onShowBasalInsulinChanged = onShowBasalInsulinChanged,
+            showImpactCurves = showImpactCurves,
+            onShowImpactCurvesChanged = onShowImpactCurvesChanged,
+            showLists = showLists,
+            onShowListsChanged = onShowListsChanged,
+            onDismissRequest = onDismissRequest
+        )
+    }
+}
+
+@Composable
+private fun HistoryDisplaySettingsPortraitContent(
+    showBars: Boolean,
+    onShowBarsChanged: (Boolean) -> Unit,
+    showBasalInsulin: Boolean,
+    onShowBasalInsulinChanged: (Boolean) -> Unit,
+    showImpactCurves: Boolean,
+    onShowImpactCurvesChanged: (Boolean) -> Unit,
+    showLists: Boolean,
+    onShowListsChanged: (Boolean) -> Unit,
+    onDismissRequest: () -> Unit
+) {
     AppAlertDialog(
         titleText = stringResource(id = R.string.history_display_settings_dialog_title),
         confirmButtonText = stringResource(id = R.string.history_display_settings_close),
@@ -419,6 +449,119 @@ fun HistoryDisplaySettingsDialog(
 }
 
 @Composable
+private fun HistoryDisplaySettingsLandscapeContent(
+    showBars: Boolean,
+    onShowBarsChanged: (Boolean) -> Unit,
+    showBasalInsulin: Boolean,
+    onShowBasalInsulinChanged: (Boolean) -> Unit,
+    showImpactCurves: Boolean,
+    onShowImpactCurvesChanged: (Boolean) -> Unit,
+    showLists: Boolean,
+    onShowListsChanged: (Boolean) -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    AppAlertDialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .widthIn(max = 680.dp)
+    ) {
+        val scrollState = rememberScrollState()
+        Column(
+            modifier = Modifier
+                .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(id = R.string.history_display_settings_dialog_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IconButton(onClick = onDismissRequest) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(id = R.string.history_display_settings_close)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .contentScrollIndicator(scrollState)
+                    .verticalScroll(scrollState),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_group_chart),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_bars),
+                        checked = showBars,
+                        onCheckedChange = onShowBarsChanged
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_impact_curves),
+                        checked = showImpactCurves,
+                        onCheckedChange = onShowImpactCurvesChanged
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_group_filter),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_basal_insulin),
+                        checked = showBasalInsulin,
+                        onCheckedChange = onShowBasalInsulinChanged
+                    )
+                }
+
+                VerticalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.height(140.dp)
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_group_views),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_core_insights),
+                        checked = showLists,
+                        onCheckedChange = onShowListsChanged
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DisplaySettingToggle(
     label: String,
     checked: Boolean,
@@ -436,7 +579,7 @@ private fun DisplaySettingToggle(
                     Modifier
                 }
             ),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -446,7 +589,8 @@ private fun DisplaySettingToggle(
                 MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            }
+            },
+            modifier = Modifier.weight(1f)
         )
         Switch(
             checked = checked,
@@ -853,11 +997,11 @@ fun HistoryChartScreenLandscapeFullWidthPreview() {
     }
 }
 
-@Preview(name = "Display Settings Dialog - Bars Enabled", showBackground = true)
+@Preview(name = "Display Settings Dialog - Portrait", showBackground = true, showSystemUi = true)
 @Composable
-fun HistoryDisplaySettingsDialogBarsEnabledPreview() {
+fun HistoryDisplaySettingsDialogPortraitPreview() {
     AppPreview {
-        HistoryDisplaySettingsDialog(
+        HistoryDisplaySettingsPortraitContent(
             showBars = true,
             onShowBarsChanged = {},
             showBasalInsulin = true,
@@ -871,12 +1015,12 @@ fun HistoryDisplaySettingsDialogBarsEnabledPreview() {
     }
 }
 
-@Preview(name = "Display Settings Dialog - Bars Disabled", showBackground = true)
+@Preview(name = "Display Settings Dialog - Landscape", showBackground = true, showSystemUi = true, device = "spec:parent=pixel_5,orientation=landscape")
 @Composable
-fun HistoryDisplaySettingsDialogBarsDisabledPreview() {
+fun HistoryDisplaySettingsDialogLandscapePreview() {
     AppPreview {
-        HistoryDisplaySettingsDialog(
-            showBars = false,
+        HistoryDisplaySettingsLandscapeContent(
+            showBars = true,
             onShowBarsChanged = {},
             showBasalInsulin = true,
             onShowBasalInsulinChanged = {},
