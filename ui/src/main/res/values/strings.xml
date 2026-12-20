@@ -179,6 +179,7 @@
     <string name="history_screen_title">Historie</string>
     <string name="history_display_settings_dialog_title">Anzeigeeinstellungen</string>
     <string name="history_display_settings_group_chart">Diagramm</string>
+    <string name="history_display_settings_group_filter">Filter</string>
     <string name="history_display_settings_group_views">Zusätzliche Ansichten</string>
     <string name="history_display_settings_show_bars">Kohlenhydrate &amp; Insulin-Balken</string>
     <string name="history_display_settings_show_basal_insulin">Basalinsulin</string>

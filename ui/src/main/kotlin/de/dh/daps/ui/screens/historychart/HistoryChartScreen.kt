@@ -378,16 +378,24 @@ fun HistoryDisplaySettingsDialog(
                         onCheckedChange = onShowBarsChanged
                     )
                     DisplaySettingToggle(
-                        label = stringResource(id = R.string.history_display_settings_show_basal_insulin),
-                        checked = showBasalInsulin,
-                        onCheckedChange = onShowBasalInsulinChanged,
-                        enabled = showBars,
-                        modifier = Modifier.padding(start = 16.dp)
-                    )
-                    DisplaySettingToggle(
                         label = stringResource(id = R.string.history_display_settings_show_impact_curves),
                         checked = showImpactCurves,
                         onCheckedChange = onShowImpactCurvesChanged
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.history_display_settings_group_filter),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DisplaySettingToggle(
+                        label = stringResource(id = R.string.history_display_settings_show_basal_insulin),
+                        checked = showBasalInsulin,
+                        onCheckedChange = onShowBasalInsulinChanged
                     )
                 }
 
@@ -561,6 +569,7 @@ private fun HistoryPortraitContent(
             if (historyUiState.showCoreInsights) {
                 HistoryListsPager(
                     historyUiState = historyUiState,
+                    effectiveInsulinApplications = effectiveInsulinApplications,
                     selectedTimestamp = selectedTimestamp,
                     onTimestampSelected = onTimestampSelected,
                     onInsightSelected = onInsightSelected,
@@ -634,6 +643,7 @@ private fun HistoryLandscapeContent(
 
                 HistoryListsPager(
                     historyUiState = historyUiState,
+                    effectiveInsulinApplications = effectiveInsulinApplications,
                     selectedTimestamp = selectedTimestamp,
                     onTimestampSelected = onTimestampSelected,
                     onInsightSelected = onInsightSelected,
@@ -684,6 +694,7 @@ private fun HistoryLandscapeContent(
 @Composable
 fun HistoryListsPager(
     historyUiState: HistoryUiState,
+    effectiveInsulinApplications: List<InsulinApplication>,
     selectedTimestamp: Timestamp?,
     onTimestampSelected: (Timestamp) -> Unit,
     onInsightSelected: (CoreInsight) -> Unit,
@@ -751,7 +762,7 @@ fun HistoryListsPager(
                 1 -> {
                     TreatmentsList(
                         meals = historyUiState.meals,
-                        insulinApplications = historyUiState.insulinApplications,
+                        insulinApplications = effectiveInsulinApplications,
                         selectedTimestamp = selectedTimestamp,
                         onTreatmentSelected = onTimestampSelected,
                         modifier = Modifier.fillMaxSize()
