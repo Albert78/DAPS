@@ -1,4 +1,4 @@
-package de.dh.daps.ui.screens.history
+package de.dh.daps.ui.screens.historychart
 
 import android.util.Log
 import androidx.lifecycle.ViewModel

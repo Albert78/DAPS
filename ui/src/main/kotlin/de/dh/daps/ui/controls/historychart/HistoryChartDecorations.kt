@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history
+package de.dh.daps.ui.controls.historychart
 
 import android.content.Context
 import android.graphics.DashPathEffect

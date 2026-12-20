@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history
+package de.dh.daps.ui.controls.historychart
 
 import android.content.res.Configuration
 import androidx.compose.foundation.Canvas

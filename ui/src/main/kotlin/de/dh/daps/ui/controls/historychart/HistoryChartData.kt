@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history
+package de.dh.daps.ui.controls.historychart
 
 import de.dh.daps.common.DEFAULT_DIA_MINUTES
 import de.dh.daps.common.DEFAULT_PEAK_MINUTES

@@ -1,4 +1,4 @@
-package de.dh.daps.ui.controls.history
+package de.dh.daps.ui.controls.historychart
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp

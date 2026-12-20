@@ -84,11 +84,11 @@ import de.dh.daps.ui.common.titleResId
 import de.dh.daps.ui.controls.apscontrol.ApsControlCard
 import de.dh.daps.ui.controls.apscontrol.ApsControlUiState
 import de.dh.daps.ui.controls.apscontrol.ApsControlViewModel
-import de.dh.daps.ui.controls.history.HistoryChartData
-import de.dh.daps.ui.controls.history.HistoryChartOrDefault
-import de.dh.daps.ui.controls.history.ImpactCurvesConfig
-import de.dh.daps.ui.controls.history.createSampleReadings
-import de.dh.daps.ui.controls.history.rememberHistoryChartState
+import de.dh.daps.ui.controls.historychart.HistoryChartData
+import de.dh.daps.ui.controls.historychart.HistoryChartOrDefault
+import de.dh.daps.ui.controls.historychart.ImpactCurvesConfig
+import de.dh.daps.ui.controls.historychart.createSampleReadings
+import de.dh.daps.ui.controls.historychart.rememberHistoryChartState
 import de.dh.daps.ui.controls.state.ApsStatusUiState
 import de.dh.daps.ui.controls.state.CurrentStateUiState
 import de.dh.daps.ui.controls.state.CurrentStateView

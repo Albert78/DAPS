@@ -1,4 +1,4 @@
-package de.dh.daps.ui.screens.history
+package de.dh.daps.ui.screens.historychart
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke

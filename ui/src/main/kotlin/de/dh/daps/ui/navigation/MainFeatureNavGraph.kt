@@ -96,8 +96,8 @@ import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailScreen
 import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailViewModel
 import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
 import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
-import de.dh.daps.ui.screens.history.HistoryScreen
-import de.dh.daps.ui.screens.history.HistoryViewModel
+import de.dh.daps.ui.screens.historychart.HistoryScreen
+import de.dh.daps.ui.screens.historychart.HistoryViewModel
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
 import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorScreen
