@@ -185,7 +185,7 @@
     <string name="history_display_settings_show_impact_curves">Kohlenhydrate &amp; Insulin-Graphen</string>
     <string name="history_display_settings_show_core_insights">Listen einblenden</string>
     <string name="history_display_settings_close">Schließen</string>
-    <string name="history_tab_insights">System&#173;entscheidungen</string>
+    <string name="history_tab_insights">Algorithmus</string>
     <string name="history_tab_treatments">Behandlungen</string>
     <string name="cd_history_nav_previous_day">Vorheriger Tag</string>
     <string name="cd_history_nav_next_day">Nächster Tag</string>

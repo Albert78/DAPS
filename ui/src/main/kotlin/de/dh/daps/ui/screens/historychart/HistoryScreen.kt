@@ -476,7 +476,7 @@ fun DateRangeHeader(
 
     Row(
         modifier = modifier
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -558,8 +558,6 @@ private fun HistoryPortraitContent(
                 ) else null,
                 modifier = if (historyUiState.showCoreInsights) Modifier.height(200.dp) else Modifier.weight(1.0f)
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
 
             if (historyUiState.showCoreInsights) {
                 HistoryListsPager(
