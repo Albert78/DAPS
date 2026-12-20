@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Fastfood
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -84,7 +85,7 @@ val Icon_Pump_Device = Icons.Outlined.InsulinPump
 val Icon_Cgm_Sensor = Icons.Outlined.CgmSensor
 val Icon_Plugin = Icons.Outlined.Extension
 val Icon_Insulin_Profile = Icons.Outlined.StackedLineChart
-val Icon_History = Icons.Outlined.Restore
+val Icon_History = Icons.Outlined.History
 val Icon_Therapy_Adjustment = Icons.Outlined.Tune
 val Icon_Insulin_Adjustment = Icons.Default.UnfoldMore
 val Icon_Target_Bg = Icons.Default.Adjust
