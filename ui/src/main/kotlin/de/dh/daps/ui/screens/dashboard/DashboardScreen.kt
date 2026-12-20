@@ -296,7 +296,7 @@ fun DashboardContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .heightIn(min = 140.dp)
+                            .heightIn(min = 200.dp)
                     ) {
                         val chartState = rememberHistoryChartState(
                             initialShowHours = HistoryChartData.INITIAL_SHOW_HOURS
