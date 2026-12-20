@@ -1,4 +1,4 @@
-package de.dh.daps.ui.screens.meals
+package de.dh.daps.ui.screens.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

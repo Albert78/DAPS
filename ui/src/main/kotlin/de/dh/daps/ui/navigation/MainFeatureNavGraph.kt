@@ -112,8 +112,8 @@ import de.dh.daps.ui.screens.manualcontrol.ManualControlViewModel
 import de.dh.daps.ui.screens.masterdata.MasterDataScreen
 import de.dh.daps.ui.screens.mealcorrectionbolus.MealCorrectionBolusScreen
 import de.dh.daps.ui.screens.mealcorrectionbolus.MealCorrectionBolusViewModel
-import de.dh.daps.ui.screens.meals.EditHistoricalMealScreen
-import de.dh.daps.ui.screens.meals.EditHistoricalMealViewModel
+import de.dh.daps.ui.screens.history.EditHistoricalMealScreen
+import de.dh.daps.ui.screens.history.EditHistoricalMealViewModel
 import de.dh.daps.ui.screens.mealtypes.MealTypeEditorScreen
 import de.dh.daps.ui.screens.mealtypes.MealTypeEditorViewModel
 import de.dh.daps.ui.screens.mealtypes.MealTypesScreen

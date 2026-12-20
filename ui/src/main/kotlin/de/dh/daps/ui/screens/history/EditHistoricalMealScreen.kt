@@ -1,4 +1,4 @@
-package de.dh.daps.ui.screens.meals
+package de.dh.daps.ui.screens.history
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -28,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import de.dh.daps.ui.common.composables.RoundOutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -66,11 +65,12 @@ import de.dh.daps.ui.common.composables.AppAlertDialog
 import de.dh.daps.ui.common.composables.CarbsValueStepper
 import de.dh.daps.ui.common.composables.FoodTypeSelector
 import de.dh.daps.ui.common.composables.FramedCard
-import de.dh.daps.ui.common.formatters.shortDate
 import de.dh.daps.ui.common.composables.ImageCaptionWithSwitch
 import de.dh.daps.ui.common.composables.NormalTextButton
+import de.dh.daps.ui.common.composables.RoundOutlinedButton
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.formatters.insulinValue
+import de.dh.daps.ui.common.formatters.shortDate
 import de.dh.daps.ui.common.theme.AppPreview
 import de.dh.daps.ui.common.treatmentlock.TreatmentLockScreen
 import de.dh.daps.ui.common.treatmentlock.TreatmentLockViewModel
