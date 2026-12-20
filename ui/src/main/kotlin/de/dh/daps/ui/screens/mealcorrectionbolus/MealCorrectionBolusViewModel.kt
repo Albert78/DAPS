@@ -226,11 +226,12 @@ class MealCorrectionBolusViewModel(
 
             val suggestedImi = context.suggestedImi
             val initialSuggestedCarbsGrams = context.suggestedCarbsGrams
+            val hasCarbs = initialSuggestedCarbsGrams > 0.0
 
             _uiState.update {
-                val mealTimeFromNow = max(Minutes.ZERO, suggestedImi ?: Minutes.ZERO)
-                val initialMealTimestamp = now + mealTimeFromNow
-                val isReminderAllowed = initialMealTimestamp >= now + Minutes(MEAL_REMINDER_MIN_FUTURE_MINUTES.toShort())
+                val mealTimeFromNow = if (hasCarbs) max(Minutes.ZERO, suggestedImi ?: Minutes.ZERO) else Minutes.ZERO
+                val initialMealTimestamp = if (hasCarbs) now + mealTimeFromNow else now
+                val isReminderAllowed = hasCarbs && initialMealTimestamp >= now + Minutes(MEAL_REMINDER_MIN_FUTURE_MINUTES.toShort())
                 it.copy(
                     isLoading = false,
                     suggestedCarbsGrams = initialSuggestedCarbsGrams,
@@ -250,7 +251,9 @@ class MealCorrectionBolusViewModel(
                     isMealReminderEnabled = isReminderAllowed && it.isMealReminderEnabled
                 )
             }
-            checkMealTimeConflict(_uiState.value.input.mealTimestamp)
+            if (hasCarbs) {
+                checkMealTimeConflict(_uiState.value.input.mealTimestamp)
+            }
             calculateBolus()
             startTicker()
             startCloseBannerTimer()
@@ -292,7 +295,42 @@ class MealCorrectionBolusViewModel(
     }
 
     fun onCarbsChange(grams: Double) {
-        _uiState.update { it.copy(input = it.input.copy(carbsGrams = max(0.0, grams))) }
+        val clampedGrams = max(0.0, grams)
+        val now = Timestamp.now()
+
+        _uiState.update { state ->
+            val wasZero = state.input.carbsGrams == 0.0
+            val isZero = clampedGrams == 0.0
+
+            val newInput = if (isZero) {
+                state.input.copy(
+                    carbsGrams = 0.0,
+                    mealTimestamp = now,
+                    mealTimeFromNow = Minutes.ZERO
+                )
+            } else if (wasZero) {
+                val suggestedMinutes = max(Minutes.ZERO, state.suggestedImi ?: Minutes.ZERO)
+                state.input.copy(
+                    carbsGrams = clampedGrams,
+                    mealTimestamp = now + suggestedMinutes,
+                    mealTimeFromNow = suggestedMinutes
+                )
+            } else {
+                state.input.copy(carbsGrams = clampedGrams)
+            }
+
+            val isReminderAllowed = !isZero && newInput.mealTimestamp >= now + Minutes(MEAL_REMINDER_MIN_FUTURE_MINUTES.toShort())
+
+            state.copy(
+                input = newInput,
+                conflictingMeal = if (isZero) null else state.conflictingMeal,
+                isMealReminderAllowed = isReminderAllowed,
+                isMealReminderEnabled = isReminderAllowed && state.isMealReminderEnabled
+            )
+        }
+        if (clampedGrams > 0.0) {
+            checkMealTimeConflict(_uiState.value.input.mealTimestamp)
+        }
         calculateBolus()
     }
 
@@ -304,6 +342,8 @@ class MealCorrectionBolusViewModel(
     }
 
     fun onMealTimeChange(timestamp: Timestamp) {
+        if (_uiState.value.input.carbsGrams == 0.0) return
+
         val now = Timestamp.now()
         val rawOffset = Minutes.timeDifference(now, timestamp)
         val offsetMinutes = BolusCalculationMath.roundTo5Minutes(rawOffset).coerceIn(Minutes(-30), Minutes(60))
@@ -333,6 +373,8 @@ class MealCorrectionBolusViewModel(
 
     fun onApplySuggestedImi() {
         val state = _uiState.value
+        if (state.input.carbsGrams == 0.0) return
+
         val suggestedMinutes = max(0, (state.suggestedImi ?: return).value.toInt())
         if (suggestedMinutes > 0) {
             val now = Timestamp.now()
@@ -503,23 +545,26 @@ class MealCorrectionBolusViewModel(
         val state = _uiState.value
         val now = Timestamp.now()
 
-        val actualContext = context ?: calculateMealBolusContext(state.input.mealTimestamp)
-        val suggestedImi = actualContext.suggestedImi
+        val hasCarbs = state.input.carbsGrams > 0.0
+        val actualContext = context ?: calculateMealBolusContext(if (hasCarbs) state.input.mealTimestamp else now)
+        val suggestedImi = if (hasCarbs) (actualContext.suggestedImi ?: Minutes.ZERO) else Minutes.ZERO
+        val mealType = if (hasCarbs) state.input.selectedMealType else null
+        val mealTimestamp = if (hasCarbs) state.input.mealTimestamp else now
 
         val pumpInsulinType = therapyManager.getPumpInsulinType()
         val newPlan = bolusCorrectionCalculator.distributeInsulinPlan(
             manualBolus = state.input.manualBolus,
             insulinType = pumpInsulinType,
             netCorrection = state.calculation.netCorrectionPart,
-            mealType = state.input.selectedMealType,
-            imi = suggestedImi ?: Minutes.ZERO
+            mealType = mealType,
+            imi = suggestedImi
         )
 
         val uiPlan = newPlan.map { core ->
             PlannedInsulinUiModel.create(
                 amount = core.amount,
                 timeFromMeal = core.timeFromMeal,
-                mealTimestamp = state.input.mealTimestamp,
+                mealTimestamp = mealTimestamp,
                 now = now,
                 partWeight = core.partWeight
             )
@@ -601,6 +646,22 @@ class MealCorrectionBolusViewModel(
                 val now = Timestamp.now()
                 _uiState.update { state ->
                     if (state.submissionStatus != SubmissionStatus.NotSubmitted) return@update state
+
+                    val hasCarbs = state.input.carbsGrams > 0.0
+
+                    if (!hasCarbs) {
+                        val updatedPlan = state.insulinPlan.map { item ->
+                            item.updateForMealTime(now, now)
+                        }
+                        return@update state.copy(
+                            input = state.input.copy(mealTimestamp = now, mealTimeFromNow = Minutes.ZERO),
+                            insulinPlan = updatedPlan,
+                            isProjectionsStale = false,
+                            conflictingMeal = null,
+                            isMealReminderAllowed = false,
+                            isMealReminderEnabled = false
+                        )
+                    }
 
                     // 1. Let meal time "slide" with now (keeping IMI constant)
                     val newMealTimestamp = now + state.input.mealTimeFromNow
