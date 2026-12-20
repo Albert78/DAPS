@@ -12,11 +12,9 @@ import de.dh.daps.common.infrastructure.TimeService
 import de.dh.daps.common.infrastructure.WakeupHandler
 import de.dh.daps.core.repository.SystemMetricsRepository
 import de.dh.daps.core.repository.TickHandlerMetric
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.round
 
@@ -26,8 +24,7 @@ import kotlin.math.round
 class TimeServiceImpl(
     override val tickInterval: Minutes = Timeline.DEFAULT_TICK_INTERVAL,
     private val wakeService: SystemWakeService,
-    private val systemMetricsRepository: SystemMetricsRepository,
-    private val scope: CoroutineScope
+    private val systemMetricsRepository: SystemMetricsRepository
 ) : TimeService, WakeupHandler {
     override val timeline = Timeline(tickInterval)
 
@@ -57,42 +54,37 @@ class TimeServiceImpl(
         handlers.sortBy { it.priority }
     }
 
-    override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+    override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
         Log.d(TAG, "System wakeup received (wakeupId=$wakeupId)")
+        try {
+            val now = Timestamp.now()
+            val tick = timeline.tick(Timestamp(now.ms - executionOffsetMs))
+            Log.d(TAG, "Tick triggered via system wakeup: $tick (timelineOffset=${timeline.offsetMs}, executionOffset=$executionOffsetMs)")
 
-        scope.launch {
-            wakeService.withBusyStateSuspend(WAKE_TAG) {
+            // Sequential execution of handlers
+            handlers.forEach { entry ->
+                val startTime = Timestamp.now()
                 try {
-                    val now = Timestamp.now()
-                    val tick = timeline.tick(Timestamp(now.ms - executionOffsetMs))
-                    Log.d(TAG, "Tick triggered via system wakeup: $tick (timelineOffset=${timeline.offsetMs}, executionOffset=$executionOffsetMs)")
-
-                    // Sequential execution of handlers
-                    handlers.forEach { entry ->
-                        val startTime = Timestamp.now()
-                        try {
-                            entry.handler.onTick(tick)
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error in tick handler ${entry.handler}", e)
-                        } finally {
-                            val endTime = Timestamp.now()
-                            systemMetricsRepository.saveTickMetric(
-                                TickHandlerMetric(
-                                    tick = tick,
-                                    handlerName = entry.name,
-                                    startTime = startTime,
-                                    endTime = endTime
-                                )
-                            )
-                        }
-                    }
-
-                    _tickFlow.value = tick
+                    entry.handler.onTick(tick)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error in tick handler ${entry.name}", e)
                 } finally {
-                    // Schedule next tick before releasing busy state
-                    scheduleNextTick()
+                    val endTime = Timestamp.now()
+                    systemMetricsRepository.saveTickMetric(
+                        TickHandlerMetric(
+                            tick = tick,
+                            handlerName = entry.name,
+                            startTime = startTime,
+                            endTime = endTime
+                        )
+                    )
                 }
             }
+
+            _tickFlow.value = tick
+        } finally {
+            // Schedule next tick before releasing busy state
+            scheduleNextTick()
         }
     }
 

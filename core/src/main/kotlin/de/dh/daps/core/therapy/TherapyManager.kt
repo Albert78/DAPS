@@ -192,10 +192,8 @@ class TherapyManager(
         pumpManager.requestSync()
 
         wakeService?.registerHandler(WAKEUP_TAG_ADJUSTMENT, object : WakeupHandler {
-            override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
-                currentScope.launch {
-                    checkAndApplyTherapyAdjustmentTiming()
-                }
+            override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+                checkAndApplyTherapyAdjustmentTiming()
             }
         })
 

@@ -231,7 +231,7 @@ class SystemOrchestratorImpl(
     private lateinit var core: Core
 
     private inner class SystemWakeupHandler : WakeupHandler {
-        override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+        override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
             when (wakeupId) {
                 WAKEUP_STALE_CHECK -> issueAggregator.staleCheck(glucoseSourceManager)
                 WAKEUP_DAILY_MAINTENANCE -> performDailyMaintenance()
@@ -542,10 +542,8 @@ class SystemOrchestratorImpl(
         modeManager.setApsMode(mode, therapyManager)
     }
 
-    private fun performDailyMaintenance() {
-        scope.launch {
-            dataRetentionManager.executeCleanup()
-        }
+    private suspend fun performDailyMaintenance() {
+        dataRetentionManager.executeCleanup()
         scheduleDailyMaintenance()
     }
 
@@ -554,19 +552,17 @@ class SystemOrchestratorImpl(
         wakeService.scheduleWakeup(WAKE_TAG, WAKEUP_DAILY_MAINTENANCE, nextMaintenance)
     }
 
-    private fun reevaluateConsumables() {
+    private suspend fun reevaluateConsumables() {
         val status = consumableTracker.lastPumpStatus
         val warningTime = consumableTracker.lastWarningTime ?: return
-        initScope?.launch {
-            consumableTracker.evaluateConsumableLifecycle(
-                lifecycleState = status?.lifecycleState,
-                warningTime = warningTime,
-                reminderManager = reminderManager,
-                wakeService = wakeService,
-                wakeTag = WAKE_TAG,
-                wakeupConsumableCheckId = WAKEUP_CONSUMABLE_CHECK
-            )
-        }
+        consumableTracker.evaluateConsumableLifecycle(
+            lifecycleState = status?.lifecycleState,
+            warningTime = warningTime,
+            reminderManager = reminderManager,
+            wakeService = wakeService,
+            wakeTag = WAKE_TAG,
+            wakeupConsumableCheckId = WAKEUP_CONSUMABLE_CHECK
+        )
     }
 
     companion object {

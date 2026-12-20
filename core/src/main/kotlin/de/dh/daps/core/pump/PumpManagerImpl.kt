@@ -308,7 +308,7 @@ class PumpManagerImpl(
         }
     }
 
-    override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+    override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
         if (wakeupId == WAKEUP_PUMP_COORDINATOR) {
             wakeup()
         }

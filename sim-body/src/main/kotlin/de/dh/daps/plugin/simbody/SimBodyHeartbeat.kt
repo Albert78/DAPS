@@ -11,6 +11,7 @@ import de.dh.daps.common.infrastructure.SystemWakeService
 import de.dh.daps.common.infrastructure.WakeupHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -29,7 +30,7 @@ class SimBodyHeartbeat(
     private val onBgReading: (BgReading) -> Unit
 ) : WakeupHandler {
 
-    private val scope = CoroutineScope(Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var started = false
     private var lastStepTimestamp: Timestamp = Timestamp.INVALID
 
@@ -56,8 +57,11 @@ class SimBodyHeartbeat(
 
             if (now >= nextEmission) {
                 // We are past the next expected emission, or it's the first run
-                performSimulationStep()
-                scheduleNext()
+                try {
+                    performSimulationStep()
+                } finally {
+                    scheduleNext()
+                }
             } else {
                 // It's not time yet, wait for the next regular turnus
                 Log.d(TAG, "Resuming rhythm, next emission at $nextEmission")
@@ -83,17 +87,21 @@ class SimBodyHeartbeat(
             start()
         } else {
             scope.launch {
-                performSimulationStep()
-                scheduleNext()
+                try {
+                    performSimulationStep()
+                } finally {
+                    scheduleNext()
+                }
             }
         }
     }
 
-    override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+    override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
         if (!started) return
         if (wakeupId == WAKEUP_ID_SIMULATION) {
-            scope.launch {
+            try {
                 performSimulationStep()
+            } finally {
                 scheduleNext()
             }
         }

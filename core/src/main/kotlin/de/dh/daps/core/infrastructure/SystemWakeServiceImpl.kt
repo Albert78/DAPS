@@ -174,27 +174,29 @@ class SystemWakeServiceImpl(
         val scheduledTimeMs = intent.getLongExtra(EXTRA_SCHEDULED_TIME, -1)
         val scheduledTime = if (scheduledTimeMs == -1L) Timestamp.INVALID else Timestamp(scheduledTimeMs)
 
-        var onWakeupStartTime: Timestamp? = null
-        var onWakeupEndTime: Timestamp? = null
-
-        // Temporarily acquire wake lock to ensure handler has time to process
-        withBusyState("DISPATCH_WAKEUP_$tag") {
-            onWakeupStartTime = Timestamp.now()
-            handlers[tag]?.onWakeup(wakeupId, intent)
-            onWakeupEndTime = Timestamp.now()
-        }
-
         scope.launch {
-            systemMetricsRepository.saveWakeupMetric(
-                WakeupMetric(
-                    tag = tag,
-                    wakeupId = wakeupId,
-                    scheduledTime = scheduledTime,
-                    dispatchTime = dispatchTime,
-                    onWakeupStartTime = onWakeupStartTime,
-                    onWakeupEndTime = onWakeupEndTime
+            withBusyStateSuspend("DISPATCH_WAKEUP_$tag") {
+                val onWakeupStartTime = Timestamp.now()
+                var onWakeupEndTime: Timestamp?
+                try {
+                    handlers[tag]?.onWakeup(wakeupId, intent)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error during wakeup dispatch for tag $tag", e)
+                } finally {
+                    onWakeupEndTime = Timestamp.now()
+                }
+
+                systemMetricsRepository.saveWakeupMetric(
+                    WakeupMetric(
+                        tag = tag,
+                        wakeupId = wakeupId,
+                        scheduledTime = scheduledTime,
+                        dispatchTime = dispatchTime,
+                        onWakeupStartTime = onWakeupStartTime,
+                        onWakeupEndTime = onWakeupEndTime
+                    )
                 )
-            )
+            }
         }
     }
 

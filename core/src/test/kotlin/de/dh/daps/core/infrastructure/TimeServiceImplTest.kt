@@ -19,8 +19,6 @@ import de.dh.daps.core.repository.db.dao.TherapyDao
 import de.dh.daps.core.repository.db.entities.CoreInsightEntity
 import de.dh.daps.core.repository.db.entities.TickMetricEntity
 import de.dh.daps.core.repository.db.entities.WakeupMetricEntity
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
@@ -80,12 +78,10 @@ class TimeServiceImplTest {
 
     @Test
     fun testInitialSyncSetsTimelineOffsetAndStopResetsState() {
-        val scope = CoroutineScope(Dispatchers.Unconfined)
         val service = TimeServiceImpl(
             tickInterval = Minutes(5),
             wakeService = fakeWakeService,
-            systemMetricsRepository = fakeMetricsRepository,
-            scope = scope
+            systemMetricsRepository = fakeMetricsRepository
         )
 
         // First synchronization: Should directly snap timeline offset

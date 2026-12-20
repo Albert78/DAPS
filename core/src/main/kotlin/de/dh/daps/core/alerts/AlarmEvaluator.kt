@@ -126,11 +126,9 @@ class AlarmEvaluator(
         androidNotifications.cancelAlarmNotification()
     }
 
-    override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+    override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
         val input = lastInput ?: return
-        scope.launch {
-            evaluate(input)
-        }
+        evaluate(input)
     }
 
     private suspend fun evaluate(input: EvaluationInput) {

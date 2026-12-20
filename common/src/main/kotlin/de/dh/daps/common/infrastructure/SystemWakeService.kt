@@ -5,6 +5,16 @@ import de.dh.daps.common.domain.model.data.Timestamp
 
 /**
  * Interface for components that want to be notified when a system wakeup occurs.
+ *
+ * Implementations of this interface are invoked by [SystemWakeService.dispatchWakeup] when a scheduled wakeup alarm fires.
+ *
+ * **Important execution contract:**
+ * - The system automatically holds a CPU `WakeLock` (via busy state) for the **entire duration**
+ *   of the [onWakeup] call.
+ * - Implementations should perform all required suspending work (e.g., calculations, database operations, device communication)
+ *   directly within [onWakeup].
+ * - Do **not** launch un-awaited asynchronous coroutines (e.g. `CoroutineScope.launch`) inside [onWakeup] without
+ *   acquiring an explicit busy state, as the system WakeLock will be released as soon as [onWakeup] returns.
  */
 interface WakeupHandler {
     /**
@@ -13,7 +23,7 @@ interface WakeupHandler {
      * @param wakeupId The ID of the wakeup that was scheduled, or null if no ID was provided.
      * @param intent The intent that triggered the wakeup, containing potential extras.
      */
-    fun onWakeup(wakeupId: UInt?, intent: Intent?)
+    suspend fun onWakeup(wakeupId: UInt?, intent: Intent?)
 }
 
 /**

@@ -84,10 +84,8 @@ class ReminderManagerImpl(
         observeJob = null
     }
 
-    override fun onWakeup(wakeupId: UInt?, intent: Intent?) {
-        scope.launch {
-            checkAndProcessReminders()
-        }
+    override suspend fun onWakeup(wakeupId: UInt?, intent: Intent?) {
+        checkAndProcessReminders()
     }
 
     override suspend fun checkAndProcessReminders() {

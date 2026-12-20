@@ -277,8 +277,7 @@ class SystemRegistryImpl(
             )
             val timeService = TimeServiceImpl(
                 wakeService = wakeService,
-                systemMetricsRepository = systemMetricsRepository,
-                scope = scope
+                systemMetricsRepository = systemMetricsRepository
             )
 
             val pumpManager = PumpManagerImpl(
