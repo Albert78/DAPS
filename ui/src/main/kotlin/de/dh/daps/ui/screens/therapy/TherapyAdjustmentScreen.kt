@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import de.dh.daps.common.domain.model.alarm.AlertProfile
 import de.dh.daps.common.domain.model.data.BgValue
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.therapy.ScheduledTherapyAdjustment
 import de.dh.daps.common.domain.model.therapy.TherapyAdjustment
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.AppAlertDialog
@@ -66,7 +68,8 @@ import de.dh.daps.common.R as CommonR
 @Composable
 fun TherapyAdjustmentScreen(
     viewModel: CurrentTherapyViewModel,
-    onNavigateUp: () -> Unit
+    onNavigateUp: () -> Unit,
+    onNavigateToScheduledTherapyAdjustment: (() -> Unit)? = null
 ) {
     LaunchedEffect(Unit) {
         viewModel.initDraftAdjustment()
@@ -92,6 +95,8 @@ fun TherapyAdjustmentScreen(
         formState = formState,
         adjustmentEndTime = currentDraft.adjustmentEndTime,
         hasActiveAdjustment = activeTherapyStatus.adjustment.isAdjustmentActive,
+        scheduledAdjustment = uiState.scheduledTherapyAdjustment,
+        onScheduledAdjustmentClick = onNavigateToScheduledTherapyAdjustment,
         baseTarget = activeTherapyStatus.baseTarget,
         baseLow = activeTherapyStatus.baseLow,
         isDirty = isDirty,
@@ -128,6 +133,8 @@ fun TherapyAdjustmentContent(
     formState: TherapyAdjustmentFormState,
     adjustmentEndTime: Timestamp?,
     hasActiveAdjustment: Boolean = false,
+    scheduledAdjustment: ScheduledTherapyAdjustment? = null,
+    onScheduledAdjustmentClick: (() -> Unit)? = null,
     baseTarget: BgValue,
     baseLow: BgValue,
     isDirty: Boolean,
@@ -250,6 +257,62 @@ fun TherapyAdjustmentContent(
                         }
                     }
 
+                    if (scheduledAdjustment != null) {
+                        val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+                        val startTimeStr = timeFormat.format(scheduledAdjustment.startTime.ms)
+                        val endTimeStr = timeFormat.format(scheduledAdjustment.endTime.ms)
+
+                        val detailsStr = when {
+                            !scheduledAdjustment.adjustmentHint.isNullOrBlank() && scheduledAdjustment.percentage != 0 ->
+                                "${scheduledAdjustment.adjustmentHint} (${if (scheduledAdjustment.percentage > 0) "+${scheduledAdjustment.percentage}%" else "${scheduledAdjustment.percentage}%"})"
+                            !scheduledAdjustment.adjustmentHint.isNullOrBlank() ->
+                                scheduledAdjustment.adjustmentHint
+                            scheduledAdjustment.percentage != 0 ->
+                                if (scheduledAdjustment.percentage > 0) "+${scheduledAdjustment.percentage}%" else "${scheduledAdjustment.percentage}%"
+                            else -> null
+                        }
+
+                        val scheduledText = if (detailsStr != null) {
+                            stringResource(R.string.therapy_adjustment_scheduled_banner_format, startTimeStr, endTimeStr, detailsStr)
+                        } else {
+                            stringResource(R.string.therapy_adjustment_scheduled_banner_simple_format, startTimeStr, endTimeStr)
+                        }
+
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (onScheduledAdjustmentClick != null) {
+                                        Modifier.clickable { onScheduledAdjustmentClick() }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = scheduledText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
                     // Reusable Inner Form Section
                     TherapyAdjustmentInnerForm(
                         formState = formState,
@@ -366,6 +429,12 @@ private fun TherapyAdjustmentPreviewValues() {
             ),
             adjustmentEndTime = Timestamp(System.currentTimeMillis() + 3600_000),
             hasActiveAdjustment = true,
+            scheduledAdjustment = ScheduledTherapyAdjustment(
+                startTime = Timestamp(System.currentTimeMillis() + 7200_000),
+                endTime = Timestamp(System.currentTimeMillis() + 14400_000),
+                percentage = -20,
+                adjustmentHint = "Sport"
+            ),
             baseTarget = BgValue.fromMgDl(100),
             baseLow = BgValue.fromMgDl(70),
             isDirty = false,

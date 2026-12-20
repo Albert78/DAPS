@@ -257,7 +257,8 @@ class MainFeatureNavGraph(
 
                 TherapyAdjustmentScreen(
                     viewModel = currentTherapyVM,
-                    onNavigateUp = { navViewModel.pop() }
+                    onNavigateUp = { navViewModel.pop() },
+                    onNavigateToScheduledTherapyAdjustment = { navViewModel.push(ScheduledTherapyAdjustmentRoute) }
                 )
             }
 

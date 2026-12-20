@@ -332,6 +332,8 @@
     <string name="therapy_adjustment_active_now_edited">Aktuell aktiv (in Bearbeitung)</string>
     <string name="therapy_adjustment_active_until_format">Aktiv bis %s Uhr</string>
     <string name="therapy_adjustment_active_until_edited_format">Aktiv bis %s Uhr (in Bearbeitung)</string>
+    <string name="therapy_adjustment_scheduled_banner_format">Geplant: %1$s – %2$s Uhr (%3$s)</string>
+    <string name="therapy_adjustment_scheduled_banner_simple_format">Geplant: %1$s – %2$s Uhr</string>
     <string name="therapy_adjustment_timing_summary_title">Zeitplanung</string>
     <string name="therapy_adjustment_schedule_button">Anpassung planen</string>
     <string name="scheduled_therapy_adjustment_screen_title">Therapie-Anpassung planen</string>
