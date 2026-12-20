@@ -386,7 +386,7 @@ fun InsulinHistoryContent(
                     .contentScrollIndicator(
                         scrollableState = listState,
                         showTopGradient = false,
-                        topIconPadding = 48.dp
+                        topIconPadding = 72.dp
                     ),
                 contentPadding = PaddingValues(bottom = 88.dp)
             ) {
