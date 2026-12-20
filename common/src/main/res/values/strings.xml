@@ -111,6 +111,20 @@
     <string name="therapy_adjustment_preset_sick">Krank</string>
     <string name="therapy_adjustment_preset_stress">Stress</string>
 
+    <string name="food_item_default_muesli_name">Müsli</string>
+    <string name="food_item_default_muesli_description">Selbstgemachtes Müsli mit Früchten und Zucker</string>
+    <string name="food_item_default_muesli_portion_size">1 volle Schale</string>
+    <string name="food_item_default_muesli_category">Frühstück</string>
+
+    <string name="food_item_default_whole_wheat_bread_name">Vollkornbrot</string>
+    <string name="food_item_default_whole_wheat_bread_description">Vollkornbrot mit Käse/Wurst und Marmelade</string>
+    <string name="food_item_default_whole_wheat_bread_portion_size">2 Scheiben</string>
+    <string name="food_item_default_whole_wheat_bread_category">Brot</string>
+
+    <string name="food_item_default_pizza_name">Backofen-Pizza</string>
+    <string name="food_item_default_pizza_portion_size">1 ganze Pizza (250 g)</string>
+    <string name="food_item_default_pizza_category">Teigwaren</string>
+
     <string name="therapy_insulin_profile_selection_title">Insulinprofil wählen</string>
     <string name="therapy_target_label">Zielwert</string>
     <string name="therapy_low_threshold_label">Low-Schwelle</string>

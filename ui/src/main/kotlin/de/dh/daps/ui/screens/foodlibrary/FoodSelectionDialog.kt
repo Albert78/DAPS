@@ -687,7 +687,7 @@ private fun DetailRow(label: String, value: String) {
 @Composable
 fun FoodSelectionDialogPreview() {
     AppPreview {
-        val sampleItems = getDefaultFoodItems()
+        val sampleItems = getDefaultFoodItems(LocalContext.current)
         val categories = FoodSearchManager.extractCategories(sampleItems)
         FoodSelectionDialog(
             uiState = FoodLibraryUiState(
@@ -710,7 +710,7 @@ fun FoodSelectionDialogPreview() {
 @Composable
 fun FoodItemDetailDialogPreview() {
     AppPreview {
-        val sampleItem = getDefaultFoodItems().firstOrNull() ?: FoodItem(
+        val sampleItem = getDefaultFoodItems(LocalContext.current).firstOrNull() ?: FoodItem(
             id = 1,
             name = "Apfelkuchen mit Sahne",
             portionSize = "1 Stück (approx. 150g)",

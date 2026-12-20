@@ -150,35 +150,35 @@ fun getDefaultTherapyAdjustments(context: Context): List<TherapyAdjustment> = li
     TherapyAdjustment(name = context.getString(R.string.therapy_adjustment_preset_stress), percentage = 20, targetBgMgDl = 115, lowThresholdMgDl = 75)
 )
 
-fun getDefaultFoodItems(): List<FoodItem> = listOf(
+fun getDefaultFoodItems(context: Context): List<FoodItem> = listOf(
     FoodItem(
         id = 1,
-        name = "Müsli",
-        description = "Selbstgemachtes Müsli mit Früchten und Zucker",
-        portionSize = "1 volle Schale",
+        name = context.getString(R.string.food_item_default_muesli_name),
+        description = context.getString(R.string.food_item_default_muesli_description),
+        portionSize = context.getString(R.string.food_item_default_muesli_portion_size),
         mealTypeId = ID_MEAL_STANDARD,
         carbsGrams = 180.0,
-        category = "Frühstück",
+        category = context.getString(R.string.food_item_default_muesli_category),
         isFavorite = true
     ),
     FoodItem(
         id = 2,
-        name = "Vollkornbrot",
-        description = "Vollkornbrot mit Käse/Wurst und Marmelade",
-        portionSize = "2 Scheiben",
+        name = context.getString(R.string.food_item_default_whole_wheat_bread_name),
+        description = context.getString(R.string.food_item_default_whole_wheat_bread_description),
+        portionSize = context.getString(R.string.food_item_default_whole_wheat_bread_portion_size),
         mealTypeId = ID_MEAL_STANDARD,
         carbsGrams = 50.0,
-        category = "Brot",
+        category = context.getString(R.string.food_item_default_whole_wheat_bread_category),
         isFavorite = true
     ),
     FoodItem(
         id = 3,
-        name = "Backofen-Pizza",
+        name = context.getString(R.string.food_item_default_pizza_name),
         description = "",
-        portionSize = "1 ganze Pizza (250 g)",
+        portionSize = context.getString(R.string.food_item_default_pizza_portion_size),
         mealTypeId = ID_MEAL_HIGH_FAT,
         carbsGrams = 100.0,
-        category = "Teigwaren",
+        category = context.getString(R.string.food_item_default_pizza_category),
         isFavorite = false
     )
 )

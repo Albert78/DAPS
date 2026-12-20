@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -559,7 +560,7 @@ fun FoodImageThumbnail(
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "With Items - Dark")
 @Composable
 fun FoodLibraryWithDataPreview() {
-    val sampleItems = getDefaultFoodItems().mapIndexed { index, item ->
+    val sampleItems = getDefaultFoodItems(LocalContext.current).mapIndexed { index, item ->
         item.copy(id = (index + 1).toLong())
     }
 

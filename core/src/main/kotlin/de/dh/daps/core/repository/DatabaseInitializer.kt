@@ -46,7 +46,7 @@ object DatabaseInitializer {
         initializeSettings(settingsRepository)
         initializeDefaultAlertProfiles(context, alertProfileRepository)
         initializeDefaultTherapyAdjustments(context, therapyRepository)
-        foodRepository?.let { initializeDemoFoodItems(it) }
+        foodRepository?.let { initializeDemoFoodItems(context, it) }
     }
 
     suspend fun ensureMinimumSettings(
@@ -131,10 +131,10 @@ object DatabaseInitializer {
         }
     }
 
-    private suspend fun initializeDemoFoodItems(repository: FoodRepository) {
+    private suspend fun initializeDemoFoodItems(context: Context, repository: FoodRepository) {
         if (repository.getAllFoodItems().isNotEmpty()) {
             return
         }
-        getDefaultFoodItems().forEach { repository.saveFoodItem(it) }
+        getDefaultFoodItems(context).forEach { repository.saveFoodItem(it) }
     }
 }
