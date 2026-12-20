@@ -42,7 +42,7 @@ import de.dh.daps.common.navigation.GlucoseSourceSettingsRoute
 import de.dh.daps.common.navigation.GlucoseSourceSetupRoute
 import de.dh.daps.common.navigation.HistoricalMealRoute
 import de.dh.daps.common.navigation.HistoryRoute
-import de.dh.daps.common.navigation.InsulinHistoryRoute
+import de.dh.daps.common.navigation.TherapyHistoryRoute
 import de.dh.daps.common.navigation.InsulinProfileEditorRoute
 import de.dh.daps.common.navigation.InsulinProfilesRoute
 import de.dh.daps.common.navigation.InsulinTypeEditorRoute
@@ -52,7 +52,6 @@ import de.dh.daps.common.navigation.MasterDataRoute
 import de.dh.daps.common.navigation.MealCorrectionBolusRoute
 import de.dh.daps.common.navigation.MealTypeEditorRoute
 import de.dh.daps.common.navigation.MealTypesRoute
-import de.dh.daps.common.navigation.MealsRoute
 import de.dh.daps.common.navigation.NavigationViewModel
 import de.dh.daps.common.navigation.PastRemindersRoute
 import de.dh.daps.common.navigation.PermissionsRoute
@@ -96,10 +95,10 @@ import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailScreen
 import de.dh.daps.ui.screens.foodeditor.FoodPhotosDetailViewModel
 import de.dh.daps.ui.screens.foodlibrary.FoodLibraryScreen
 import de.dh.daps.ui.screens.foodlibrary.FoodLibraryViewModel
+import de.dh.daps.ui.screens.history.HistoryScreen
+import de.dh.daps.ui.screens.history.HistoryViewModel
 import de.dh.daps.ui.screens.historychart.HistoryChartScreen
 import de.dh.daps.ui.screens.historychart.HistoryChartViewModel
-import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryScreen
-import de.dh.daps.ui.screens.insulinhistory.InsulinHistoryViewModel
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorScreen
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfileEditorViewModel
 import de.dh.daps.ui.screens.insulinprofile.InsulinProfilesScreen
@@ -115,8 +114,6 @@ import de.dh.daps.ui.screens.mealcorrectionbolus.MealCorrectionBolusScreen
 import de.dh.daps.ui.screens.mealcorrectionbolus.MealCorrectionBolusViewModel
 import de.dh.daps.ui.screens.meals.EditHistoricalMealScreen
 import de.dh.daps.ui.screens.meals.EditHistoricalMealViewModel
-import de.dh.daps.ui.screens.meals.MealsScreen
-import de.dh.daps.ui.screens.meals.MealsViewModel
 import de.dh.daps.ui.screens.mealtypes.MealTypeEditorScreen
 import de.dh.daps.ui.screens.mealtypes.MealTypeEditorViewModel
 import de.dh.daps.ui.screens.mealtypes.MealTypesScreen
@@ -441,11 +438,11 @@ class MainFeatureNavGraph(
                 )
             }
 
-            is MealsRoute -> NavEntry(key) {
-                val vm: MealsViewModel = viewModel(
-                    factory = MealsViewModel.Companion.Factory(registry)
+            is TherapyHistoryRoute -> NavEntry(key) {
+                val vm: HistoryViewModel = viewModel(
+                    factory = HistoryViewModel.Companion.Factory(registry)
                 )
-                MealsScreen(
+                HistoryScreen(
                     viewModel = vm,
                     onAddMeal = { navViewModel.push(HistoricalMealRoute(mealId = ID_UNDEFINED)) },
                     onEditMeal = { meal -> navViewModel.push(HistoricalMealRoute(mealId = meal.id)) },
@@ -469,16 +466,6 @@ class MainFeatureNavGraph(
                     factory = MealTypeEditorViewModel.Companion.Factory(registry, key.mealTypeId)
                 )
                 MealTypeEditorScreen(
-                    viewModel = vm,
-                    onNavigateUp = { navViewModel.pop() }
-                )
-            }
-
-            is InsulinHistoryRoute -> NavEntry(key) {
-                val vm: InsulinHistoryViewModel = viewModel(
-                    factory = InsulinHistoryViewModel.Companion.Factory(registry)
-                )
-                InsulinHistoryScreen(
                     viewModel = vm,
                     onNavigateUp = { navViewModel.pop() }
                 )

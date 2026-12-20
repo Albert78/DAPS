@@ -68,16 +68,16 @@ import de.dh.daps.common.navigation.DashboardRoute
 import de.dh.daps.common.navigation.FeatureNavGraph
 import de.dh.daps.common.navigation.FoodLibraryRoute
 import de.dh.daps.common.navigation.HistoricalMealRoute
-import de.dh.daps.common.navigation.InsulinHistoryRoute
+import de.dh.daps.common.navigation.HistoryRoute
 import de.dh.daps.common.navigation.ManualControlInitialDialog
 import de.dh.daps.common.navigation.ManualControlRoute
 import de.dh.daps.common.navigation.MasterDataRoute
 import de.dh.daps.common.navigation.MealCorrectionBolusRoute
-import de.dh.daps.common.navigation.MealsRoute
 import de.dh.daps.common.navigation.NavigationViewModel
 import de.dh.daps.common.navigation.PermissionsRoute
 import de.dh.daps.common.navigation.PreferencesMainRoute
 import de.dh.daps.common.navigation.RemindersRoute
+import de.dh.daps.common.navigation.TherapyHistoryRoute
 import de.dh.daps.common.navigation.SystemControlRoute
 import de.dh.daps.common.navigation.SystemControlTab
 import de.dh.daps.common.navigation.combineEntryProviders
@@ -95,6 +95,7 @@ import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.icons.Icon_App_Data
 import de.dh.daps.ui.common.icons.Icon_Bolus
 import de.dh.daps.ui.common.icons.Icon_Food_Library
+import de.dh.daps.ui.common.icons.Icon_History
 import de.dh.daps.ui.common.icons.Icon_ManualControlMode
 import de.dh.daps.ui.common.icons.Icon_Master_Data
 import de.dh.daps.ui.common.icons.Icon_Meal
@@ -473,16 +474,10 @@ fun DrawerContent(
                     Spacer(Modifier.height(4.dp))
 
                     DrawerItem(
-                        label = stringResource(id = R.string.menu_meals_label),
-                        icon = Icon_Meal,
-                        selected = currentRoute == MealsRoute,
-                        onClick = { onRouteSelected(MealsRoute) }
-                    )
-                    DrawerItem(
-                        label = stringResource(id = R.string.menu_insulin_history_label),
-                        icon = Icon_Bolus,
-                        selected = currentRoute == InsulinHistoryRoute,
-                        onClick = { onRouteSelected(InsulinHistoryRoute) }
+                        label = stringResource(id = R.string.menu_therapy_history_label),
+                        icon = Icon_History,
+                        selected = currentRoute == TherapyHistoryRoute,
+                        onClick = { onRouteSelected(TherapyHistoryRoute) }
                     )
                     DrawerItem(
                         label = stringResource(id = R.string.menu_reminders_label),

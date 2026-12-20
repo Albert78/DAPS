@@ -1,9 +1,7 @@
-package de.dh.daps.ui.screens.insulinhistory
+package de.dh.daps.ui.screens.history
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,11 +25,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Vaccines
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,22 +72,25 @@ import de.dh.daps.common.BOLUS_MAX
 import de.dh.daps.common.BOLUS_MIN
 import de.dh.daps.common.domain.model.data.Minutes
 import de.dh.daps.common.domain.model.data.Timestamp
+import de.dh.daps.common.domain.model.therapy.CarbCurveComponentData
 import de.dh.daps.common.domain.model.therapy.DeferredBolus
 import de.dh.daps.common.domain.model.therapy.InsulinAmount
 import de.dh.daps.common.domain.model.therapy.InsulinApplication
 import de.dh.daps.common.domain.model.therapy.InsulinOrigin
 import de.dh.daps.common.domain.model.therapy.InsulinStatus
 import de.dh.daps.common.domain.model.therapy.InsulinType
+import de.dh.daps.common.domain.model.therapy.MealEntry
+import de.dh.daps.common.domain.model.therapy.MealType
 import de.dh.daps.ui.R
 import de.dh.daps.ui.common.composables.AbsoluteTimeStepper
 import de.dh.daps.ui.common.composables.AppAlertDialog
-import de.dh.daps.ui.common.composables.AppColorBlue
 import de.dh.daps.ui.common.composables.InsulinAmountStepper
 import de.dh.daps.ui.common.composables.NormalTextButton
 import de.dh.daps.ui.common.composables.PrimaryButton
 import de.dh.daps.ui.common.composables.animateScrollToItemFast
 import de.dh.daps.ui.common.composables.contentScrollIndicator
 import de.dh.daps.ui.common.composables.screenTitle
+import de.dh.daps.ui.common.formatters.carbsValue
 import de.dh.daps.ui.common.formatters.insulinValue
 import de.dh.daps.ui.common.theme.AppPreview
 import kotlinx.coroutines.launch
@@ -99,167 +102,178 @@ import java.util.Locale
 import de.dh.daps.common.R as CommonR
 
 @Composable
-fun InsulinHistoryScreen(
-    viewModel: InsulinHistoryViewModel,
+fun HistoryScreen(
+    viewModel: HistoryViewModel,
+    onAddMeal: () -> Unit,
+    onEditMeal: (MealEntry) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    InsulinHistoryContent(
+    HistoryContent(
         uiState = uiState,
-        onAddManualInsulin = { amount, type, timestamp, basal, correction, meal ->
-            viewModel.addManualInsulin(amount, type, timestamp, basal, correction, meal)
-        },
-        onUpdateManualInsulin = { app, amount, type, timestamp, basal, correction, meal ->
-            viewModel.updateManualInsulin(app, amount, type, timestamp, basal, correction, meal)
-        },
-        onDeleteInsulin = { viewModel.deleteInsulin(it) },
-        onDeleteDeferredBolus = { viewModel.deleteDeferredBolus(it) },
-        onUpdateDeferredBolus = { deferred, amount, timestamp ->
-            viewModel.updateDeferredBolus(deferred, amount, timestamp)
-        },
-        onToggleInvalidateInsulin = { viewModel.toggleInvalidated(it) },
-        onSetFilters = { categories, statuses -> viewModel.setFilters(categories, statuses) },
+        onFilterModeChange = viewModel::setFilterMode,
+        onApplyInsulinFilters = viewModel::setInsulinFilters,
+        onAddManualInsulin = viewModel::addManualInsulin,
+        onUpdateManualInsulin = viewModel::updateManualInsulin,
+        onDeleteInsulin = viewModel::deleteInsulin,
+        onToggleInvalidateInsulin = viewModel::toggleInvalidated,
+        onDeleteDeferredBolus = viewModel::deleteDeferredBolus,
+        onUpdateDeferredBolus = viewModel::updateDeferredBolus,
+        onAddMeal = onAddMeal,
+        onEditMeal = onEditMeal,
+        onDeleteMeal = viewModel::deleteMeal,
         onNavigateUp = onNavigateUp,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InsulinHistoryContent(
-    uiState: InsulinHistoryUiState,
-    onAddManualInsulin: (InsulinAmount, InsulinType, Timestamp, Boolean, Boolean, Boolean) -> Unit,
-    onUpdateManualInsulin: (InsulinApplication, InsulinAmount, InsulinType, Timestamp, Boolean, Boolean, Boolean) -> Unit,
-    onDeleteInsulin: (InsulinApplication) -> Unit,
+fun HistoryContent(
+    uiState: HistoryUiState,
+    onFilterModeChange: (HistoryFilterMode) -> Unit = {},
+    onApplyInsulinFilters: (Set<InsulinCategoryFilter>, Set<InsulinStatus>) -> Unit = { _, _ -> },
+    onAddManualInsulin: (InsulinAmount, InsulinType, Timestamp, Boolean, Boolean, Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    onUpdateManualInsulin: (InsulinApplication, InsulinAmount, InsulinType, Timestamp, Boolean, Boolean, Boolean) -> Unit = { _, _, _, _, _, _, _ -> },
+    onDeleteInsulin: (InsulinApplication) -> Unit = {},
+    onToggleInvalidateInsulin: (InsulinApplication) -> Unit = {},
     onDeleteDeferredBolus: (DeferredBolus) -> Unit = {},
     onUpdateDeferredBolus: (DeferredBolus, InsulinAmount, Timestamp) -> Unit = { _, _, _ -> },
-    onToggleInvalidateInsulin: (InsulinApplication) -> Unit = {},
-    onSetFilters: (Set<InsulinCategoryFilter>, Set<InsulinStatus>) -> Unit = { _, _ -> },
-    onNavigateUp: () -> Unit,
+    onAddMeal: () -> Unit = {},
+    onEditMeal: (MealEntry) -> Unit = {},
+    onDeleteMeal: (MealEntry) -> Unit = {},
+    onNavigateUp: () -> Unit = {},
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
     var showFilterDialog by remember { mutableStateOf(false) }
+    var showAddManualInsulinDialog by remember { mutableStateOf(false) }
     var editingInsulin by remember { mutableStateOf<InsulinApplication?>(null) }
     var deletingInsulin by remember { mutableStateOf<InsulinApplication?>(null) }
     var editingDeferred by remember { mutableStateOf<DeferredBolus?>(null) }
     var deletingDeferred by remember { mutableStateOf<DeferredBolus?>(null) }
+    var deletingMeal by remember { mutableStateOf<MealEntry?>(null) }
+
+    var fabMenuExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = screenTitle(stringResource(id = R.string.insulin_history_screen_title)),
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateUp) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(id = CommonR.string.cd_navigate_up)
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { showFilterDialog = true }) {
-                            Box(modifier = Modifier.padding(4.dp)) {
-                                Icon(
-                                    imageVector = Icons.Default.FilterAlt,
-                                    contentDescription = stringResource(id = R.string.cd_filter)
-                                )
-                                if (uiState.isFilterActive) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .background(AppColorBlue, CircleShape)
-                                            .align(Alignment.TopEnd)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    InsulinCategoryFilter.entries.forEach { category ->
-                        val label = when (category) {
-                            InsulinCategoryFilter.BASAL -> stringResource(id = R.string.insulin_category_basal)
-                            InsulinCategoryFilter.CORRECTION -> stringResource(id = R.string.insulin_category_correction)
-                            InsulinCategoryFilter.MEAL -> stringResource(id = R.string.insulin_category_meal)
-                            InsulinCategoryFilter.UNCATEGORIZED -> stringResource(id = R.string.insulin_category_uncategorized)
-                        }
-                        val isSelected = uiState.selectedCategories.contains(category)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                val newCategories = if (isSelected) {
-                                    uiState.selectedCategories - category
-                                } else {
-                                    uiState.selectedCategories + category
-                                }
-                                onSetFilters(newCategories, uiState.selectedStatuses)
-                            },
-                            label = { Text(text = label) }
+            TopAppBar(
+                title = screenTitle(stringResource(id = R.string.therapy_history_screen_title)),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(id = CommonR.string.cd_navigate_up),
                         )
                     }
+                },
+                actions = {
+                    IconButton(onClick = { showFilterDialog = true }) {
+                        if (uiState.isFilterActive) {
+                            BadgedBox(badge = { Badge() }) {
+                                Icon(
+                                    imageVector = Icons.Default.FilterList,
+                                    contentDescription = stringResource(id = R.string.insulin_history_filter_title)
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.FilterList,
+                                contentDescription = stringResource(id = R.string.insulin_history_filter_title)
+                            )
+                        }
+                    }
                 }
-            }
+            )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(id = R.string.cd_add_meal)
-                )
+            Box {
+                FloatingActionButton(onClick = { fabMenuExpanded = !fabMenuExpanded }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(id = R.string.cd_add_meal)
+                    )
+                }
+                DropdownMenu(
+                    expanded = fabMenuExpanded,
+                    onDismissRequest = { fabMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(id = R.string.insulin_history_add_manual_title)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Vaccines,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            fabMenuExpanded = false
+                            showAddManualInsulinDialog = true
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(id = R.string.edit_historical_meal_add_screen_title)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Restaurant,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            fabMenuExpanded = false
+                            onAddMeal()
+                        }
+                    )
+                }
             }
         }
     ) { innerPadding ->
+
+        // Dialogs
         if (showFilterDialog) {
             FilterDialog(
                 selectedCategories = uiState.selectedCategories,
                 selectedStatuses = uiState.selectedStatuses,
                 onDismiss = { showFilterDialog = false },
                 onApplyFilters = { categories, statuses ->
-                    onSetFilters(categories, statuses)
+                    onApplyInsulinFilters(categories, statuses)
                     showFilterDialog = false
                 }
             )
         }
 
-        if (showAddDialog) {
+        if (showAddManualInsulinDialog) {
             AddManualInsulinDialog(
                 availableInsulinTypes = uiState.insulinTypes,
                 defaultInsulinType = uiState.defaultInsulinType,
-                onDismiss = { showAddDialog = false },
+                onDismiss = { showAddManualInsulinDialog = false },
                 onConfirm = { amount, type, timestamp, basal, correction, meal ->
                     onAddManualInsulin(amount, type, timestamp, basal, correction, meal)
-                    showAddDialog = false
+                    showAddManualInsulinDialog = false
                 }
             )
         }
 
-        editingInsulin?.let { insulin ->
+        editingInsulin?.let { entry ->
             AddManualInsulinDialog(
                 availableInsulinTypes = uiState.insulinTypes,
-                defaultInsulinType = insulin.insulinType,
-                initialAmount = insulin.amount,
-                initialTimestamp = insulin.timestamp,
-                initialBasal = insulin.basal,
-                initialCorrection = insulin.correction,
-                initialMeal = insulin.meal,
+                defaultInsulinType = uiState.defaultInsulinType,
+                initialAmount = entry.amount,
+                initialTimestamp = entry.timestamp,
+                initialBasal = entry.basal,
+                initialCorrection = entry.correction,
+                initialMeal = entry.meal,
                 isEditMode = true,
                 onDismiss = { editingInsulin = null },
                 onConfirm = { amount, type, timestamp, basal, correction, meal ->
-                    onUpdateManualInsulin(insulin, amount, type, timestamp, basal, correction, meal)
+                    onUpdateManualInsulin(entry, amount, type, timestamp, basal, correction, meal)
                     editingInsulin = null
                 }
             )
         }
 
-        deletingInsulin?.let { insulin ->
+        deletingInsulin?.let { entry ->
             AppAlertDialog(
                 onDismissRequest = { deletingInsulin = null },
                 titleText = stringResource(id = R.string.delete_insulin_title),
@@ -269,10 +283,10 @@ fun InsulinHistoryContent(
                 confirmButton = {
                     NormalTextButton(
                         onClick = {
-                            onDeleteInsulin(insulin)
+                            onDeleteInsulin(entry)
                             deletingInsulin = null
                         },
-                        colors = ButtonDefaults.textButtonColors(
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
@@ -300,7 +314,7 @@ fun InsulinHistoryContent(
                             onDeleteDeferredBolus(deferred)
                             deletingDeferred = null
                         },
-                        colors = ButtonDefaults.textButtonColors(
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
@@ -327,131 +341,206 @@ fun InsulinHistoryContent(
             )
         }
 
-        if (uiState.insulinEntries.isEmpty()) {
-            Box(
+        deletingMeal?.let { meal ->
+            AppAlertDialog(
+                onDismissRequest = { deletingMeal = null },
+                titleText = stringResource(id = R.string.delete_meal_title),
+                content = {
+                    Text(text = stringResource(id = R.string.delete_meal_message))
+                },
+                confirmButton = {
+                    NormalTextButton(
+                        onClick = {
+                            onDeleteMeal(meal)
+                            deletingMeal = null
+                        },
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Text(text = stringResource(id = CommonR.string.action_delete))
+                    }
+                },
+                dismissButton = {
+                    NormalTextButton(onClick = { deletingMeal = null }) {
+                        Text(text = stringResource(id = CommonR.string.cd_cancel))
+                    }
+                }
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // Filter Chips Row
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = stringResource(id = R.string.insulin_history_empty_list),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                FilterChip(
+                    selected = uiState.filterMode == HistoryFilterMode.ALL,
+                    onClick = { onFilterModeChange(HistoryFilterMode.ALL) },
+                    label = { Text(stringResource(id = R.string.therapy_history_filter_all)) }
+                )
+                FilterChip(
+                    selected = uiState.filterMode == HistoryFilterMode.INSULIN_ONLY,
+                    onClick = { onFilterModeChange(HistoryFilterMode.INSULIN_ONLY) },
+                    label = { Text(stringResource(id = R.string.therapy_history_filter_insulin)) }
+                )
+                FilterChip(
+                    selected = uiState.filterMode == HistoryFilterMode.MEALS_ONLY,
+                    onClick = { onFilterModeChange(HistoryFilterMode.MEALS_ONLY) },
+                    label = { Text(stringResource(id = R.string.therapy_history_filter_meals)) }
                 )
             }
-        } else {
-            val listState = rememberLazyListState()
-            val coroutineScope = rememberCoroutineScope()
-            val groupedEntries = remember(uiState.insulinEntries) {
-                uiState.insulinEntries.groupBy {
-                    Instant.ofEpochMilli(it.timestamp.ms)
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDate()
-                }
-            }
-            val datesList = remember(groupedEntries) { groupedEntries.keys.toList() }
-            val dateHeaderIndices = remember(groupedEntries) {
-                val map = mutableMapOf<LocalDate, Int>()
-                var currentIndex = 0
-                groupedEntries.forEach { (date, entries) ->
-                    map[date] = currentIndex
-                    currentIndex += 1 + entries.size
-                }
-                map
-            }
 
-            val totalGroupedEntries = remember(uiState.allInsulinEntries) {
-                uiState.allInsulinEntries.groupBy {
-                    Instant.ofEpochMilli(it.timestamp.ms)
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDate()
+            if (uiState.timelineItems.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.therapy_history_empty_list),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            }
-            val dailyTddMap = remember(totalGroupedEntries) {
-                totalGroupedEntries.mapValues { (_, entries) ->
-                    entries
-                        .filterIsInstance<InsulinHistoryUiItem.DeliveredApplication>()
-                        .map { it.application }
-                        .filter { it.status == InsulinStatus.Confirmed }
-                        .sumOf { it.amount.iu }
+            } else {
+                val listState = rememberLazyListState()
+                val coroutineScope = rememberCoroutineScope()
+
+                val groupedItems = remember(uiState.timelineItems) {
+                    uiState.timelineItems.groupBy {
+                        Instant.ofEpochMilli(it.timestamp.ms)
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate()
+                    }
                 }
-            }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .contentScrollIndicator(
-                        scrollableState = listState,
-                        showTopGradient = false,
-                        topIconPadding = 72.dp
-                    ),
-                contentPadding = PaddingValues(bottom = 88.dp)
-            ) {
-                groupedEntries.entries.forEachIndexed { index, (date, entries) ->
-                    val totalCount = totalGroupedEntries[date]?.size ?: entries.size
-                    val tdd = dailyTddMap[date]
+                val datesList = remember(groupedItems) { groupedItems.keys.toList() }
+                val dateHeaderIndices = remember(groupedItems) {
+                    val map = mutableMapOf<LocalDate, Int>()
+                    var currentIndex = 0
+                    groupedItems.forEach { (date, items) ->
+                        map[date] = currentIndex
+                        currentIndex += 1 + items.size
+                    }
+                    map
+                }
 
-                    val previousDate = if (index > 0) datesList[index - 1] else null
-                    val nextDate = if (index < datesList.size - 1) datesList[index + 1] else null
+                val totalGroupedItems = remember(uiState.allTimelineItems) {
+                    uiState.allTimelineItems.groupBy {
+                        Instant.ofEpochMilli(it.timestamp.ms)
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate()
+                    }
+                }
 
-                    val onPreviousClick: (() -> Unit)? = previousDate?.let { targetDate ->
-                        {
-                            dateHeaderIndices[targetDate]?.let { targetIndex ->
-                                coroutineScope.launch {
-                                    listState.animateScrollToItemFast(targetIndex)
+                val dailyTddMap = remember(totalGroupedItems) {
+                    totalGroupedItems.mapValues { (_, items) ->
+                        items.filterIsInstance<HistoryTimelineItem.Insulin>()
+                            .map { it.application }
+                            .filter { it.status == InsulinStatus.Confirmed }
+                            .sumOf { it.amount.iu }
+                    }
+                }
+
+                val dailyCarbsMap = remember(totalGroupedItems) {
+                    totalGroupedItems.mapValues { (_, items) ->
+                        items.filterIsInstance<HistoryTimelineItem.Meal>()
+                            .sumOf { it.meal.carbGrams }
+                    }
+                }
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .contentScrollIndicator(
+                            scrollableState = listState,
+                            showTopGradient = false,
+                            topIconPadding = 72.dp
+                        ),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
+                    groupedItems.entries.forEachIndexed { index, (date, items) ->
+                        val totalCount = totalGroupedItems[date]?.size ?: items.size
+                        val tdd = dailyTddMap[date]
+                        val carbs = dailyCarbsMap[date]
+
+                        val previousDate = if (index > 0) datesList[index - 1] else null
+                        val nextDate = if (index < datesList.size - 1) datesList[index + 1] else null
+
+                        val onPreviousClick: (() -> Unit)? = previousDate?.let { targetDate ->
+                            {
+                                dateHeaderIndices[targetDate]?.let { targetIndex ->
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItemFast(targetIndex)
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    val onNextClick: (() -> Unit)? = nextDate?.let { targetDate ->
-                        {
-                            dateHeaderIndices[targetDate]?.let { targetIndex ->
-                                coroutineScope.launch {
-                                    listState.animateScrollToItemFast(targetIndex)
+                        val onNextClick: (() -> Unit)? = nextDate?.let { targetDate ->
+                            {
+                                dateHeaderIndices[targetDate]?.let { targetIndex ->
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItemFast(targetIndex)
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    stickyHeader {
-                        DateHeader(
-                            date = date,
-                            displayedCount = entries.size,
-                            totalCount = totalCount,
-                            tdd = tdd,
-                            onPreviousDayClick = onPreviousClick,
-                            onNextDayClick = onNextClick
-                        )
-                    }
-                    items(entries) { item ->
-                        when (item) {
-                            is InsulinHistoryUiItem.DeliveredApplication -> {
-                                val entry = item.application
-                                val isEditable = remember(entry.timestamp, entry.origin, uiState.editThresholdHours) {
-                                    (entry.origin == InsulinOrigin.Manual) && (entry.timestamp >= Timestamp.now().minusHours(uiState.editThresholdHours))
-                                }
-
-                                InsulinItem(
-                                    entry = entry,
-                                    isEditable = isEditable,
-                                    onEditClick = { editingInsulin = entry },
-                                    onDeleteClick = { deletingInsulin = entry },
-                                    onToggleInvalidateClick = { onToggleInvalidateInsulin(entry) }
-                                )
-                            }
-                            is InsulinHistoryUiItem.ScheduledDeferredBolus -> {
-                                DeferredBolusItem(
-                                    deferredBolus = item.deferredBolus,
-                                    onEditClick = { editingDeferred = item.deferredBolus },
-                                    onDeleteClick = { deletingDeferred = item.deferredBolus }
-                                )
-                            }
+                        stickyHeader {
+                            DateHeader(
+                                date = date,
+                                displayedCount = items.size,
+                                totalCount = totalCount,
+                                tdd = tdd,
+                                carbs = carbs,
+                                onPreviousDayClick = onPreviousClick,
+                                onNextDayClick = onNextClick
+                            )
                         }
-                        HorizontalDivider()
+
+                        items(items, key = { it.id }) { item ->
+                            when (item) {
+                                is HistoryTimelineItem.Insulin -> {
+                                    val entry = item.application
+                                    val isEditable = remember(entry.timestamp, entry.origin, uiState.editThresholdHours) {
+                                        (entry.origin == InsulinOrigin.Manual) && (entry.timestamp >= Timestamp.now().minusHours(uiState.editThresholdHours))
+                                    }
+
+                                    InsulinItem(
+                                        entry = entry,
+                                        isEditable = isEditable,
+                                        onEditClick = { editingInsulin = entry },
+                                        onDeleteClick = { deletingInsulin = entry },
+                                        onToggleInvalidateClick = { onToggleInvalidateInsulin(entry) }
+                                    )
+                                }
+                                is HistoryTimelineItem.Deferred -> {
+                                    DeferredBolusItem(
+                                        deferredBolus = item.deferredBolus,
+                                        onEditClick = { editingDeferred = item.deferredBolus },
+                                        onDeleteClick = { deletingDeferred = item.deferredBolus }
+                                    )
+                                }
+                                is HistoryTimelineItem.Meal -> {
+                                    MealTimelineItem(
+                                        meal = item.meal,
+                                        isEditable = item.isEditable,
+                                        onEditClick = { onEditMeal(item.meal) },
+                                        onDeleteClick = { deletingMeal = item.meal }
+                                    )
+                                }
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
@@ -465,6 +554,7 @@ fun DateHeader(
     displayedCount: Int = 0,
     totalCount: Int = 0,
     tdd: Double? = null,
+    carbs: Double? = null,
     onPreviousDayClick: (() -> Unit)? = null,
     onNextDayClick: (() -> Unit)? = null
 ) {
@@ -478,6 +568,8 @@ fun DateHeader(
     }
 
     val formattedTdd = insulinValue(tdd)
+    val formattedCarbs = carbsValue(carbs)
+    val totalsText = stringResource(id = R.string.therapy_history_header_totals_format, formattedTdd, formattedCarbs)
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -501,11 +593,11 @@ fun DateHeader(
                 )
                 Text(
                     text = countText,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = stringResource(id = R.string.insulin_history_tdd_label, formattedTdd),
+                    text = totalsText,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -535,6 +627,99 @@ fun DateHeader(
             }
         }
     }
+}
+
+@Composable
+fun MealTimelineItem(
+    meal: MealEntry,
+    isEditable: Boolean,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
+    val timeString = remember(meal.timestamp) {
+        Instant.ofEpochMilli(meal.timestamp.ms)
+            .atZone(ZoneId.systemDefault())
+            .format(timeFormatter)
+    }
+
+    ListItem(
+        modifier = if (isEditable) Modifier.clickable(onClick = onEditClick) else Modifier,
+        headlineContent = {
+            Text(
+                text = carbsValue(meal.carbGrams),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        supportingContent = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = meal.mealType.name,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                CategoryBadge(stringResource(R.string.insulin_category_meal))
+            }
+        },
+        trailingContent = {
+            var menuExpanded by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = timeString,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(4.dp))
+                Box {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(id = CommonR.string.cd_more_options),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        if (isEditable) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(id = CommonR.string.cd_edit)) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEditClick()
+                                }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(id = CommonR.string.action_delete)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDeleteClick()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -1205,13 +1390,10 @@ fun EditDeferredBolusDialog(
 @Preview(showBackground = true, name = "Light Mode")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Dark Mode")
 @Composable
-fun InsulinHistoryPreview() {
+fun HistoryPreview() {
     AppPreview {
-        InsulinHistoryContent(
-            uiState = InsulinHistoryUiState(),
-            onAddManualInsulin = { _, _, _, _, _, _ -> },
-            onUpdateManualInsulin = { _, _, _, _, _, _, _ -> },
-            onDeleteInsulin = {},
+        HistoryContent(
+            uiState = HistoryUiState(),
             onNavigateUp = {}
         )
     }
@@ -1219,63 +1401,29 @@ fun InsulinHistoryPreview() {
 
 @Preview(showBackground = true, name = "With Data")
 @Composable
-fun InsulinHistoryWithDataPreview() {
+fun HistoryWithDataPreview() {
     val sampleInsulinType = InsulinType(name = "Fiasp", activeSubstance = "Insulin aspart", peak = Minutes(50.toShort()), dia = Minutes(300.toShort()))
-    val sampleEntries = listOf(
-        InsulinHistoryUiItem.ScheduledDeferredBolus(
+    val sampleMealType = MealType(name = "Normal", components = listOf(CarbCurveComponentData(100, Minutes(45.toShort()))), cat = Minutes(180.toShort()))
+    val sampleItems = listOf(
+        HistoryTimelineItem.Deferred(
             DeferredBolus(id = 101, timestamp = Timestamp.now().plusHours(1), amount = InsulinAmount(1.5))
         ),
-        InsulinHistoryUiItem.DeliveredApplication(
-            InsulinApplication(id = 1, timestamp = Timestamp.now().minusHours(1), amount = InsulinAmount(3.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, basal = true)
+        HistoryTimelineItem.Meal(
+            meal = MealEntry(id = 1, timestamp = Timestamp.now().minusHours(1), carbGrams = 45.0, mealType = sampleMealType),
+            isEditable = true
         ),
-        InsulinHistoryUiItem.DeliveredApplication(
-            InsulinApplication(id = 2, timestamp = Timestamp.now().minusHours(5), amount = InsulinAmount(2.5), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, meal = true)
+        HistoryTimelineItem.Insulin(
+            InsulinApplication(id = 1, timestamp = Timestamp.now().minusHours(1), amount = InsulinAmount(3.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, meal = true)
         ),
-        InsulinHistoryUiItem.DeliveredApplication(
-            InsulinApplication(id = 3, timestamp = Timestamp.now().minusHours(28), amount = InsulinAmount(5.0), insulinType = sampleInsulinType, origin = InsulinOrigin.Pump, meal = true, correction = true)
+        HistoryTimelineItem.Insulin(
+            InsulinApplication(id = 2, timestamp = Timestamp.now().minusHours(5), amount = InsulinAmount(2.5), insulinType = sampleInsulinType, origin = InsulinOrigin.Manual, basal = true)
         )
     )
 
     AppPreview {
-        InsulinHistoryContent(
-            uiState = InsulinHistoryUiState(insulinEntries = sampleEntries),
-            onAddManualInsulin = { _, _, _, _, _, _ -> },
-            onUpdateManualInsulin = { _, _, _, _, _, _, _ -> },
-            onDeleteInsulin = {},
-            onDeleteDeferredBolus = {},
+        HistoryContent(
+            uiState = HistoryUiState(timelineItems = sampleItems, allTimelineItems = sampleItems),
             onNavigateUp = {}
-        )
-    }
-}
-
-@Preview(showSystemUi = true, name = "Add Manual Insulin Dialog")
-@Composable
-private fun AddManualInsulinDialogPreview() {
-    val sampleInsulinType = InsulinType(
-        name = "Fiasp",
-        activeSubstance = "Insulin aspart",
-        peak = Minutes(50.toShort()),
-        dia = Minutes(300.toShort())
-    )
-    AppPreview {
-        AddManualInsulinDialog(
-            availableInsulinTypes = listOf(sampleInsulinType),
-            defaultInsulinType = sampleInsulinType,
-            onDismiss = {},
-            onConfirm = { _, _, _, _, _, _ -> }
-        )
-    }
-}
-
-@Preview(showSystemUi = true, name = "Filter Dialog")
-@Composable
-private fun FilterDialogPreview() {
-    AppPreview {
-        FilterDialog(
-            selectedCategories = setOf(InsulinCategoryFilter.BASAL),
-            selectedStatuses = setOf(InsulinStatus.Confirmed, InsulinStatus.Scheduled),
-            onDismiss = {},
-            onApplyFilters = { _, _ -> }
         )
     }
 }

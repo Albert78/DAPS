@@ -84,6 +84,7 @@ val Icon_Pump_Device = Icons.Outlined.InsulinPump
 val Icon_Cgm_Sensor = Icons.Outlined.CgmSensor
 val Icon_Plugin = Icons.Outlined.Extension
 val Icon_Insulin_Profile = Icons.Outlined.StackedLineChart
+val Icon_History = Icons.Outlined.Restore
 val Icon_Therapy_Adjustment = Icons.Outlined.Tune
 val Icon_Insulin_Adjustment = Icons.Default.UnfoldMore
 val Icon_Target_Bg = Icons.Default.Adjust
@@ -163,6 +164,7 @@ private val iconsForPreview = listOf(
     IconPreview("Cgm_Sensor", Icon_Cgm_Sensor),
     IconPreview("Plugin", Icon_Plugin),
     IconPreview("Insulin_Profile", Icon_Insulin_Profile),
+    IconPreview("History", Icon_History),
     IconPreview("Therapy_Adjustment", Icon_Therapy_Adjustment),
     IconPreview("Insulin_Adjustment", Icon_Insulin_Adjustment),
     IconPreview("Target_Bg", Icon_Target_Bg),

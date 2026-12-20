@@ -524,6 +524,13 @@
 
     <string name="insulin_history_screen_title">Insulin-Historie</string>
     <string name="menu_insulin_history_label">Insulin-Historie</string>
+    <string name="therapy_history_screen_title">Therapie-Historie</string>
+    <string name="menu_therapy_history_label">Therapie-Historie</string>
+    <string name="therapy_history_empty_list">Keine Historien-Einträge vorhanden</string>
+    <string name="therapy_history_filter_all">Alle</string>
+    <string name="therapy_history_filter_insulin">Insulin</string>
+    <string name="therapy_history_filter_meals">Mahlzeiten</string>
+    <string name="therapy_history_header_totals_format">TDD: %1$s  •  KH: %2$s</string>
     <string name="reminders_screen_title">Erinnerungen</string>
     <string name="menu_reminders_label">Erinnerungen</string>
     <string name="reminders_empty_state_title">Keine aktiven Erinnerungen</string>
